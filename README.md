@@ -27,7 +27,7 @@ This is an early implementation with a provisional API. It is not production-rea
 
 ## Quick start
 
-Requirements: Go **1.27.3**, CGO enabled, a C compiler, and a local Unix filesystem. Qualification records identify the tested macOS/arm64 platform. The only added Go dependency is pinned `github.com/mattn/go-sqlite3 v1.14.52`, which bundles SQLite.
+Use Go **1.27.4** with CGO enabled, a C compiler and a local Unix filesystem. The module declares Go 1.27.3. Its sole Go dependency, `github.com/mattn/go-sqlite3 v1.14.52`, bundles SQLite 3.53.4. The [v1.14.53 qualification](docs/sqlite-binding-1.14.53.md) records the storage tests and why the research repository retains v1.14.52.
 
 From the repository root:
 
