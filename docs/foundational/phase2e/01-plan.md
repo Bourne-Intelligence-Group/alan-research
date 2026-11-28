@@ -16,7 +16,8 @@ Deliverable: `02-format.md`, reviewed before any code is written. Its contents:
 - the format-number mapping for every existing format line and every promotion rule (F4);
 - the migration algorithm and boundary record (F5);
 - the list of every observation write path at the base commit;
-- confirmation that `insertObservation` is the only insert path and `consumed_sequence` the only update.
+- confirmation that `insertObservation` is the only insert path and `consumed_sequence` the only update;
+- confirmation that no code path updates or deletes a descriptor, digest record or chain record. This is the premise of (W) ⇒ (W_d) in the contract's "Hypotheses and tiers".
 
 The deliverable also covers how (b) would extend the design without a format bump: what (b) adds, which fields it reads, and the reader behaviour for anchor rows.
 
@@ -49,7 +50,7 @@ Build the E6 independent checker. It must share no `internal/executor` code and 
 - the E7 cost observations.
 
 ## Task 6: Manuscript reconciliation
-Append the post-qualification revision note to Thm 6.6 Part I, as described in the contract's reconciliation section, and update the `.tex`. Check the abstract and conclusion. Rebuild the PDF. Update the claim ledger (C48) in the review records.
+Append the post-qualification revision note to Thm 6.6 Part I, as described in the contract's reconciliation section, and update the `.tex`. The note uses the hypothesis names and tier table from "Hypotheses and tiers" unchanged. Check the abstract and conclusion. Rebuild the PDF. Update the claim ledger (C48) in the review records.
 
 ## Task 7: Runtime handoff
 Comment on JakeFAU/alan#36 with:

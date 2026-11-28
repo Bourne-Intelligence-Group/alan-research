@@ -4,7 +4,7 @@ Status: **contract and plan only.** Nothing in this phase has been built, run or
 
 ## Question and boundary
 
-**Question.** Can a new storage format let `Replay` detect any change to a retained observation descriptor after admission? That would remove the trusted-single-writer hypothesis (W) from Thm 6.6 Part I for observations admitted in that format, against threat (a) below.
+**Question.** Can a new storage format let `Replay` detect any change to a retained observation descriptor after admission? That would replace hypothesis (W) of Thm 6.6 Part I by the strictly weaker hypothesis (W_d) for observations admitted in that format, against threat (a) below. The hypotheses are defined once, in "Hypotheses and tiers".
 
 **Base.** `main` at `6b937802`, together with the witness in JakeFAU/alan-research#66 (`9b50c101`). The finding and the evidence that motivate this phase are:
 - the manuscript revision note on Thm 6.6 Part I (`paper/alan-dissertation.md`, anchor `thm66-part1-writer`);
@@ -23,16 +23,40 @@ Programs are out of scope. They are already content-addressed and re-checked on 
 
 **(a) Implemented by this phase: non-adversarial modification.**
 - **Who can modify the store.** A process other than the owning executor, such as operator tooling, a test, a bug, a partial manual edit or storage-level damage, may change stored observation rows.
-- **What the modifier does not do.** It does not deliberately recompute and rewrite the admission digest so that it matches the changed descriptor.
+- **What the modifier does not do.** It does not deliberately recompute and rewrite the admission digest so that it matches the changed descriptor. This is hypothesis (W_d).
 - **Obligation.** Under (a), `Replay` of a store in the new format must fail on any change to any admitted observation descriptor: selected or unconsumed, bound or unbound fields, canonical or not.
 
-**(a) does not cover an adversarial writer.** The digest lives in the same SQLite file as the descriptor. Any writer able to change a descriptor can also recompute and replace its digest, the digest of every later admission, and any value derived from them. Such a rewrite is undetectable by `Replay` under (a). The phase must retain a test that demonstrates exactly this. No result of this phase may be described as tamper-proofing, integrity against a malicious operator, or authentication of observation contents.
+**(a) does not cover an adversarial writer.** The digest lives in the same SQLite file as the descriptor. Any writer able to change a descriptor can also recompute and replace its digest, the digest of every later admission, and any value derived from them. Such a rewrite violates (W_d) and is undetectable by `Replay` in this phase. The phase must retain a test that demonstrates exactly this. No result of this phase may be described as tamper-proofing, integrity against a malicious operator, or authentication of observation contents.
 
 **(b) Designed for, not implemented: a hash chain plus an external anchor.**
 - **What (b) adds.** Each admission record extends a hash chain. The chain head is periodically published to an append-only location outside the store (the anchor).
-- **What (b) detects.** Under (b), `Replay` given an anchor detects any rewrite of admissions at or before the anchored position, including a consistent rewrite of digests.
-- **What (b) still does not detect.** Admissions after the last anchor remain under (a).
+- **What (b) detects.** Under (b) and hypothesis (A), `Replay` given an anchor detects any rewrite of admissions at or before the anchored position, including a consistent rewrite of digests.
+- **What (b) still does not detect.** Admissions after the last anchor remain under (W_d).
 - **Design obligation for this phase.** The format introduced here must let (b) be added **without another storage-format bump** (see "Format design obligations").
+
+## Hypotheses and tiers
+
+Each hypothesis has exactly one definition. (W) is defined in the manuscript; (W_d) and (A) are defined here until the post-qualification note (Task 6) moves their definitions into the manuscript, after which this section points there instead. Everywhere else, in this contract, the plan, the manuscript `.md` and the `.tex`, a hypothesis is referred to by name only. The threats (a) and (b) above are threat-model labels, not hypotheses.
+
+- **(W) trusted single writer.** Defined in the manuscript revision note on Thm 6.6 Part I (`paper/alan-dissertation.md`, anchor `thm66-part1-writer`). It is not restated here.
+- **(W_d) no consistent digest rewrite.** No writer consistently rewrites admission digests: no process other than the owning executor's admission path writes an admission digest or chain record so that it matches a changed descriptor. Writers may otherwise modify the store.
+- **(A) anchored-head integrity.** Every chain head recorded at the external anchor is the head the store had when it was published, and the anchor has not been rewritten. (A) constrains the anchor location, not the writers of the store.
+
+**(W) ⇒ (W_d).** Under (W), the only writer is the owning executor. In the new format its only write to digest and chain records is the append at admission (F2), and it has no path that rewrites a descriptor, a digest or a chain value (to be confirmed in Task 1). So under (W) no writer rewrites a digest at all, and (W_d) holds. The converse fails: a process that edits a descriptor and leaves the digest records alone violates (W) but satisfies (W_d), and that is exactly the edit `Replay` must detect (E1). So (W_d) is strictly weaker than (W), not merely different.
+
+**(A) and (W_d).** No implication is claimed in either direction. (A) replaces (W_d) only for admissions at or before the last anchored position; later admissions stay under (W_d).
+
+**Tiers for Part I (observations).** Programs need no hypothesis in any tier: they are content-addressed and re-checked on every load.
+
+| Store and observation range | Hypothesis | Status |
+|---|---|---|
+| Formats 3, 4, 5, 17, 18 and their receipt-conflict promotions 6, 7, 8, 19, 20 | (W) | Stated in the manuscript (`thm66-part1-writer`) |
+| Phase 2E format: migrated prefix (C1) | (W) | Planned, this phase |
+| Phase 2E format: observations admitted in it | (W_d) | Planned, this phase |
+| Phase 2E format with (b): admissions at or before the last anchored position | (A) | Designed for, not implemented |
+| Phase 2E format with (b): admissions after the last anchored position | (W_d) | Designed for, not implemented |
+
+A migrated prefix stays under (W) in every tier, because anchoring after migration certifies nothing about edits made before it. Neither (W) nor (W_d) covers an adversarial writer.
 
 ## Constraints
 
@@ -41,7 +65,7 @@ A migration can digest an existing observation only as it exists at migration ti
 - **Marking.** Observations admitted before a store's migration must be marked as migrated, not admitted, in the new records.
 - **Reporting.** `Replay` must report the migrated prefix separately.
 - **Manuscript.** The manuscript must keep (W) for that prefix.
-- **No "full strength" claims.** No report, summary or manuscript text may describe a migrated store as fully covered by (a).
+- **No "full strength" claims.** No report, summary or manuscript text may describe a migrated store as fully covered by (W_d).
 
 ### C2. Admission-time scope
 - **When the digest is taken.** It is computed inside the same transaction that first admits the observation (`insertObservation`). That covers both observations later selected by a commit and observations that are never consumed.
@@ -84,7 +108,7 @@ These are the decisions to be frozen in Task 1 of the plan. They are stated here
   - a reordered ordinal;
   - an edited digest;
   - an edited chain value.
-- **E3. Adversarial boundary witness (required).** A consistent rewrite of a descriptor, its digest and every later chain value **passes** Replay under (a). It is retained as a passing test that asserts non-detection, labelled as the (a) boundary.
+- **E3. Adversarial boundary witness (required).** A consistent rewrite of a descriptor, its digest and every later chain value **passes** Replay. It violates (W_d) and is retained as a passing test that asserts non-detection, labelled as the (a) boundary.
 - **E4. Old formats.** All existing replay, recovery and process-crash suites pass unchanged. Replay of every frozen evidence store that the current suites already replay still succeeds with an unchanged report.
 - **E5. Migration.** Migration is atomic under a crash. After migration, Replay reports the migrated prefix separately and detects post-migration edits to admitted (not migrated) observations. Migrating a store twice is rejected or is a no-op.
 - **E6. Independent check.** An independent checker that shares no `internal/executor` code recomputes digests and chain values from an exported store and agrees with Replay on all E1–E5 fixtures (AGENTS.md §6 step 4).
@@ -92,10 +116,11 @@ These are the decisions to be frozen in Task 1 of the plan. They are stated here
 
 ## Reconciliation and delivery
 
-**Manuscript.** After qualification, append a further revision note to Thm 6.6 Part I. Do not edit the existing note. The new note states:
-- Part I for observations admitted in the new format holds under (a), "no writer consistently rewrites admission digests", which replaces (W).
-- (W) still applies to old-format stores and to migrated prefixes.
-- Neither (W) nor (a) covers an adversarial writer.
+**Manuscript.** After qualification, append a further revision note to Thm 6.6 Part I. Do not edit the existing note. The new note:
+- defines (W_d) and (A) with the wording in "Hypotheses and tiers", once, and refers to (W), (W_d) and (A) by name everywhere else, in the `.md` and the `.tex`;
+- states (W) ⇒ (W_d) and that the converse fails, so the hypothesis is shown to be weaker, not just different;
+- gives the tier table, with the (b) rows marked as not implemented until (b) itself is qualified;
+- states that neither (W) nor (W_d) covers an adversarial writer.
 
 The abstract and conclusion are edited in place only if they then state a replay-integrity claim. The `.tex` is updated to match and the PDF is rebuilt.
 
