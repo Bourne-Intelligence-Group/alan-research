@@ -164,21 +164,22 @@ An old-format number written over a digest-format store would select the old rep
 
 ## 4. Format numbers (F4)
 
-Numbers already taken:
-- **Research:** 3–8 and 17–20.
-- **Runtime:** 9–16 (`JakeFAU/alan` `receipt_conflict.go:14–18`, `request_authority.go:17–20`).
+Numbers are assigned in the [storage-format registry](../../format-registry.md). Its rule is one meaning per number across research and `JakeFAU/alan`, with numbers looked up in a table, never computed by offset.
 
-Proposed research mapping, with promotion keeping its existing meaning:
+**Withdrawn.** An earlier draft proposed 21–30. That proposal is withdrawn: alan already uses 17–30 as its asset-scoped band (unscoped 3–16 plus `assetScopeFormatOffset = 14`, alan `asset_scopes.go:16`). The earlier note here said "runtime uses 9–16", which was incomplete.
 
-| Line | Existing | Existing promotion | Digest format | Digest promotion |
-|---|---|---|---|---|
-| ordinary | 3 | 6 | 21 | 26 |
-| composition v1 | 4 | 7 | 22 | 27 |
-| reconciliation v1 | 5 | 8 | 23 | 28 |
-| composition drain v2 | 17 | 19 | 24 | 29 |
-| reconciliation drain v2 | 18 | 20 | 25 | 30 |
+**Reserved.** Phase 2E has the band 100–109. The registry gives the proposed assignment:
+- 100–104 for the admission-log counterparts of 3, 4, 5, 17 and 18;
+- 105–109 for their receipt-conflict promotions.
 
-`protocolSchemaNumber` (`receipt_conflict.go:25–36`) gains the digest numbers, mapped to their protocol line. A separate predicate, `hasAdmissionLog(n)`, selects the digest branch.
+Each number is an explicit constant. The promotion mapping is a lookup table, not `+5`.
+
+**Code changes.**
+- `protocolSchemaNumber` (`receipt_conflict.go:25–36`) maps each of 100–109 to its protocol line through the same table.
+- A separate predicate, `hasAdmissionLog(n)`, selects the digest branch.
+- The existing offset code for 6–8 and 19–20 is unchanged (C3).
+
+**Found while checking (registry, Collisions).** Research 17–20 and alan 17–20 are live collisions with different meanings, not shared lineage. Phase 2E adds nothing to those numbers. It extends them only by mapping research 17 and 18 into 103 and 104.
 
 ## 5. Migration (F5)
 
@@ -213,6 +214,7 @@ These are made in the same pull request.
   - an edit to a composition binding or member row;
   - a downgrade that leaves the `admission_*` tables in place;
   - an edit to `schema_version` that is not explained by a `format` record.
+- **E3f.** Add a witness for whole-store rollback in a current format (tier (W)), alongside E3d for digest formats.
 - **E3e.** Add a witness for a downgrade that drops the log tables and rewrites the version.
 
 ## 8. Review question and open decisions
@@ -224,7 +226,7 @@ These are made in the same pull request.
   - None of the columns §3.3 excludes is an input to Part I's recomputation. Each is either derived and checked, or authority state outside Part I.
 
 **Open decisions.**
-1. **Format numbers.** Use the 21–30 mapping above. The runtime port picks its own numbers (Task 7).
+1. **Format numbers.** Use the band 100–109, with the exact numbers taken from the registry's proposed assignment. The runtime port takes its numbers from alan's half of the registry (Task 7). Resolving the 17–20 collision is a separate decision (registry, Collisions).
 2. **Migration interface.** Proposed: both a library call and a CLI subcommand.
 3. **Chain seed.** Proposed: §3.4, the same rule for fresh and migrated stores, with the migrated prefix forming the start of the chain.
 4. **Unconsumed observations of closed runs.** Proposed: report their count in Replay. They are covered by the digest either way.

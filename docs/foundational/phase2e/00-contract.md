@@ -149,7 +149,7 @@ These are the decisions to be frozen in Task 1 of the plan. They are stated here
   - **Under (a) too.** The chain and the head are checked in this phase. They carry the removal and truncation detection under (W_d) ("Removal and rollback"), so they are not only (b)-ready fields.
 - **F3. Anchor slot.** The new format creates an anchor table, which stays empty under (a). It is a record of published (position, chain value) entries. Under (A), freshness comes from the anchor location, never from this table. (b) adds rows, the verifier's anchor input and verification code, but no schema.
   - A reader built for (a) must accept a store with anchor rows, report them as unverified, and not fail on them.
-- **F4. Format numbering.** The new format must be a distinct format number for each existing format line it extends. The current research lines are 3 (ordinary), 4 (composition), 5 (reconciliation), 17 and 18 (composition drain and reconciliation drain), plus their receipt-conflict promotions 6, 7, 8, 19 and 20. These come from README.md:223 and from the constants in `store.go:72`, `composition_types.go:13–17`, `reconciliation_profile.go:13` and `receipt_conflict.go:26–29`. The existing promotion rules (for example receipt-conflict promotion) must have a defined counterpart for digest-format stores. The exact mapping is a Task 1 deliverable and must be reviewed before any code is written.
+- **F4. Format numbering.** The new format must be a distinct format number for each existing format line it extends. Numbers come from the reserved band 100–109 in the [storage-format registry](../../format-registry.md), as explicit constants with no offset arithmetic. One meaning per number across research and `JakeFAU/alan`. The current research lines are 3 (ordinary), 4 (composition), 5 (reconciliation), 17 and 18 (composition drain and reconciliation drain), plus their receipt-conflict promotions 6, 7, 8, 19 and 20. These come from README.md:223 and from the constants in `store.go:72`, `composition_types.go:13–17`, `reconciliation_profile.go:13` and `receipt_conflict.go:26–29`. The existing promotion rules (for example receipt-conflict promotion) must have a defined counterpart for digest-format stores. The exact mapping is a Task 1 deliverable and must be reviewed before any code is written.
 - **F5. Migration.** Migration is an explicit operation, never an automatic side effect of Open. It is atomic. It assigns `migrated` origin and chain positions to every existing observation, run and history row in a deterministic order, sets the head, and records the migration boundary. A crash before commit leaves the old format intact.
 - **F6. Transactions.** Each log record and the head advance are written in the same transaction as the row they cover. A crash cut between a covered insert and its record must be impossible by construction, and must be shown by a crash test for each record kind.
 
@@ -186,6 +186,10 @@ These are the decisions to be frozen in Task 1 of the plan. They are stated here
   - **E3c.** Suffix truncation of observations, commits and records, with the head rewound.
   - **E3d.** Whole-store rollback: copy the store file, admit and commit more, restore the copy, then run Replay.
   - **E3e.** Downgrade with the log removed: drop the `admission_*` tables and rewrite `schema_version` and `user_version` to the old format number. This changes the log, so it is excluded by (W_d). Added at Task 1 ([02-format.md](02-format.md) §3.6).
+  - **E3f.** Whole-store rollback in a current format, tier (W). Copy a format-3 store, commit more, restore the copy, and run Replay. It passes with the older report. This is retained as evidence that nothing in current formats detects a restore, so rollback is excluded only by (W).
+    - It can be written now, against the base commit.
+    - It stays passing after Phase 2E, because current formats keep (W).
+    - The runtime has the same property, with no external anchor (JakeFAU/alan#36). Added at Task 1.
 - **E4. Old formats.** All existing replay, recovery and process-crash suites pass unchanged. Replay of every frozen evidence store that the current suites already replay still succeeds with an unchanged report.
 - **E5. Migration.** Migration is atomic under a crash. After migration, Replay reports the migrated prefix separately. It detects post-migration edits, deletions and truncations of admitted (not migrated) rows. Migrating a store twice is rejected or is a no-op.
 - **E6. Independent check.** An independent checker that shares no `internal/executor` code recomputes digests and chain values from an exported store and agrees with Replay on all E1–E5 fixtures (AGENTS.md §6 step 4).
@@ -198,7 +202,7 @@ These are the decisions to be frozen in Task 1 of the plan. They are stated here
 - defines (W_d) and (A) with the wording in "Hypotheses and tiers", once, and refers to (W), (W_d) and (A) by name everywhere else, in the `.md` and the `.tex`;
 - states (W) ⇒ (W_d) and that the converse fails, so the hypothesis is shown to be weaker, not just different;
 - gives the tier table, including the binding and history columns, with the (b) rows marked as not implemented until (b) itself is qualified;
-- lists removal, truncation and rollback as excluded by (W_d), not detected, citing E3b–E3d;
+- lists removal, truncation and rollback as excluded by (W_d), not detected, citing E3b–E3e, and states that rollback in current formats is excluded by (W), citing E3f;
 - states that neither (W) nor (W_d) covers an adversarial writer.
 
 The abstract and conclusion are edited in place only if they then state a replay-integrity claim. The `.tex` is updated to match and the PDF is rebuilt.
