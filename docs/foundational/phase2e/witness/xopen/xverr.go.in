@@ -1,0 +1,20 @@
+package executor
+
+import (
+	"fmt"
+	"path/filepath"
+	"runtime"
+)
+
+func xverr() error {
+	_, f, l, _ := runtime.Caller(1)
+	return fmt.Errorf("%w @%s:%d", ErrVersion, filepath.Base(f), l)
+}
+
+func xwrap(err error) error {
+	if err == nil {
+		return nil
+	}
+	_, f, l, _ := runtime.Caller(1)
+	return fmt.Errorf("%w @%s:%d", err, filepath.Base(f), l)
+}

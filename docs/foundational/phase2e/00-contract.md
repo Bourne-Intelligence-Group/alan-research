@@ -179,7 +179,8 @@ These are the decisions to be frozen in Task 1 of the plan. They are stated here
   - composition and format (added at Task 1, [02-format.md](02-format.md) §3.6, §7):
     - an edit to a composition binding or member row;
     - a downgrade to an old format number that leaves the `admission_*` tables in place;
-    - a `schema_version` change not explained by a logged `format` record.
+    - a `schema_version` change not explained by a logged `format` record;
+    - a 100–109 store whose `metadata.lineage` names another repo or format line, which must be rejected with `ErrVersion` at the version gate ([02-format.md](02-format.md) §3.7).
 - **E3. Boundary witnesses (required).** Each of the following **passes** Replay. Each is retained as a passing test that asserts non-detection, labelled as a (W_d) boundary and citing the row of "Removal and rollback" it witnesses:
   - **E3a.** A consistent rewrite of a logged row, its record, every later chain value and the head. There are two variants: an observation descriptor, and a run's program binding.
   - **E3b.** Deletion of a middle observation and its record, with later positions, chain values and the head rewritten.

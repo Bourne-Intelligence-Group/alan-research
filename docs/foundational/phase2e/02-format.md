@@ -162,13 +162,32 @@ An old-format number written over a digest-format store would select the old rep
 - *A downgrade that leaves the tables in place* is detected. This is a new E2 case.
 - *A downgrade that drops the tables* changes the log, so it is excluded by (W_d) and not detected. It needs a new witness, E3e.
 
+### 3.7 Lineage marker
+
+**Why it is needed.** Research and alan share `SemanticVersion = "alan/1d/v1"` (`program.go:16` in each). So today's version gate (`readNamespace`, `store.go:923–949`) checks only the number, `user_version` and that string, and it cannot tell which repo, or which format line, a store belongs to. The 17–20 cross-open witness was rejected only for incidental reasons ([format registry](../../format-registry.md), Collisions). Formats 100–109 must not depend on that.
+
+**Rule.** A 100–109 store carries an explicit lineage marker that the version gate reads and checks before any format-specific query.
+- **Where it lives.** A new column, `metadata.lineage TEXT NOT NULL`, written once in the creation transaction and never updated. It is a column of `metadata` itself, not of an `admission_*` table, so it is visible to the first query the version gate makes.
+- **Value.** `<repo>/<format line>/log-v1`, for example `alan-research/ordinary/log-v1`. A receipt-conflict promotion appends `+receipt-conflict`. The value for each number is fixed in the registry.
+- **What the gate checks.** For a number in 100–109, the gate requires `(schema_version, lineage)` to equal a row of the registry's assignment table, which is compiled in as a lookup. Otherwise it returns `ErrVersion`, before `compositionProtocol` or any other format-specific read.
+  - A marker beginning `alan/` is rejected by research.
+  - alan's port, 110–119, must likewise reject `alan-research/`.
+- **Absence.** For numbers outside 100–109, the gate requires the `lineage` column to be absent. This mirrors alan's asset-scope column check (alan `inspection_execution.go:523–524`), but by design rather than by accident. So an old-format number written over a 100–109 store fails at the gate as well as at the §3.6 table-presence check.
+- **Promotion.** Receipt-conflict promotion updates `lineage` together with `schema_version`, in the same transaction, to the promoted row of the table. The `format` record (§3.2) binds the old and new pair.
+- **Digest coverage.** The `store` record (§3.2) binds `metadata.lineage` with the other creation columns. So under (W_d), changing the marker without the log is detected.
+- **Not a security mechanism.** The marker prevents misreading caused by a shared `SemanticVersion`. It is not authentication: any writer can set it, so it adds nothing beyond the gate (W), (W_d) and (A) already describe.
+
+**Evidence (added to E2).**
+- A research reader rejects a 100–109 store whose marker names another repo or line, with `ErrVersion` at the gate.
+- The 17–20 cross-open witness is extended to 100–109 once alan has 110–119.
+
 ## 4. Format numbers (F4)
 
 Numbers are assigned in the [storage-format registry](../../format-registry.md). Its rule is one meaning per number across research and `JakeFAU/alan`, with numbers looked up in a table, never computed by offset.
 
 **Withdrawn.** An earlier draft proposed 21–30. That proposal is withdrawn: alan already uses 17–30 as its asset-scoped band (unscoped 3–16 plus `assetScopeFormatOffset = 14`, alan `asset_scopes.go:16`). The earlier note here said "runtime uses 9–16", which was incomplete.
 
-**Reserved.** Phase 2E has the band 100–109. The registry gives the proposed assignment:
+**Reserved.** Phase 2E has the band 100–109. The registry's assignment was approved on 2026-11-28:
 - 100–104 for the admission-log counterparts of 3, 4, 5, 17 and 18;
 - 105–109 for their receipt-conflict promotions.
 
@@ -226,9 +245,15 @@ These are made in the same pull request.
   - None of the columns §3.3 excludes is an input to Part I's recomputation. Each is either derived and checked, or authority state outside Part I.
 
 **Open decisions.**
-1. **Format numbers.** Use the band 100–109, with the exact numbers taken from the registry's proposed assignment. The runtime port takes its numbers from alan's half of the registry (Task 7). Resolving the 17–20 collision is a separate decision (registry, Collisions).
+1. **Format numbers.** **Decided 2026-11-28.**
+   - The 100–109 assignment in the registry is approved, together with the lineage markers (§3.7).
+   - 17–20 are recorded only, with no renumbering. The cross-open witness is retained.
+   - The runtime port takes 110–119 from alan's half of the registry (Task 7).
 2. **Migration interface.** Proposed: both a library call and a CLI subcommand.
 3. **Chain seed.** Proposed: §3.4, the same rule for fresh and migrated stores, with the migrated prefix forming the start of the chain.
 4. **Unconsumed observations of closed runs.** Proposed: report their count in Replay. They are covered by the digest either way.
-5. **Default for new stores.** Should `Create` default to digest formats, or be opt-in? The existing stores' defaults are left unchanged either way.
+5. **Default for new stores.** **Decided.** Research's `Create` defaults to the digest formats 100–104.
+   - **Old formats** (3–8, 17–20) stay creatable for frozen evidence and for tests only, through an explicit, named legacy option. Task 1 review fixes the name, for example a `LegacyFormat` provision field.
+   - **Enforcement.** Purpose cannot be enforced in code, so a CI check (Task 5) fails if any non-test, non-evidence caller sets the legacy option.
+   - **Existing stores** keep their format on reopen. Nothing migrates implicitly (F5).
 6. **Program rows.** Proposed: no record (§3.2). The alternative is a record per program, for audit only.

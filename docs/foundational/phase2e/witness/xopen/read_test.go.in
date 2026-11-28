@@ -1,0 +1,68 @@
+//go:build integration
+
+package executor
+
+import (
+	"errors"
+	"os"
+	"path/filepath"
+	"sort"
+	"testing"
+)
+
+func xclass(err error) string {
+	switch {
+	case err == nil:
+		return "nil"
+	case errors.Is(err, ErrVersion):
+		return "ErrVersion"
+	case errors.Is(err, ErrCorrupt):
+		return "ErrCorrupt"
+	default:
+		return "other"
+	}
+}
+
+// Reads every store matching XOPEN_GLOB in XOPEN_IN, each operation on a fresh copy.
+func TestXOpenRead(t *testing.T) {
+	in, glob := os.Getenv("XOPEN_IN"), os.Getenv("XOPEN_GLOB")
+	if in == "" {
+		t.Skip("XOPEN_IN unset")
+	}
+	files, _ := filepath.Glob(filepath.Join(in, glob))
+	sort.Strings(files)
+	ctx, l := t.Context(), DefaultLimits()
+	for _, f := range files {
+		name := filepath.Base(f)
+		fresh := func() string {
+			p := filepath.Join(t.TempDir(), name)
+			b, err := os.ReadFile(f)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err = os.WriteFile(p, b, 0600); err != nil {
+				t.Fatal(err)
+			}
+			return p
+		}
+		rep, err := Replay(ctx, fresh(), l)
+		if err == nil {
+			t.Logf("%s Replay: ACCEPTED runs=%d history=%d intents=%d roots=%d receiptEvidence=%d", name, len(rep.Runs), rep.HistoryCount, rep.IntentCount, len(rep.Roots), len(rep.ReceiptEvidence))
+		} else {
+			t.Logf("%s Replay: rejected %s: %v", name, xclass(err), err)
+		}
+		ins, err := Inspect(ctx, fresh(), l)
+		if err == nil {
+			t.Logf("%s Inspect: ACCEPTED tables=%d", name, len(ins.Tables))
+		} else {
+			t.Logf("%s Inspect: rejected %s: %v", name, xclass(err), err)
+		}
+		s, err := Open(ctx, fresh(), l)
+		if err == nil {
+			t.Logf("%s Open: ACCEPTED", name)
+			s.Close()
+		} else {
+			t.Logf("%s Open: rejected %s: %v", name, xclass(err), err)
+		}
+	}
+}
