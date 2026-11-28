@@ -57,6 +57,8 @@ The evidence, constant by constant:
 
   Those commits either extend the predicates to new numbers, or add stricter reader checks to 3–8 stores that reject contents a 3–8 writer cannot produce. An example is alan `2c0ca65`, which rejects continuation-tagged admissions in format 3.
 
+The generator is `docs/foundational/phase2e/witness/xopen/formats38_gen_test.go.in`. To produce v1 stores at research HEAD, set `Version: compositionProtocolVersion` in it. The reader is the same `read_test.go.in`.
+
 **Limit.** The fixtures are one store per number. That every store valid at the split also passes alan's later reader checks is argued from the diffs, not exhaustively tested.
 
 ## Collisions (17–20)
