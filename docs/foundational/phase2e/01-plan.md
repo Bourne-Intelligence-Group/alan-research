@@ -1,4 +1,4 @@
-# Phase 2E plan: observation admission digests
+# Phase 2E plan: an admission log for replay integrity
 
 The contract is [00-contract.md](00-contract.md). Status: **plan only.** No task below has started.
 
@@ -11,32 +11,34 @@ The contract is [00-contract.md](00-contract.md). Status: **plan only.** No task
 
 ## Task 1: Format and threat-model freeze (review gate)
 Deliverable: `02-format.md`, reviewed before any code is written. Its contents:
-- the exact table and column definitions for the digest records and the anchor slot (F2, F3);
+- the exact table and column definitions for the log records, the head and the anchor slot (F2, F3);
+- every mutable column of a logged table, with the justification for excluding it from the digests (F2);
 - the digest encoding and version tag (F1);
 - the format-number mapping for every existing format line and every promotion rule (F4);
 - the migration algorithm and boundary record (F5);
-- the list of every observation write path at the base commit;
-- confirmation that `insertObservation` is the only insert path and `consumed_sequence` the only update.
+- the list of every write path to `observations`, `runs`, `run_origins` and `history` at the base commit. There are three `INSERT INTO runs` paths: `store.go:449`, `invocation.go:431` and `lifecycle.go:313`;
+- confirmation that `insertObservation` is the only observation insert path and `consumed_sequence` the only observation update;
+- confirmation that the executor's only log writes are a record append and a head advance, with no path that modifies or deletes a record, moves the head backwards, or replaces the store. This is the premise of (W) ⇒ (W_d) in the contract's "Hypotheses and tiers".
 
 The deliverable also covers how (b) would extend the design without a format bump: what (b) adds, which fields it reads, and the reader behaviour for anchor rows.
 
-**Review question:** does any choice force a format bump for (b), or leave an observation write path undigested?
+**Review question:** does any choice force a format bump for (b), leave a write path to a logged table unlogged, or exclude a column that Part I's recomputation reads?
 
 ## Task 2: Red tests
 Add new-format fixtures and the tests below. Record which fail, and why, before any implementation exists:
 - the E1 inverted witness for new-format stores;
 - the E2 coverage negatives;
-- the E3 adversarial boundary witness;
+- the E3a–E3d boundary witnesses;
 - the E5 migration tests;
 - an E4 regression run over the old-format suites at the base commit.
 
 ## Task 3: New format and admission digest
 Implement:
 - the new format's schema creation;
-- the digest and chain write inside `insertObservation`'s transaction (F6);
+- the log record and head write inside each covered transaction: observation insert, run creation and commit (F6);
 - the per-format replay check (C3).
 
-E1–E3 and the E4 regression suites must pass. Add the F6 crash test: no cut separates the observation insert from its digest record.
+E1–E3 and the E4 regression suites must pass. Add the F6 crash tests: for each record kind, no cut separates the covered insert from its log record and head advance.
 
 ## Task 4: Migration
 Implement the explicit migration operation (F5) and the migrated-prefix reporting in `Replay` (C1). E5 must pass, including crash-before-commit and repeated migration.
@@ -49,7 +51,7 @@ Build the E6 independent checker. It must share no `internal/executor` code and 
 - the E7 cost observations.
 
 ## Task 6: Manuscript reconciliation
-Append the post-qualification revision note to Thm 6.6 Part I, as described in the contract's reconciliation section, and update the `.tex`. Check the abstract and conclusion. Rebuild the PDF. Update the claim ledger (C48) in the review records.
+Append the post-qualification revision note to Thm 6.6 Part I, as described in the contract's reconciliation section, and update the `.tex`. The note uses the hypothesis names and tier table from "Hypotheses and tiers" unchanged. Check the abstract and conclusion. Rebuild the PDF. Update the claim ledger (C48) in the review records.
 
 ## Task 7: Runtime handoff
 Comment on JakeFAU/alan#36 with:
