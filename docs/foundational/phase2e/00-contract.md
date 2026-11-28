@@ -88,7 +88,7 @@ It does not detect rollback to a copy taken after the latest anchor, or a rewrit
 
 ### Tiers for Part I
 
-Program *bytes* need no hypothesis in any tier: they are content-addressed and re-checked on every load. The *binding* of a run to its program and initial projection is retained state like any other, and it sits in the tier of the run's creation record.
+Program *bytes* need no hypothesis in any tier: they are content-addressed and re-checked on every load. The *binding* of a run to its program and initial projection is retained state like any other, and it sits in the tier of the run's creation record. It is the run's effective program: `runs.program_id`, `runs.initial`, the `run_origins` row, and in composition formats the `composition_members` and `composition_bindings` rows and the profile-derived templates ([02-format.md](02-format.md) §2).
 
 | Store and log range | Observations | Run → program binding and initial projection | History rows | Status |
 |---|---|---|---|---|
@@ -175,12 +175,17 @@ These are the decisions to be frozen in Task 1 of the plan. They are stated here
     - a reordered position;
     - an edited digest;
     - an edited chain value;
-    - an edited head.
+    - an edited head;
+  - composition and format (added at Task 1, [02-format.md](02-format.md) §3.6, §7):
+    - an edit to a composition binding or member row;
+    - a downgrade to an old format number that leaves the `admission_*` tables in place;
+    - a `schema_version` change not explained by a logged `format` record.
 - **E3. Boundary witnesses (required).** Each of the following **passes** Replay. Each is retained as a passing test that asserts non-detection, labelled as a (W_d) boundary and citing the row of "Removal and rollback" it witnesses:
   - **E3a.** A consistent rewrite of a logged row, its record, every later chain value and the head. There are two variants: an observation descriptor, and a run's program binding.
   - **E3b.** Deletion of a middle observation and its record, with later positions, chain values and the head rewritten.
   - **E3c.** Suffix truncation of observations, commits and records, with the head rewound.
   - **E3d.** Whole-store rollback: copy the store file, admit and commit more, restore the copy, then run Replay.
+  - **E3e.** Downgrade with the log removed: drop the `admission_*` tables and rewrite `schema_version` and `user_version` to the old format number. This changes the log, so it is excluded by (W_d). Added at Task 1 ([02-format.md](02-format.md) §3.6).
 - **E4. Old formats.** All existing replay, recovery and process-crash suites pass unchanged. Replay of every frozen evidence store that the current suites already replay still succeeds with an unchanged report.
 - **E5. Migration.** Migration is atomic under a crash. After migration, Replay reports the migrated prefix separately. It detects post-migration edits, deletions and truncations of admitted (not migrated) rows. Migrating a store twice is rejected or is a no-op.
 - **E6. Independent check.** An independent checker that shares no `internal/executor` code recomputes digests and chain values from an exported store and agrees with Replay on all E1–E5 fixtures (AGENTS.md §6 step 4).
