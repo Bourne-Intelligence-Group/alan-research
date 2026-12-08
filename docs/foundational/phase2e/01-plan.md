@@ -1,6 +1,6 @@
 # Phase 2E plan: an admission log for replay integrity
 
-The contract is [00-contract.md](00-contract.md). Status: **plan only.** No task below has started.
+The contract is [00-contract.md](00-contract.md). Status: Task 1 merged (PR #70). Task 2 is recorded in [task2-red.md](task2-red.md). Tasks 3–7 have not started.
 
 ## Global constraints
 - **Branches and review.** Work on one branch per task, with a review gate between tasks. Nothing is merged without review.
