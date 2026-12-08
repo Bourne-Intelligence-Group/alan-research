@@ -1,6 +1,6 @@
 # Phase 2E Task 1: format and threat-model freeze
 
-Status: **draft for the Task 1 review gate.** Nothing is built.
+Status: **frozen at the Task 1 review gate (PR #70, merged as `d39b746e`).** §3.4.1, §3.4.2 and the §8 decisions were added at Task 2. Nothing is built.
 
 - **Purpose.** This document is the deliverable of [01-plan.md](01-plan.md) Task 1.
 - **Contract.** [00-contract.md](00-contract.md). The hypotheses (W), (W_d) and (A) are used as defined there, and the tiers are referred to by name.
@@ -136,6 +136,27 @@ Program rows get no record. Their identifier is their hash, and every effective-
 - **Chain.** `chain_i = SHA-256(enc(chain_tag, i, chain_{i-1}, digest_i))`, with `chain_0 = seed`. The `previous` column of record `i` holds `chain_{i-1}`.
 - **Seed.** `seed = SHA-256(enc('alan/admission-seed/v1', namespace, creation schema_version))`, recorded in `admission_profile`. This is open decision 3.
 
+#### 3.4.1 Field order and `ref` (pinned at Task 2)
+
+The red tests rewrite the log with a test-side encoder (`internal/executor/admission_red_encoding_test.go`), so the field order is fixed here. TEXT is its UTF-8 bytes. INTEGER is 8 bytes. A BLOB is its stored bytes. A **nested row** is one field whose bytes are `enc` of that row's columns in table order, or SQL NULL when the row is absent. Because the first column of each nested row is NOT NULL, absence cannot be confused with a present row.
+
+| Kind | `ref` (canonical JSON array of the key) | Fields after `record_tag`, `kind`, `ref` |
+|---|---|---|
+| `store` | `[]` | creation `schema_version`, `semantics`, `key_version`, `namespace`, creation `lineage`; nested `composition_profile` row; nested `reconciliation_profile` row |
+| `binding` | `["<id>"]` | `id`, `invocation_id`, `descriptor` |
+| `run` | `["<subject>",<generation>]` | `subject`, `generation`, `program_id`, `initial`; nested `run_origins` row (`kind`, `operation_id`, `predecessor_generation`, `descriptor`); nested `composition_members` row (`invocation_id`, `root_id`, `member`, `descriptor`) |
+| `observation` | `["<id>"]` | `id`, `subject`, `generation`, `descriptor` |
+| `commit` | `["<subject>",<generation>,<sequence>]` | `subject`, `generation`, `sequence`, `epoch`, `source_revision`, `selected_observation` (NULL when none), `successor`, `intents` |
+| `format` | `[<old>,<new>]` | old and new `schema_version`, old and new `lineage` |
+
+The chain input is `enc(chain_tag, i, chain_{i-1}, digest_i)`, with `i` as an INTEGER and the two hashes as BLOBs. A `run` record is written after the run's `run_origins` or `composition_members` row, in the same transaction.
+
+#### 3.4.2 Error vocabulary and migration boundary (pinned at Task 2)
+
+- **Log failures.** A Replay failure caused by the admission log wraps `ErrCorrupt`. Its message contains `admission` and names the covered row (observation id, run subject, history key), the log position, or `head`. An unexplained version change names `format`.
+- **Gate failures.** A lineage or version mismatch at the version gate is `ErrVersion`, from both `Replay` and `Open`.
+- **Migration crash point.** Inside its transaction, before commit, the migration calls `boundary.Reached` with `Boundary: "admission.migrate"` and `Phase: "pre-commit"`. E5's crash test injects its failure there.
+
 ### 3.5 Replay in digest formats (C3)
 
 `Replay` must fail unless all of the following hold:
@@ -244,16 +265,19 @@ These are made in the same pull request.
   - §1 and §3.2 log every write path except the excluded mutable columns of §3.3.
   - None of the columns §3.3 excludes is an input to Part I's recomputation. Each is either derived and checked, or authority state outside Part I.
 
-**Open decisions.**
+**Open decisions.** All six were decided by 2026-12-08: 1 and 5 at the Task 1 review, and 2, 3, 4 and 6 (the merged proposals) together with the legacy option's name when Task 2 started.
 1. **Format numbers.** **Decided 2026-11-28.**
    - The 100–109 assignment in the registry is approved, together with the lineage markers (§3.7).
    - 17–20 are recorded only, with no renumbering. The cross-open witness is retained.
    - The runtime port takes 110–119 from alan's half of the registry (Task 7).
-2. **Migration interface.** Proposed: both a library call and a CLI subcommand.
-3. **Chain seed.** Proposed: §3.4, the same rule for fresh and migrated stores, with the migrated prefix forming the start of the chain.
-4. **Unconsumed observations of closed runs.** Proposed: report their count in Replay. They are covered by the digest either way.
+2. **Migration interface.** **Decided.** Both a library call, `MigrateAdmissionLog(ctx, path, limits) error`, and a CLI subcommand.
+3. **Chain seed.** **Decided.** §3.4, the same rule for fresh and migrated stores, with the migrated prefix forming the start of the chain.
+4. **Unconsumed observations of closed runs.** **Decided.** Replay reports their count. They are covered by the digest either way.
 5. **Default for new stores.** **Decided.** Research's `Create` defaults to the digest formats 100–104.
-   - **Old formats** (3–8, 17–20) stay creatable for frozen evidence and for tests only, through an explicit, named legacy option. Task 1 review fixes the name, for example a `LegacyFormat` provision field.
+   - **Old formats** (3–8, 17–20) stay creatable for frozen evidence and for tests only, through an explicit, named legacy option, `Provision.LegacyFormat bool` (named 2026-12-08).
    - **Enforcement.** Purpose cannot be enforced in code, so a CI check (Task 5) fails if any non-test, non-evidence caller sets the legacy option.
    - **Existing stores** keep their format on reopen. Nothing migrates implicitly (F5).
-6. **Program rows.** Proposed: no record (§3.2). The alternative is a record per program, for audit only.
+   - **Existing test suites** stay on old formats: Task 3 sets `LegacyFormat` in their fixtures, so they remain the E4 regression (ruled 2026-12-08).
+6. **Program rows.** **Decided.** No record (§3.2).
+
+**Found at Task 2: composition binding and member rows.** In format 17, the derivation checks already reject the edits probed: a binding's depth, a member's owner, and a member's initial projection (`TestCompositionDynamicRowEditsDetectedWithoutLog`). These rows are rebuilt from the profile, the namespace and the admitted operation. So under (W) their exposure comes through the profile and templates, which in the new format sit in the `store` record. The `binding` record and the member fields of the `run` record are still required (C3 bijection). This is a bounded observation from one fixture and three edits. It does not change the tier table, which states the hypothesis needed, not the checks that happen to apply.
