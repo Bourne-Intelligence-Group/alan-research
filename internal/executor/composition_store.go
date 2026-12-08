@@ -275,6 +275,9 @@ func readCompositionProfile(ctx context.Context, q queryer, l Limits) (*composit
 	return retained, nil
 }
 func validateCompositionStore(ctx context.Context, q queryer, l Limits) (ReplayReport, error) {
+	if err := admissionGate(ctx, q); err != nil {
+		return ReplayReport{}, err
+	}
 	p, err := readCompositionProfile(ctx, q, l)
 	if err != nil {
 		return ReplayReport{}, err
