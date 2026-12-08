@@ -1,0 +1,72 @@
+//go:build integration
+
+package executor
+
+import (
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"testing"
+)
+
+func xcopy(t *testing.T, src, dst string) {
+	t.Helper()
+	for _, suffix := range []string{"", "-wal"} {
+		b, err := os.ReadFile(src + suffix)
+		if suffix != "" && errors.Is(err, os.ErrNotExist) {
+			continue
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err = os.WriteFile(dst+suffix, b, 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+// Generates alan scoped stores at 17 (scoped 3), 18 (scoped 4), 19 (scoped 5), 20 (scoped 6 = promoted 3).
+func TestXOpenGenerateAlan(t *testing.T) {
+	out := os.Getenv("XOPEN_OUT")
+	if out == "" {
+		t.Skip("XOPEN_OUT unset")
+	}
+	ctx := t.Context()
+	for _, base := range []int{3, 4, 5} {
+		p := externalProvision(t, "http://127.0.0.1:1", "non-idempotent")
+		if base != 3 {
+			inv, profile := invocationFixture(t, "succeeded", 1)
+			p.Programs = append(p.Programs, inv.Programs...)
+			p.Subjects = append(p.Subjects, inv.Subjects...)
+			p.Runs = append(p.Runs, inv.Runs...)
+			p.Permissions = append(p.Permissions, inv.Permissions...)
+			p.Composition = &profile
+		}
+		if base == 5 {
+			p.Reconciliation = &ReconciliationProfile{}
+		}
+		fixtureAssetScopes(t, &p, "unused")
+		s, path := messageStore(t, p)
+		r, err := s.Commit(ctx, current(t, s, "client").Authority(), "")
+		if err != nil {
+			t.Fatal(err)
+		}
+		attempt, _, err := s.prepareExternal(ctx, r.Projection.Data["pending"].Text)
+		if err != nil || !attempt.Allowed {
+			t.Fatal(attempt, err)
+		}
+		first := receiptFor(attempt.Request)
+		if err := s.recordExternalReceipt(ctx, attempt, first); err != nil {
+			t.Fatal(err)
+		}
+		xcopy(t, path, filepath.Join(out, fmt.Sprintf("alan-%d.sqlite", base+assetScopeFormatOffset)))
+		if base == 3 {
+			first.Total++
+			if err := s.recordExternalReceipt(ctx, attempt, first); !errors.Is(err, ErrConflict) {
+				t.Fatal(err)
+			}
+			xcopy(t, path, filepath.Join(out, "alan-20.sqlite"))
+		}
+	}
+}

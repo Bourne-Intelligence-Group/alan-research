@@ -1,0 +1,53 @@
+research=5d7bc6b5 alan=b42bd40
+## control: alan reads alan
+alan-17.sqlite Replay: ACCEPTED runs=1 history=1 intents=1 roots=0 receiptEvidence=0
+alan-17.sqlite Inspect: ACCEPTED tables=21
+alan-17.sqlite Open: ACCEPTED
+alan-18.sqlite Replay: ACCEPTED runs=2 history=1 intents=1 roots=1 receiptEvidence=0
+alan-18.sqlite Inspect: ACCEPTED tables=42
+alan-18.sqlite Open: ACCEPTED
+alan-19.sqlite Replay: ACCEPTED runs=2 history=1 intents=1 roots=1 receiptEvidence=0
+alan-19.sqlite Inspect: ACCEPTED tables=44
+alan-19.sqlite Open: ACCEPTED
+alan-20.sqlite Replay: ACCEPTED runs=1 history=1 intents=1 roots=0 receiptEvidence=1
+alan-20.sqlite Inspect: ACCEPTED tables=22
+alan-20.sqlite Open: ACCEPTED
+## control: research reads research
+research-17.sqlite Replay: ACCEPTED runs=1 history=1 intents=1 roots=1 receiptEvidence=0
+research-17.sqlite Inspect: ACCEPTED tables=41
+research-17.sqlite Open: ACCEPTED
+research-18.sqlite Replay: ACCEPTED runs=1 history=1 intents=1 roots=1 receiptEvidence=0
+research-18.sqlite Inspect: ACCEPTED tables=43
+research-18.sqlite Open: ACCEPTED
+research-19.sqlite Replay: ACCEPTED runs=1 history=1 intents=1 roots=1 receiptEvidence=1
+research-19.sqlite Inspect: ACCEPTED tables=42
+research-19.sqlite Open: ACCEPTED
+research-20.sqlite Replay: ACCEPTED runs=1 history=1 intents=1 roots=1 receiptEvidence=1
+research-20.sqlite Inspect: ACCEPTED tables=44
+research-20.sqlite Open: ACCEPTED
+## alan reads research
+research-17.sqlite Replay: rejected ErrVersion: unsupported version @inspection_execution.go:524
+research-17.sqlite Inspect: rejected ErrVersion: unsupported version @inspection_execution.go:524
+research-17.sqlite Open: rejected ErrVersion: unsupported version @inspection_execution.go:524
+research-18.sqlite Replay: rejected ErrVersion: unsupported version @inspection_execution.go:524
+research-18.sqlite Inspect: rejected ErrVersion: unsupported version @inspection_execution.go:524
+research-18.sqlite Open: rejected ErrVersion: unsupported version @inspection_execution.go:524
+research-19.sqlite Replay: rejected ErrVersion: unsupported version @inspection_execution.go:524
+research-19.sqlite Inspect: rejected ErrVersion: unsupported version @inspection_execution.go:524
+research-19.sqlite Open: rejected ErrVersion: unsupported version @inspection_execution.go:524
+research-20.sqlite Replay: rejected ErrVersion: unsupported version @inspection_execution.go:524
+research-20.sqlite Inspect: rejected ErrVersion: unsupported version @inspection_execution.go:524
+research-20.sqlite Open: rejected ErrVersion: unsupported version @inspection_execution.go:524
+## research reads alan
+alan-17.sqlite Replay: rejected other: no such table: composition_profile @composition_reservation.go:26
+alan-17.sqlite Inspect: rejected other: no such table: composition_profile @composition_reservation.go:26
+alan-17.sqlite Open: rejected other: no such table: composition_profile @composition_reservation.go:26
+alan-18.sqlite Replay: rejected ErrVersion: unsupported version @composition_store.go:266
+alan-18.sqlite Inspect: rejected ErrVersion: unsupported version @composition_store.go:266
+alan-18.sqlite Open: rejected ErrVersion: unsupported version @composition_store.go:266
+alan-19.sqlite Replay: rejected ErrVersion: unsupported version @composition_store.go:266
+alan-19.sqlite Inspect: rejected ErrVersion: unsupported version @composition_store.go:266
+alan-19.sqlite Open: rejected ErrVersion: unsupported version @composition_store.go:266
+alan-20.sqlite Replay: rejected other: no such table: composition_profile @composition_reservation.go:26
+alan-20.sqlite Inspect: rejected other: no such table: composition_profile @composition_reservation.go:26
+alan-20.sqlite Open: rejected other: no such table: composition_profile @composition_reservation.go:26

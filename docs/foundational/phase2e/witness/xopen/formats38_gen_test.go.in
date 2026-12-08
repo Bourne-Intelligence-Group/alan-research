@@ -1,0 +1,80 @@
+//go:build integration
+
+package executor
+
+import (
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"testing"
+)
+
+func x38copy(t *testing.T, src, dst string) {
+	t.Helper()
+	b, err := os.ReadFile(src)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = os.WriteFile(dst, b, 0600); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// Generates formats 3, 4, 5 and their receipt-conflict promotions 6, 7, 8, with the
+// seeding used by TestReceiptConflictCrash at the split commit 003dc9c4.
+func TestX38Generate(t *testing.T) {
+	out, prefix := os.Getenv("X38_OUT"), os.Getenv("X38_PREFIX")
+	if out == "" {
+		t.Skip("X38_OUT unset")
+	}
+	ctx := t.Context()
+	id := identity("client", 1, 1, 0)
+	for _, version := range []int{3, 4, 5} {
+		p := externalProvision(t, "http://127.0.0.1:1", "non-idempotent")
+		if version >= 4 {
+			client := RunID{"client", 1}
+			p.Composition = &compositionProvision{Roots: []compositionRoot{{
+				Run: client, Members: []RunID{client}, Limits: compositionLimits{MaxEffects: 1, MaxInFlight: 1},
+			}}}
+		}
+		if version == 5 {
+			p.Reconciliation = &ReconciliationProfile{}
+		}
+		path := filepath.Join(t.TempDir(), "s.sqlite")
+		s, err := Create(ctx, path, p, DefaultLimits())
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := s.Commit(ctx, current(t, s, "client").Authority(), ""); err != nil {
+			t.Fatal(err)
+		}
+		a, _, err := s.prepareExternal(ctx, id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := s.recordExternalReceipt(ctx, a, receiptFor(a.Request)); err != nil {
+			t.Fatal(err)
+		}
+		if err := s.Close(); err != nil {
+			t.Fatal(err)
+		}
+		x38copy(t, path, filepath.Join(out, fmt.Sprintf("%s-%d.sqlite", prefix, version)))
+		if s, err = Open(ctx, path, DefaultLimits()); err != nil {
+			t.Fatal(err)
+		}
+		a, err = loadExternalAttempt(ctx, s.conn, id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		loser := receiptFor(a.Request)
+		loser.Total = 10
+		if err := s.recordExternalReceipt(ctx, a, loser); !errors.Is(err, ErrConflict) {
+			t.Fatal(err)
+		}
+		if err := s.Close(); err != nil {
+			t.Fatal(err)
+		}
+		x38copy(t, path, filepath.Join(out, fmt.Sprintf("%s-%d.sqlite", prefix, version+3)))
+	}
+}

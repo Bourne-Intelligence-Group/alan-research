@@ -28,7 +28,7 @@ The deliverable also covers how (b) would extend the design without a format bum
 Add new-format fixtures and the tests below. Record which fail, and why, before any implementation exists:
 - the E1 inverted witness for new-format stores;
 - the E2 coverage negatives;
-- the E3a–E3d boundary witnesses;
+- the E3a–E3f boundary witnesses. E3f (old-format rollback) needs no new format and can go green at the base commit;
 - the E5 migration tests;
 - an E4 regression run over the old-format suites at the base commit.
 
@@ -62,7 +62,7 @@ Comment on JakeFAU/alan#36 with:
 The alan port itself is a separate pull request under that repository's process. It is not part of this plan's delivery.
 
 ## Open decisions for Task 1
-1. **Format numbers.** New numbers, or a revision field on existing format lines? F4 requires distinct numbers. Confirm that this is the intended reading.
+1. **Format numbers.** New numbers, taken from the reserved band 100–109 in the [storage-format registry](../../format-registry.md). Settled: the 21–30 proposal is withdrawn because alan uses 17–30.
 2. **Migration interface.** A CLI subcommand, a library call, or both. Migration must never happen on Open.
 3. **Chain seed.** What the chain seed is for a fresh store, and for a migrated store, where the migrated prefix forms the start of the chain.
 4. **Unconsumed observations of closed runs.** Whether these are reported separately by Replay. They are covered by the digest either way.
