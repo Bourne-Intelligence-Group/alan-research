@@ -26,6 +26,7 @@ Line references are to `main` at `5d7bc6b5` (research) and `origin/main` at `b42
 | 19 | research | composition drain v2 + receipt conflict | 17 promoted | literal `19` (`receipt_conflict.go:18`, `:26–28`) | **Collision** with alan 19 |
 | 20 | research | reconciliation drain v2 + receipt conflict | 18 promoted | literal `20` (`receipt_conflict.go:18`, `:29–31`) | **Collision** with alan 20 |
 | 21–30 | alan | — | alan asset-scoped band (alan 7–16 + 14) | alan's registry | Not used by research. The proposal to use these for Phase 2E is withdrawn. |
+| 31–40 | alan | — | reserved for alan's port of composition v2 (decided 2026-12-09, see "Decision") | alan's registry | Not used by research. |
 | 100–109 | research | Phase 2E admission log | see "Phase 2E assignment" | `admissionLines` (`internal/executor/admission.go`) | **Live** from Phase 2E Task 3. `Create` defaults to 100–104. |
 
 ## Shared lineage (3–8)
@@ -99,7 +100,26 @@ These are live collisions, not shared lineage.
 - **A future change could make one succeed.** If either repo added that column, or a matching composition profile, to a format it numbers 17–20, a cross-open could be accepted. Re-run the witness whenever either repo changes the formats it numbers 17–20.
 - **Phase 2E avoids the problem for new numbers.** Its formats carry an explicit lineage marker ([02-format.md](foundational/phase2e/02-format.md) §3.7).
 
-**Resolution is not decided here.** Renumbering would rewrite retained and frozen stores, which AGENTS.md §5 and the Phase 2E contract C3 forbid. The collisions are recorded so that no new meaning is added to 17–20 and the other half can record the same rows. The options are for review.
+**Resolution was left open here on 2026-11-28.** The reason given then, that renumbering would rewrite retained and frozen stores, is narrower than it reads: see the store scan below.
+
+### Decision (2026-12-09, ALN-1)
+
+**Neither repository renumbers.** Research 17–20 keep meaning composition drain v2 and its promotions. alan 17–30 keep meaning its asset-scoped band, and alan v0.1.0 ships with them. Both meanings stay recorded here and in alan's half of the registry. Decided by Claude (Opus 5.5) on Jake's delegation, for Jake's acceptance.
+
+**Store scan behind it.** Every SQLite header in files tracked by either repo, including members of `.tar*`, `.zip` and `.gz` archives, was read for `user_version`. At research `9277c9eb` and alan `82bcb65`:
+- research holds 9,859 candidate files; the stores found carry 0–5, 9 and 13–16, and none carries 17–30;
+- alan holds no store in 17–30 either (its stores carry 0 and 3–16).
+
+So no retained store in either repository would be rewritten by renumbering. The limits of the scan: it reads only what Git tracks, and alan's v0.1.0 qualification wrote scoped fixtures 17–30 that it kept only as hashes (`docs/qualification/v0.1.0-integrated/storage-results.json`).
+
+**Why not renumber anyway.**
+- **Renumbering alan's band (17–30) is not cheap.** The band is computed (`assetScopeFormatOffset = 14`), so moving it changes the decoder, every scoped fixture and the qualification campaigns that write 17–30. The documented quickstart on alan `main` binds an asset scope, so it writes a store in the scoped band (alan `store.go:517–518`). Anyone who ran it holds such a store, which a renumbered release would have to keep reading as scoped. The reader would then still give those numbers alan's meaning, and the collision would remain on the reader side.
+- **Renumbering research 17–20 is not cheap either.** The manuscript names 17–20 for `alan/composition/v2` (`paper/alan-dissertation.md`, "Versioned descendant draining"), and the Phase 2E line table maps 17 and 18 into 103 and 104 (`internal/executor/admission.go`).
+- **What renumbering would buy is small.** Neither implementation is meant to open the other's stores (alan `docs/releases/compatibility.md`), and the 2026-11-28 witness shows all 24 cross reads rejected. New formats in both repositories are explicit numbers with lineage markers (100–109 here, 110–119 for alan's admission-log port), so the collision cannot grow.
+
+**What stays open.** The cross rejections still rest on incidental differences (see "Reading the result"). The obligation to re-run the witness whenever either repository changes the formats it numbers 17–20 stands.
+
+**Composition v2 in alan.** When alan ports `alan/composition/v2`, it takes numbers from the block 31–40 in alan's registry, not 17–20. Each number there is an explicit constant in a lookup table, not an offset from 3–16 or from 17–20, and each carries a lineage marker of the form `alan/<line>` that its reader checks, as Phase 2E does (§3.7). Expected need is eight: composition and reconciliation v2, each with its receipt-conflict promotion, each unscoped and asset-scoped. alan's port and research's 17–20 do **not** share lineage, unlike 3–8, so the same protocol has different numbers in the two repositories.
 
 ## Phase 2E assignment (approved 2026-11-28)
 
