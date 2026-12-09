@@ -1,0 +1,3 @@
+# gitleaks findings verified as not secrets (ALN-40, 2026-12-09).
+# See the secret-scan section of docs/ci.md for the triage.
+adac259ce484909d818fafe5c4c66966a8ad2096:research/twoagent/README.md:generic-api-key:110
