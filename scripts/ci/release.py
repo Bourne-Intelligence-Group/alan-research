@@ -37,6 +37,23 @@ class GitHub:
                 return None
             raise RuntimeError(f"GitHub {method} {path} returned HTTP {error.code}") from error
 
+    def upload(self, release, path):
+        name = os.path.basename(path)
+        url = release["upload_url"].split("{", 1)[0] + "?" + urlencode({"name": name})
+        with open(path, "rb") as stream:
+            body = stream.read()
+        request = Request(url, data=body, method="POST", headers={
+            "Authorization": f"Bearer {self.token}",
+            "Accept": "application/vnd.github+json",
+            "Content-Type": "application/octet-stream",
+            "X-GitHub-Api-Version": "2022-11-28",
+        })
+        try:
+            with urlopen(request, timeout=120) as response:
+                return json.load(response)
+        except HTTPError as error:
+            raise RuntimeError(f"GitHub asset upload {name} returned HTTP {error.code}") from error
+
 
 def validated_run(api, sha):
     query = urlencode({"branch": "main", "event": "push", "head_sha": sha, "per_page": 100})
@@ -52,7 +69,14 @@ def validated_run(api, sha):
     return latest
 
 
-def publish(api, version, sha):
+def publish(api, version, sha, assets=()):
+    """Publish `version` at `sha`, with `assets` attached before publication.
+
+    The release is created as a draft, the assets are uploaded, and only then
+    is it published, because release immutability forbids adding assets to a
+    published release. A retry resumes an existing draft for the same tag and
+    commit and skips assets it already holds.
+    """
     validate_version(version)
     if not re.fullmatch(r"[0-9a-f]{40}", sha):
         raise ValueError("A full commit SHA is required")
@@ -76,27 +100,48 @@ def publish(api, version, sha):
         f"Post-merge validation [run {run['id']}, attempt {run.get('run_attempt', 1)}]({run['html_url']}).\n\n"
         "Validation covers the CI scopes documented in `docs/ci.md`.\n"
     )
-    release = api.request("POST", "/releases", {
-        "tag_name": version,
-        "target_commitish": sha,
-        "name": version,
-        "body": provenance,
-        "generate_release_notes": True,
-        "prerelease": "-" in version,
+    drafts = [r for r in api.request("GET", "/releases?per_page=100")
+              if r.get("draft") and r.get("tag_name") == version]
+    if len(drafts) > 1:
+        raise ValueError(f"More than one draft release exists for {version}")
+    if drafts:
+        release = drafts[0]
+        if release.get("target_commitish") != sha:
+            raise ValueError(f"Draft release {version} targets a different commit")
+    else:
+        release = api.request("POST", "/releases", {
+            "tag_name": version,
+            "target_commitish": sha,
+            "name": version,
+            "body": provenance,
+            "draft": True,
+            "generate_release_notes": True,
+            "prerelease": "-" in version,
+            "make_latest": "false" if "-" in version else "true",
+        })
+    held = {asset["name"] for asset in release.get("assets", [])}
+    for path in assets:
+        if os.path.basename(path) not in held:
+            api.upload(release, path)
+    published = api.request("PATCH", f"/releases/{release['id']}", {
+        "draft": False,
         "make_latest": "false" if "-" in version else "true",
     })
-    return release["html_url"]
+    return published["html_url"]
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("version")
-    version = parser.parse_args().version
+    parser.add_argument("--asset", action="append", default=[],
+                        help="File to attach before publication (repeatable)")
+    args = parser.parse_args()
+    version = args.version
     if os.environ.get("GITHUB_REF") != "refs/heads/main" or os.environ.get("GITHUB_EVENT_NAME") != "workflow_dispatch":
         raise ValueError("Release requires a manual dispatch on main")
     api = GitHub(os.environ["GITHUB_REPOSITORY"], os.environ["GH_TOKEN"])
     sha = os.environ["RELEASE_SHA"]
-    url = publish(api, version, sha)
+    url = publish(api, version, sha, args.asset)
     print(f"Published {version}: {url}")
     summary = os.environ.get("GITHUB_STEP_SUMMARY")
     if summary:

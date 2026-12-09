@@ -21,6 +21,7 @@ class GitHubFixture:
         self.release = None
         self.writes = []
         self.fail_publication = False
+        self.fail_upload = False
         self.racing_tag = False
 
     def request(self, method, path, data=None, *, missing_ok=False):
@@ -28,7 +29,10 @@ class GitHubFixture:
             if path.startswith("/actions/workflows/main.yml/runs?"):
                 return {"workflow_runs": self.runs}
             if path.startswith("/releases/tags/"):
-                return self.release
+                # Like GitHub, this endpoint does not return drafts.
+                return self.release if self.release and not self.release.get("draft") else None
+            if path.startswith("/releases?"):
+                return [self.release] if self.release else []
             if path.startswith("/git/ref/tags/"):
                 return self.ref
         self.writes.append((path, data))
@@ -38,11 +42,24 @@ class GitHubFixture:
             self.ref = {"object": {"type": "commit", "sha": data["sha"]}}
             return self.ref
         if method == "POST" and path == "/releases":
+            self.release = {**data, "id": 7, "assets": [], "upload_url": "https://uploads.example/7/assets{?name,label}",
+                            "html_url": "https://github.com/example/research/releases/tag/" + data["tag_name"]}
+            return self.release
+        if method == "PATCH" and path == "/releases/7":
             if self.fail_publication:
                 raise RuntimeError("HTTP 503: publication failed")
-            self.release = {**data, "html_url": "https://github.com/example/research/releases/tag/" + data["tag_name"]}
+            self.release.update(data)
             return self.release
         raise AssertionError(f"Unexpected request {method} {path}")
+
+    def upload(self, release, path):
+        name = path.rsplit("/", 1)[-1]
+        self.writes.append(("upload", name))
+        if self.fail_upload:
+            raise RuntimeError("HTTP 502: upload failed")
+        if not release.get("draft"):
+            raise AssertionError("asset uploaded to a published release")
+        release["assets"].append({"name": name})
 
 
 class ReleaseTests(unittest.TestCase):
@@ -125,6 +142,46 @@ class ReleaseTests(unittest.TestCase):
         release.publish(api, "v0.1.0", SHA)
         self.assertEqual(sum(path == "/git/refs" for path, _ in api.writes), 1)
         self.assertEqual(api.release["target_commitish"], SHA)
+        self.assertFalse(api.release["draft"])
+        self.assertEqual(sum(path == "/releases" for path, _ in api.writes), 1)
+
+    def test_assets_are_attached_before_publication(self):
+        api = GitHubFixture()
+        release.publish(api, "v0.1.0", SHA, ["out/research.spdx.json", "out/research.cdx.json"])
+        self.assertFalse(api.release["draft"])
+        self.assertEqual([a["name"] for a in api.release["assets"]], ["research.spdx.json", "research.cdx.json"])
+        order = [path for path, _ in api.writes]
+        self.assertLess(order.index("upload"), order.index("/releases/7"))
+
+    def test_retry_after_failed_upload_resumes_draft_without_duplicates(self):
+        api = GitHubFixture()
+        api.fail_upload = True
+        with self.assertRaises(RuntimeError):
+            release.publish(api, "v0.1.0", SHA, ["research.spdx.json"])
+        self.assertTrue(api.release["draft"])
+        api.fail_upload = False
+        release.publish(api, "v0.1.0", SHA, ["research.spdx.json"])
+        release_obj = api.release
+        self.assertFalse(release_obj["draft"])
+        self.assertEqual(sum(path == "/releases" for path, _ in api.writes), 1)
+        self.assertEqual(len(release_obj["assets"]), 1)
+
+    def test_retry_skips_assets_the_draft_already_holds(self):
+        api = GitHubFixture()
+        api.fail_publication = True
+        with self.assertRaises(RuntimeError):
+            release.publish(api, "v0.1.0", SHA, ["research.spdx.json"])
+        api.fail_publication = False
+        release.publish(api, "v0.1.0", SHA, ["research.spdx.json"])
+        self.assertEqual(sum(path == "upload" for path, _ in api.writes), 1)
+
+    def test_draft_for_another_commit_is_not_published(self):
+        api = GitHubFixture()
+        api.ref = {"object": {"type": "commit", "sha": SHA}}
+        api.release = {"tag_name": "v0.1.0", "draft": True, "id": 7, "assets": [], "target_commitish": "b" * 40}
+        with self.assertRaises(ValueError):
+            release.publish(api, "v0.1.0", SHA)
+        self.assertFalse(any(path == "/releases/7" for path, _ in api.writes))
 
 
 if __name__ == "__main__":

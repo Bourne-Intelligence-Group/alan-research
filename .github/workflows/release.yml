@@ -24,7 +24,8 @@ concurrency:
 jobs:
   release:
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    # Building Syft takes about two minutes of the budget.
+    timeout-minutes: 15
     steps:
       - name: Require a main dispatch
         env:
@@ -35,10 +36,44 @@ jobs:
           ref: ${{ github.sha }}
           persist-credentials: false
           sparse-checkout: scripts/ci
+      # The SBOM describes the released commit, so check that commit out
+      # separately. Archived evidence and the manuscript are left out.
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          ref: ${{ inputs.commit || github.sha }}
+          path: source
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/docs/
+            !/paper/
+      - uses: actions/setup-go@44694675825211faa026b3c33043df3e48a5fa00 # v6.0.0
+        with:
+          go-version: '1.27.4'
+          cache: false
+      - name: Install Syft
+        run: go install github.com/anchore/syft/cmd/syft@v1.57.2
+      - name: Generate SBOMs
+        # Attached before publication: release immutability forbids adding
+        # assets to a published release.
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/sbom"
+          syft scan dir:source \
+            --exclude './docs/**' --exclude './paper/**' \
+            --source-name alan-research --source-version "$RELEASE_VERSION" \
+            -o "spdx-json=$RUNNER_TEMP/sbom/alan-research-$RELEASE_VERSION.spdx.json" \
+            -o "cyclonedx-json=$RUNNER_TEMP/sbom/alan-research-$RELEASE_VERSION.cdx.json"
+          python3 -c "import json,sys; [json.load(open(p)) for p in sys.argv[1:]]" "$RUNNER_TEMP"/sbom/*.json
       - name: Publish validated commit
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_VERSION: ${{ inputs.version }}
           RELEASE_SHA: ${{ inputs.commit || github.sha }}
           PYTHONDONTWRITEBYTECODE: '1'
-        run: python3 scripts/ci/release.py "$RELEASE_VERSION"
+        run: |
+          python3 scripts/ci/release.py "$RELEASE_VERSION" \
+            --asset "$RUNNER_TEMP/sbom/alan-research-$RELEASE_VERSION.spdx.json" \
+            --asset "$RUNNER_TEMP/sbom/alan-research-$RELEASE_VERSION.cdx.json"
