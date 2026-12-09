@@ -1,9 +1,9 @@
 # Storage-format registry (research half)
 
-**Rule.** Across `JakeFAU/alan-research` and `JakeFAU/alan`, each storage-format number has exactly one meaning.
+**Rule.** Across `JakeFAU/alan-research` and `JakeFAU/alan`, each storage-format number has exactly one meaning. The one exception is 17–20, a recorded collision that is kept on purpose (see "Decision"). No other number may join it.
 - **Not cross-recognition.** The rule does not mean either repo must open the other's stores. It means a number never denotes two different formats.
 - **Who assigns.** New numbers are assigned here (research) or in the runtime's registry (alan) before any code uses them.
-- **The other half.** The runtime's half lives in `JakeFAU/alan` and is maintained there.
+- **The other half.** The runtime's half is `docs/releases/format-registry.md` in `JakeFAU/alan`, and is maintained there.
 
 **Format numbers are opaque.** A format number is looked up in a table. It is not computed by offset arithmetic, such as `+3` for receipt-conflict promotion or `+14` for alan's asset-scope band. New formats must not extend any offset scheme. Existing offset code stays as it is (frozen semantics) and is listed here for each number it produces.
 
@@ -28,6 +28,7 @@ Line references are to `main` at `5d7bc6b5` (research) and `origin/main` at `b42
 | 21–30 | alan | — | alan asset-scoped band (alan 7–16 + 14) | alan's registry | Not used by research. The proposal to use these for Phase 2E is withdrawn. |
 | 31–40 | alan | — | reserved for alan's port of composition v2 (decided 2026-12-09, see "Decision") | alan's registry | Not used by research. |
 | 100–109 | research | Phase 2E admission log | see "Phase 2E assignment" | `admissionLines` (`internal/executor/admission.go`) | **Live** from Phase 2E Task 3. `Create` defaults to 100–104. |
+| 110–119 | alan | — | reserved for alan's port of the Phase 2E admission log | alan's registry | Not used by research. |
 
 ## Shared lineage (3–8)
 
@@ -134,6 +135,6 @@ These are explicit constants. None is derived by offset from 3–20, or from eac
 | 104 | reconciliation drain v2 + admission log (from 18) | `alan-research/reconciliation-v2/log-v1` | 109 |
 | 105–109 | receipt-conflict promotions of 100–104 | marker of the line plus `+receipt-conflict` | — |
 
-**Reserved elsewhere.** 110–119 are to be reserved in alan's half for the runtime's Phase 2E port, with markers of the form `alan/<line>/log-v1`.
+**Reserved elsewhere.** 110–119 are reserved in alan's half (`docs/releases/format-registry.md`) for the runtime's Phase 2E port, with markers of the form `alan/<line>/log-v1`.
 
 Under the rule above, the promotion mapping (100→105, and so on) is a lookup table in code, not `+5`.
