@@ -55,7 +55,20 @@ type Provision struct {
 	Subjects       []Subject
 	Runs           []InitialRun
 	Permissions    []Permission
+	// LegacyFormat creates a current-format store (3-8, 17-20) without an
+	// admission log. It exists for frozen evidence and tests only; CI rejects
+	// other callers (Phase 2E, 02-format §8 decision 5).
+	LegacyFormat bool `json:",omitempty"`
+	// admissionFormat overrides testLegacyDefault; set only by package tests.
+	admissionFormat bool
 }
+
+// testLegacyDefault is false in every production binary. The executor's own
+// test binary sets it (legacy_default_test.go) so that its existing suites
+// stay on current formats, the E4 regression (Phase 2E ruling 2026-12-08).
+// Phase 2E tests opt back in with Provision.admissionFormat.
+var testLegacyDefault bool
+
 type Authority struct {
 	Run                       RunID
 	Epoch, Sequence, Revision int64
@@ -367,11 +380,19 @@ func createStore(ctx context.Context, path string, p Provision, limits Limits, c
 			return nil, err
 		}
 	}
+	if !p.LegacyFormat && (!testLegacyDefault || p.admissionFormat) {
+		version = admissionCreateFormat[version]
+	}
 	if _, err = tx.ExecContext(ctx, "INSERT INTO metadata VALUES(1,?,?,?,?)", version, SemanticVersion, ExternalKeyVersion, s.namespace); err != nil {
 		return nil, err
 	}
 	if _, err = tx.ExecContext(ctx, fmt.Sprintf("PRAGMA user_version=%d", version)); err != nil {
 		return nil, err
+	}
+	if hasAdmissionLog(version) {
+		if err = createAdmissionTables(ctx, tx, version); err != nil {
+			return nil, err
+		}
 	}
 	if err = effects.CheckAssets(p.Assets); err != nil {
 		return nil, err
@@ -485,6 +506,19 @@ func createStore(ctx context.Context, path string, p Provision, limits Limits, c
 		if err != nil {
 			return nil, err
 		}
+	}
+	// The store record binds the profiles, so the log is written after them.
+	if hasAdmissionLog(version) {
+		if err = createAdmissionLog(ctx, tx, version, s.namespace); err != nil {
+			return nil, err
+		}
+		for _, v := range p.Runs {
+			if err = appendAdmission(ctx, tx, "run", admissionRef(v.ID.Subject, v.ID.Generation)); err != nil {
+				return nil, err
+			}
+		}
+	}
+	if composition != nil {
 		_, err = validateCompositionStore(ctx, tx, limits)
 	} else {
 		_, err = validateLedger(ctx, tx, limits)
@@ -745,7 +779,7 @@ func insertObservation(ctx context.Context, tx *sql.Tx, o Observation, limits Li
 	if _, err = tx.ExecContext(ctx, "INSERT INTO observations(id,subject,generation,descriptor) VALUES(?,?,?,?)", o.ID, o.Run.Subject, o.Run.Generation, b); err != nil {
 		return err
 	}
-	return nil
+	return appendAdmission(ctx, tx, "observation", admissionRef(o.ID))
 }
 
 // Commit selects at most one retained observation and evaluates inside the same
@@ -839,6 +873,9 @@ func (s *Store) Commit(ctx context.Context, a Authority, selected string) (RunSt
 	if _, err = tx.ExecContext(ctx, "INSERT INTO history VALUES(?,?,?,?,?,?,?,?)", r.ID.Subject, r.ID.Generation, r.Sequence, r.Epoch, r.Revision, selectedArg, successor, intents); err != nil {
 		return RunState{}, err
 	}
+	if err = appendAdmission(ctx, tx, "commit", admissionRef(r.ID.Subject, r.ID.Generation, r.Sequence)); err != nil {
+		return RunState{}, err
+	}
 	for _, intent := range reduction.Intents {
 		b, e := json.Marshal(intent)
 		if e != nil {
@@ -921,6 +958,9 @@ func ExternalKey(namespace, intentID string) string {
 // Read version fields first so version-1 metadata is rejected without querying
 // columns that did not exist in that schema. No migration or historical rekey occurs.
 func readNamespace(ctx context.Context, q queryer) (string, error) {
+	if err := admissionGate(ctx, q); err != nil {
+		return "", err
+	}
 	var schemaVersion, userVersion int
 	var semantics string
 	if err := q.QueryRowContext(ctx, "SELECT schema_version,semantics FROM metadata WHERE singleton=1").Scan(&schemaVersion, &semantics); err != nil {

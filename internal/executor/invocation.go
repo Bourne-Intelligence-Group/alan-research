@@ -417,6 +417,9 @@ func (s *Store) AdmitInvocation(ctx context.Context, operation string) (composit
 		if _, err = tx.ExecContext(ctx, "INSERT INTO composition_bindings VALUES(?,?,?)", binding.ID, invocation.ID, braw); err != nil {
 			return a, err
 		}
+		if err = appendAdmission(ctx, tx, "binding", admissionRef(binding.ID)); err != nil {
+			return a, err
+		}
 		for _, name := range sortedKeys(t.Members) {
 			m := t.Members[name]
 			run := binding.Members[name]
@@ -449,6 +452,9 @@ func (s *Store) AdmitInvocation(ctx context.Context, operation string) (composit
 				root.ID,
 				name,
 				origin); err != nil {
+				return a, err
+			}
+			if err = appendAdmission(ctx, tx, "run", admissionRef(run.Subject, int64(1))); err != nil {
 				return a, err
 			}
 			p, e := loadProgram(ctx, tx, m.ProgramID, s.limits)

@@ -16,17 +16,17 @@ package executor
 
 import (
 	"database/sql"
+	"encoding/json"
 	"path/filepath"
 	"reflect"
 	"testing"
 )
 
-// newLegacyStore creates a store in the ordinary current format (3).
-// Phase 2E Task 3 changes Create's default to format 100; it must then set
-// the named legacy option here (Provision.LegacyFormat, 02-format §8 decision 5).
-// The format assertion makes that change impossible to miss.
+// newLegacyStore creates a store in the ordinary current format (3) through
+// the named legacy option (Provision.LegacyFormat, 02-format §8 decision 5).
 func newLegacyStore(t *testing.T, p Provision) (*Store, string) {
 	t.Helper()
+	p.LegacyFormat = true
 	path := filepath.Join(t.TempDir(), "executor.sqlite")
 	s, err := Create(t.Context(), path, p, DefaultLimits())
 	if err != nil {
@@ -53,6 +53,13 @@ func TestWitnessCurrentFormatAcceptsConsistentEdits(t *testing.T) {
 		{"initial projection, derived copies rewritten", true, func(t *testing.T, s *Store, _ string) { editInitialConsistent(t, s, true) }},
 		{"unconsumed observation deleted", false, func(t *testing.T, s *Store, _ string) { deleteObservation(t, s, "unconsumed") }},
 		{"terminal commit truncated, run reset", true, func(t *testing.T, s *Store, _ string) { truncateLastCommitConsistent(t, s) }},
+		{"unlogged observation inserted", false, func(t *testing.T, s *Store, _ string) {
+			raw, err := json.Marshal(tamperObservation("inserted", 4))
+			if err != nil {
+				t.Fatal(err)
+			}
+			execOne(t, s, "INSERT INTO observations(id,subject,generation,descriptor) VALUES('inserted',?,?,?)", tamperSubject, tamperGen, raw)
+		}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -83,6 +90,7 @@ func TestWitnessCurrentFormatAcceptsConsistentEdits(t *testing.T) {
 func TestWitnessCurrentFormatRollbackUndetected(t *testing.T) {
 	before, advanced, restored := rollbackScenario(t, func(path string) *Store {
 		p, _ := tamperProvision(t)
+		p.LegacyFormat = true
 		s, err := Create(t.Context(), path, p, DefaultLimits())
 		if err != nil {
 			t.Fatal(err)
@@ -119,6 +127,7 @@ func TestCompositionDynamicRowEditsDetectedWithoutLog(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			p, c := invocationFixture(t, "succeeded", 1)
+			p.LegacyFormat = true
 			path := filepath.Join(t.TempDir(), "inv.sqlite")
 			s, err := createInvocationStore(t.Context(), path, p, c, DefaultLimits())
 			if err != nil {

@@ -17,12 +17,17 @@ func hasReceiptConflictSchema(version int) bool {
 		compositionSchemaVersion + receiptConflictSchemaOffset,
 		reconciliationSchemaVersion + receiptConflictSchemaOffset, 19, 20:
 		return true
+	case 105, 106, 107, 108, 109:
+		return true
 	default:
 		return false
 	}
 }
 
 func protocolSchemaNumber(version int) int {
+	if line, ok := admissionLines[version]; ok {
+		return line.protocol
+	}
 	if version == 19 {
 		return compositionDrainSchemaVersion
 	}
@@ -50,7 +55,7 @@ func ensureReceiptConflictSchema(ctx context.Context, tx *sql.Tx) error {
 	if hasReceiptConflictSchema(version) {
 		return nil
 	}
-	if version != SchemaVersion && !isCompositionSchema(version) {
+	if protocol := protocolSchemaNumber(version); protocol != SchemaVersion && !isCompositionSchema(protocol) {
 		return ErrVersion
 	}
 	if _, err = tx.ExecContext(ctx, `CREATE TABLE receipt_conflicts(
@@ -61,7 +66,10 @@ func ensureReceiptConflictSchema(ctx context.Context, tx *sql.Tx) error {
 		PRIMARY KEY(intent_id,offer_digest))`); err != nil {
 		return err
 	}
-	if version == compositionDrainSchemaVersion {
+	from := version
+	if line, ok := admissionLines[version]; ok {
+		version = line.promoted
+	} else if version == compositionDrainSchemaVersion {
 		version = 19
 	} else if version == reconciliationDrainSchemaVersion {
 		version = 20
@@ -78,8 +86,16 @@ func ensureReceiptConflictSchema(ctx context.Context, tx *sql.Tx) error {
 	if promoted != version {
 		return corrupt("receipt evidence schema promotion was not retained")
 	}
-	_, err = tx.ExecContext(ctx, fmt.Sprintf("PRAGMA user_version=%d", version))
-	return err
+	if _, err = tx.ExecContext(ctx, fmt.Sprintf("PRAGMA user_version=%d", version)); err != nil {
+		return err
+	}
+	if !hasAdmissionLog(version) {
+		return nil
+	}
+	if _, err = tx.ExecContext(ctx, "UPDATE metadata SET lineage=? WHERE singleton=1", admissionLines[version].lineage); err != nil {
+		return err
+	}
+	return appendAdmissionRecord(ctx, tx, "format", admissionRef(from, version), "admitted", 0)
 }
 
 // Under the store's single-owner exclusion, bind the exact validated offer

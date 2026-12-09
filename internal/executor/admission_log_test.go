@@ -1,14 +1,10 @@
-//go:build phase2e_red
-
 package executor
 
-// Phase 2E Task 2 red tests (docs/foundational/phase2e/01-plan.md).
-// Run: GOTOOLCHAIN=local go test -tags phase2e_red -run '^TestAdmissionLog' ./internal/executor
-//
-// Every test here fails at the base commit, because no digest format exists.
-// The recorded red state is in docs/foundational/phase2e/task2-red.md. When a
-// test goes green, the task that made it green moves it out from under the
-// tag (01-plan.md Tasks 3 and 4).
+// Phase 2E admission-log tests (docs/foundational/phase2e/01-plan.md).
+// Written red at Task 2 (docs/foundational/phase2e/task2-red.md); moved out
+// from under the phase2e_red tag at Task 3, when they went green. The E5
+// migration tests remain tagged in admission_migration_red_test.go until
+// Task 4.
 //
 // Error vocabulary (pinned at Task 2). A failure caused by the admission log
 // wraps ErrCorrupt, contains the word "admission", and names the covered row
@@ -16,16 +12,12 @@ package executor
 // at the version gate is ErrVersion.
 
 import (
-	"context"
-	"crypto/sha256"
+	"encoding/json"
 	"errors"
-	"os"
 	"path/filepath"
 	"reflect"
 	"strings"
 	"testing"
-
-	"github.com/JakeFAU/alan-research/internal/boundary"
 )
 
 const ordinaryLineage = "alan-research/ordinary/log-v1"
@@ -57,6 +49,7 @@ func requireAdmissionFormat(t *testing.T, q queryer, want int, lineage string) {
 func newDigestStore(t *testing.T, p Provision) (*Store, string) {
 	t.Helper()
 	path := filepath.Join(t.TempDir(), "executor.sqlite")
+	p.admissionFormat = true
 	s, err := Create(t.Context(), path, p, DefaultLimits())
 	if err != nil {
 		t.Fatal(err)
@@ -87,13 +80,27 @@ func requireAdmissionFailure(t *testing.T, path, locator string) {
 	}
 }
 
-func requireAdmissionReport(t *testing.T, r ReplayReport) admissionReport {
+func requireAdmissionReport(t *testing.T, r ReplayReport) AdmissionReport {
 	t.Helper()
-	a, ok := admissionReportOf(r)
-	if !ok {
-		t.Fatal("RED: Replay reports no admission log (02-format §3.5)")
+	if r.Admission == nil {
+		t.Fatal("Replay reports no admission log (02-format §3.5)")
 	}
-	return a
+	return *r.Admission
+}
+
+// digestInvocationStore is invocationFixture in the composition drain
+// admission format (103).
+func digestInvocationStore(t *testing.T, path string) *Store {
+	t.Helper()
+	p, c := invocationFixture(t, "succeeded", 1)
+	p.admissionFormat = true
+	s, err := createInvocationStore(t.Context(), path, p, c, DefaultLimits())
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { s.Close() })
+	requireAdmissionFormat(t, s.conn, 103, "alan-research/composition-v2/log-v1")
+	return s
 }
 
 // --- Create default (02-format §8 decision 5, §3.7) ---
@@ -120,16 +127,10 @@ func TestAdmissionLogCreateDefaultsToDigestFormats(t *testing.T) {
 		}
 	})
 	t.Run("composition drain (17 -> 103)", func(t *testing.T) {
-		p, c := invocationFixture(t, "succeeded", 1)
-		s, err := createInvocationStore(t.Context(), filepath.Join(t.TempDir(), "inv.sqlite"), p, c, DefaultLimits())
-		if err != nil {
-			t.Fatal(err)
-		}
-		defer s.Close()
-		requireAdmissionFormat(t, s.conn, 103, "alan-research/composition-v2/log-v1")
+		s := digestInvocationStore(t, filepath.Join(t.TempDir(), "inv.sqlite"))
 		invokeOnce(t, s)
 		var bindings int
-		if err = s.conn.QueryRowContext(t.Context(), "SELECT count(*) FROM admission_log WHERE kind='binding'").Scan(&bindings); err != nil {
+		if err := s.conn.QueryRowContext(t.Context(), "SELECT count(*) FROM admission_log WHERE kind='binding'").Scan(&bindings); err != nil {
 			t.Fatal(err)
 		}
 		if bindings != 1 {
@@ -181,6 +182,13 @@ func TestAdmissionLogDetectsEditsWithLogUntouched(t *testing.T) {
 		{"initial projection", tamperSubject, true, func(t *testing.T, s *Store, _ string) { editInitialConsistent(t, s, true) }},
 		{"unconsumed observation deleted", "unconsumed", false, func(t *testing.T, s *Store, _ string) { deleteObservation(t, s, "unconsumed") }},
 		{"terminal commit truncated, run reset", tamperSubject, true, func(t *testing.T, s *Store, _ string) { truncateLastCommitConsistent(t, s) }},
+		{"unlogged observation inserted", "inserted", false, func(t *testing.T, s *Store, _ string) {
+			raw, err := json.Marshal(tamperObservation("inserted", 4))
+			if err != nil {
+				t.Fatal(err)
+			}
+			execOne(t, s, "INSERT INTO observations(id,subject,generation,descriptor) VALUES('inserted',?,?,?)", tamperSubject, tamperGen, raw)
+		}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -267,18 +275,12 @@ func TestAdmissionLogDetectsLogCorruption(t *testing.T) {
 // (TestCompositionDynamicRowEditsDetectedWithoutLog), so this case requires
 // only that Replay fails, not that the log is the reason.
 func TestAdmissionLogCompositionRowEditFails(t *testing.T) {
-	p, c := invocationFixture(t, "succeeded", 1)
 	path := filepath.Join(t.TempDir(), "inv.sqlite")
-	s, err := createInvocationStore(t.Context(), path, p, c, DefaultLimits())
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer s.Close()
-	requireAdmissionFormat(t, s.conn, 103, "alan-research/composition-v2/log-v1")
+	s := digestInvocationStore(t, path)
 	invokeOnce(t, s)
 	replayOK(t, path)
 	rewriteText(t, s, `"Depth":1`, `"Depth":2`, blobColumn{"composition_bindings", "descriptor"})
-	if _, err = Replay(t.Context(), path, DefaultLimits()); err == nil {
+	if _, err := Replay(t.Context(), path, DefaultLimits()); err == nil {
 		t.Fatal("Replay accepted an edited composition binding")
 	}
 }
@@ -438,6 +440,7 @@ func TestAdmissionLogBoundarySuffixTruncationRewound(t *testing.T) {
 func TestAdmissionLogBoundaryRollbackUndetected(t *testing.T) {
 	before, advanced, restored := rollbackScenario(t, func(path string) *Store {
 		p, _ := tamperProvision(t)
+		p.admissionFormat = true
 		s, err := Create(t.Context(), path, p, DefaultLimits())
 		if err != nil {
 			t.Fatal(err)
@@ -470,157 +473,4 @@ func TestAdmissionLogBoundaryDowngradeWithLogDropped(t *testing.T) {
 	if _, err := Replay(t.Context(), path, DefaultLimits()); err != nil {
 		t.Fatalf("E3e: downgrade with the log dropped was detected: %v", err)
 	}
-}
-
-// --- E5: migration (02-format §5) ---
-
-func legacyAdvancedStore(t *testing.T) string {
-	t.Helper()
-	p, _ := tamperProvision(t)
-	s, path := newLegacyStore(t, p)
-	closedTamperRun(t, s)
-	if err := s.recordObservation(t.Context(), tamperObservation("spare", 5)); err != nil {
-		t.Fatal(err)
-	}
-	if err := s.Close(); err != nil {
-		t.Fatal(err)
-	}
-	return path
-}
-
-func sameLegacyFields(t *testing.T, a, b ReplayReport) {
-	t.Helper()
-	if a.Namespace != b.Namespace || a.HistoryCount != b.HistoryCount || a.IntentCount != b.IntentCount ||
-		!reflect.DeepEqual(a.Runs, b.Runs) || !reflect.DeepEqual(a.Roots, b.Roots) {
-		t.Fatalf("report fields changed:\nbefore %+v\nafter  %+v", a, b)
-	}
-}
-
-func fileDigest(t *testing.T, path string) [32]byte {
-	t.Helper()
-	b, err := os.ReadFile(path)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return sha256.Sum256(b)
-}
-
-func TestAdmissionLogMigrationMarksPrefixAndDetectsLaterEdits(t *testing.T) {
-	path := legacyAdvancedStore(t)
-	before := replayOK(t, path)
-	if err := MigrateAdmissionLog(t.Context(), path, DefaultLimits()); err != nil {
-		t.Fatalf("RED: migration: %v", err)
-	}
-	after := replayOK(t, path)
-	sameLegacyFields(t, before, after)
-	a := requireAdmissionReport(t, after)
-	if a.MigrationBoundary == 0 || a.MigrationBoundary != a.Length {
-		t.Fatalf("migrated prefix not reported separately: %+v", a)
-	}
-	s, err := Open(t.Context(), path, DefaultLimits())
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer s.Close()
-	requireAdmissionFormat(t, s.conn, 100, ordinaryLineage)
-	for _, r := range readLog(t, s.conn) {
-		if r.Origin != "migrated" {
-			t.Fatalf("record %d has origin %s before any admission", r.Position, r.Origin)
-		}
-	}
-	// One observation admitted after migration. Its run is closed, so it stays unconsumed.
-	if err = s.recordObservation(t.Context(), tamperObservation("post", 6)); err != nil {
-		t.Fatal(err)
-	}
-	if r := readLog(t, s.conn); r[len(r)-1].Origin != "admitted" || r[len(r)-1].Position != a.MigrationBoundary+1 {
-		t.Fatalf("post-migration record %+v", r[len(r)-1])
-	}
-	replayOK(t, path)
-	editUnboundNote(t, s, "post")
-	requireAdmissionFailure(t, path, "post")
-}
-
-func TestAdmissionLogMigrationDetectsDeletionOfAdmittedRow(t *testing.T) {
-	path := legacyAdvancedStore(t)
-	if err := MigrateAdmissionLog(t.Context(), path, DefaultLimits()); err != nil {
-		t.Fatalf("RED: migration: %v", err)
-	}
-	s, err := Open(t.Context(), path, DefaultLimits())
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer s.Close()
-	if err = s.recordObservation(t.Context(), tamperObservation("post", 6)); err != nil {
-		t.Fatal(err)
-	}
-	deleteObservation(t, s, "post")
-	requireAdmissionFailure(t, path, "post")
-}
-
-func TestAdmissionLogMigrationTwiceRejected(t *testing.T) {
-	path := legacyAdvancedStore(t)
-	if err := MigrateAdmissionLog(t.Context(), path, DefaultLimits()); err != nil {
-		t.Fatalf("RED: migration: %v", err)
-	}
-	digest := fileDigest(t, path)
-	if err := MigrateAdmissionLog(t.Context(), path, DefaultLimits()); err == nil {
-		t.Fatal("second migration accepted")
-	}
-	if fileDigest(t, path) != digest {
-		t.Fatal("rejected second migration changed the store")
-	}
-}
-
-// The migration reports boundary "admission.migrate", phase "pre-commit",
-// inside its transaction (pinned at Task 2). An observer error there is a
-// crash before commit: the store must stay in its old format.
-func TestAdmissionLogMigrationCrashBeforeCommitLeavesOldFormat(t *testing.T) {
-	path := legacyAdvancedStore(t)
-	before := replayOK(t, path)
-	crash := errors.New("injected crash before commit")
-	reached := false
-	ctx := boundary.WithObserver(t.Context(), func(_ context.Context, e boundary.Event) error {
-		if e.Boundary == "admission.migrate" && e.Phase == "pre-commit" {
-			reached = true
-			return crash
-		}
-		return nil
-	})
-	err := MigrateAdmissionLog(ctx, path, DefaultLimits())
-	if !reached {
-		t.Fatalf("RED: migration never reached its pre-commit boundary (err %v)", err)
-	}
-	if !errors.Is(err, crash) {
-		t.Fatalf("migration error %v, want the injected crash", err)
-	}
-	if schema, user := schemaPairAt(t, path); schema != SchemaVersion || user != SchemaVersion {
-		t.Fatalf("crashed migration left format %d/%d", schema, user)
-	}
-	after := replayOK(t, path)
-	if !reflect.DeepEqual(before, after) {
-		t.Fatalf("crashed migration changed the report:\nbefore %+v\nafter  %+v", before, after)
-	}
-}
-
-func TestAdmissionLogMigrationComposition(t *testing.T) {
-	p, c := invocationFixture(t, "succeeded", 1)
-	path := filepath.Join(t.TempDir(), "inv.sqlite")
-	s, err := createInvocationStore(t.Context(), path, p, c, DefaultLimits())
-	if err != nil {
-		t.Fatal(err)
-	}
-	invokeOnce(t, s)
-	if err = s.Close(); err != nil {
-		t.Fatal(err)
-	}
-	if schema, _ := schemaPairAt(t, path); schema != compositionDrainSchemaVersion {
-		t.Fatalf("RED: the legacy composition fixture needs the legacy option (format %d)", schema)
-	}
-	if err = MigrateAdmissionLog(t.Context(), path, DefaultLimits()); err != nil {
-		t.Fatalf("RED: migration: %v", err)
-	}
-	if schema, _ := schemaPairAt(t, path); schema != 103 {
-		t.Fatalf("migrated 17 to %d, want 103", schema)
-	}
-	replayOK(t, path)
 }

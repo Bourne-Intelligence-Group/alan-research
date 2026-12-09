@@ -18,6 +18,8 @@ type ReplayReport struct {
 	Runs                      []RunState
 	Roots                     []RootCompletion
 	ReceiptEvidence           []ReceiptEvidence `json:",omitempty"`
+	// Admission is reported only for digest formats (Phase 2E).
+	Admission *AdmissionReport `json:",omitempty"`
 }
 
 func Replay(ctx context.Context, path string, limits Limits) (report ReplayReport, err error) {
@@ -78,6 +80,9 @@ type historyRow struct {
 // must separately reconcile authority-caused closure and successor creation here;
 // a projection mismatch is never treated as an acceptable lifecycle shortcut.
 func validateLedger(ctx context.Context, q queryer, limits Limits) (ReplayReport, error) {
+	if err := admissionGate(ctx, q); err != nil {
+		return ReplayReport{}, err
+	}
 	n, err := schemaNumber(ctx, q)
 	if err != nil {
 		return ReplayReport{}, err
@@ -106,6 +111,9 @@ func validateOrdinaryLedger(ctx context.Context, q queryer, limits Limits) (Repl
 		return report, err
 	}
 	report.Namespace = namespace
+	if report.Admission, err = validateAdmissionLog(ctx, q, namespace); err != nil {
+		return report, err
+	}
 	if err := validateAdapters(ctx, q, limits); err != nil {
 		return report, err
 	}
@@ -263,6 +271,9 @@ func validateOrdinaryLedger(ctx context.Context, q queryer, limits Limits) (Repl
 		return report, err
 	}
 	report.ReceiptEvidence, err = readReceiptEvidence(ctx, q, limits)
+	if err == nil && report.Admission != nil {
+		report.Admission.UnconsumedClosed, err = countUnconsumedClosed(ctx, q, report.Runs)
+	}
 	return report, err
 }
 func stringList(ctx context.Context, q queryer, query string) ([]string, error) {

@@ -1,5 +1,3 @@
-//go:build phase2e_red
-
 package executor
 
 // A test-side encoder for the admission log, written from 02-format §3.4
