@@ -86,7 +86,7 @@ func TestWitnessCurrentFormatAcceptsConsistentEdits(t *testing.T) {
 // copied, advanced, and restored from the copy. Replay of the restored store
 // passes with the older report. Nothing in a current format detects a restore,
 // so rollback is excluded only by (W). The runtime has the same property with
-// no external anchor (JakeFAU/alan#36).
+// no external anchor (Bourne-Intelligence-Group/alan#36).
 func TestWitnessCurrentFormatRollbackUndetected(t *testing.T) {
 	before, advanced, restored := rollbackScenario(t, func(path string) *Store {
 		p, _ := tamperProvision(t)
