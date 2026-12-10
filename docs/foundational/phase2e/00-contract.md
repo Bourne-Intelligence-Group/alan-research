@@ -93,8 +93,8 @@ Program *bytes* need no hypothesis in any tier: they are content-addressed and r
 | Store and log range | Observations | Run → program binding and initial projection | History rows | Status |
 |---|---|---|---|---|
 | Formats 3, 4, 5, 17, 18 and their receipt-conflict promotions 6, 7, 8, 19, 20 | (W) | (W) | (W) | Stated in the manuscript (`thm66-part1-writer`) |
-| Phase 2E format: migrated prefix (C1) | (W) | (W) | (W) | Planned, this phase |
-| Phase 2E format: records admitted in it | (W_d) | (W_d) | (W_d) | Planned, this phase |
+| Phase 2E format: migrated prefix (C1) | (W) | (W) | (W) | Implemented at Task 4 ([task4-implementation.md](task4-implementation.md)); unqualified until Task 5 |
+| Phase 2E format: records admitted in it | (W_d) | (W_d) | (W_d) | Implemented at Task 3; unqualified until Task 5 |
 | Phase 2E format with (b): positions at or before the latest anchor | (A) | (A) | (A) | Designed for, not implemented |
 | Phase 2E format with (b): positions after the latest anchor | (W_d) | (W_d) | (W_d) | Designed for, not implemented |
 
