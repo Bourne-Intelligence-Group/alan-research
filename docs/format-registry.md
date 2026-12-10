@@ -1,9 +1,9 @@
 # Storage-format registry (research half)
 
-**Rule.** Across `JakeFAU/alan-research` and `JakeFAU/alan`, each storage-format number has exactly one meaning. The one exception is 17–20, a recorded collision that is kept on purpose (see "Decision"). No other number may join it.
+**Rule.** Across `Bourne-Intelligence-Group/alan-research` and `Bourne-Intelligence-Group/alan`, each storage-format number has exactly one meaning. The one exception is 17–20, a recorded collision that is kept on purpose (see "Decision"). No other number may join it.
 - **Not cross-recognition.** The rule does not mean either repo must open the other's stores. It means a number never denotes two different formats.
 - **Who assigns.** New numbers are assigned here (research) or in the runtime's registry (alan) before any code uses them.
-- **The other half.** The runtime's half is `docs/releases/format-registry.md` in `JakeFAU/alan`, and is maintained there.
+- **The other half.** The runtime's half is `docs/releases/format-registry.md` in `Bourne-Intelligence-Group/alan`, and is maintained there.
 
 **Format numbers are opaque.** A format number is looked up in a table. It is not computed by offset arithmetic, such as `+3` for receipt-conflict promotion or `+14` for alan's asset-scope band. New formats must not extend any offset scheme. Existing offset code stays as it is (frozen semantics) and is listed here for each number it produces.
 
