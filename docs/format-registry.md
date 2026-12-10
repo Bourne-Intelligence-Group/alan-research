@@ -139,3 +139,14 @@ These are explicit constants. None is derived by offset from 3–20, or from eac
 **Reserved elsewhere.** 110–119 are reserved in alan's half (`docs/releases/format-registry.md`) for the runtime's Phase 2E port, with markers of the form `alan/<line>/log-v1`.
 
 Under the rule above, the promotion mapping (100→105, and so on) is a lookup table in code, not `+5`.
+
+## Program semantics strings
+
+A retained program names its semantics in `Program.Semantics`. These strings are a registry like the format numbers: never reuse one or change what it accepts.
+
+| String | Meaning | Where |
+|---|---|---|
+| `alan/1d/v1` | Raw instruction calculus | Both repositories |
+| `alan/1e/v1` | `author` programs (`alan/author/v1`) | Both repositories |
+| `alan/1g/v1` | `author` programs with collections and invocations, forward-only (`alan/author/v2`) | Both repositories |
+| `alan/1h/v1` | `alan/1g/v1` plus declared supervision: terminal waits, lifecycle requests and sends to a later generation of a declared worker (`alan/author/v3`) | Assigned 2026-12-10 for alan (ALN-51). Not implemented in this repository. [Contract](foundational/phase4b/00-contract.md) |
