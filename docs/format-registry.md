@@ -27,7 +27,7 @@ Line references are to `main` at `5d7bc6b5` (research) and `origin/main` at `b42
 | 20 | research | reconciliation drain v2 + receipt conflict | 18 promoted | literal `20` (`receipt_conflict.go:18`, `:29–31`) | **Collision** with alan 20 |
 | 21–30 | alan | — | alan asset-scoped band (alan 7–16 + 14) | alan's registry | Not used by research. The proposal to use these for Phase 2E is withdrawn. |
 | 31–40 | alan | — | reserved for alan's port of composition v2 (decided 2026-12-09, see "Decision") | alan's registry | Not used by research. |
-| 100–109 | research | Phase 2E admission log | see "Phase 2E assignment" | `admissionLines` (`internal/executor/admission.go`) | **Live** from Phase 2E Task 3. `Create` defaults to 100–104. |
+| 100–109 | research | Phase 2E admission log | see "Phase 2E assignment" | `admissionLines` (`internal/executor/admission.go`) | **Live** from Phase 2E Task 3 (PR #72). `Create` defaults to 100–104. Unqualified until Phase 2E Task 5 (E6 checker, CI enforcement, race suite); migration of legacy stores is Task 4. |
 | 110–119 | alan | — | reserved for alan's port of the Phase 2E admission log | alan's registry | Not used by research. |
 
 ## Shared lineage (3–8)
