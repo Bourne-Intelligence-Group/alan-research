@@ -26,7 +26,8 @@ Line references are to `main` at `5d7bc6b5` (research) and `origin/main` at `b42
 | 19 | research | composition drain v2 + receipt conflict | 17 promoted | literal `19` (`receipt_conflict.go:18`, `:26–28`) | **Collision** with alan 19 |
 | 20 | research | reconciliation drain v2 + receipt conflict | 18 promoted | literal `20` (`receipt_conflict.go:18`, `:29–31`) | **Collision** with alan 20 |
 | 21–30 | alan | — | alan asset-scoped band (alan 7–16 + 14) | alan's registry | Not used by research. The proposal to use these for Phase 2E is withdrawn. |
-| 31–40 | alan | — | reserved for alan's port of composition v2 (decided 2026-12-09, see "Decision") | alan's registry | Not used by research. |
+| 31–38 | alan | — | alan's `alan/composition/v2`: 31/32 composition/reconciliation drain, 33/34 their receipt-conflict promotions, 35–38 asset-scoped 31–34 (assigned 2026-12-10, ALN-11) | alan's registry | Not used by research. Same protocol as research 17–20, different numbers, no shared lineage. |
+| 39–40 | alan | — | reserved for further lines of alan's composition v2 | alan's registry | Not used by research. |
 | 100–109 | research | Phase 2E admission log | see "Phase 2E assignment" | `admissionLines` (`internal/executor/admission.go`) | **Live** from Phase 2E Task 3. `Create` defaults to 100–104. |
 | 110–119 | alan | — | reserved for alan's port of the Phase 2E admission log | alan's registry | Not used by research. |
 
@@ -120,7 +121,7 @@ So no retained store in either repository would be rewritten by renumbering. The
 
 **What stays open.** The cross rejections still rest on incidental differences (see "Reading the result"). The obligation to re-run the witness whenever either repository changes the formats it numbers 17–20 stands.
 
-**Composition v2 in alan.** When alan ports `alan/composition/v2`, it takes numbers from the block 31–40 in alan's registry, not 17–20. Each number there is an explicit constant in a lookup table, not an offset from 3–16 or from 17–20, and each carries a lineage marker of the form `alan/<line>` that its reader checks, as Phase 2E does (§3.7). Expected need is eight: composition and reconciliation v2, each with its receipt-conflict promotion, each unscoped and asset-scoped. alan's port and research's 17–20 do **not** share lineage, unlike 3–8, so the same protocol has different numbers in the two repositories.
+**Composition v2 in alan.** When alan ports `alan/composition/v2`, it takes numbers from the block 31–40 in alan's registry, not 17–20. Each number there is an explicit constant in a lookup table, not an offset from 3–16 or from 17–20, and each carries a lineage marker of the form `alan/<line>` that its reader checks, as Phase 2E does (§3.7). Expected need is eight: composition and reconciliation v2, each with its receipt-conflict promotion, each unscoped and asset-scoped. alan's port and research's 17–20 do **not** share lineage, unlike 3–8, so the same protocol has different numbers in the two repositories. *Update 2026-12-10 (ALN-11):* the port assigned 31–38 as expected. The lineage marker is the composition profile version `alan/composition/v2`, which alan's readers require exactly on 31–38. alan's dispatch-admission, continuation and request-authority lines (9–16) have no v2 format. The runtime's port note is `docs/research-ports/composition-drain-v2.md` in alan.
 
 ## Phase 2E assignment (approved 2026-11-28)
 
