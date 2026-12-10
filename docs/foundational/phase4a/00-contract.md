@@ -85,8 +85,11 @@ the CI smoke and blocking Staticcheck sets.
   program inventing an outcome. Continuing requires a new run that starts from
   retained evidence, which in `alan` is the protected continuation
   (`BoundedSeries`, `Store.ApproveContinuation`). The research executor does not
-  have that construction, so this note does not test it. ALN-47 must show the
-  continuation path in the runtime.
+  have that construction, so this note does not test it. *Correction after
+  ALN-47:* the runtime's continuation slot restricts its successor to one
+  ordinary adapter operation with the same prepared action as its predecessor,
+  so it cannot continue a multi-effect tool loop. Continuing past an unknown tool
+  outcome is therefore an open obligation, not a runtime feature (ALN-53).
 - **A missing adapter is an error here, an identity in the runtime.** The
   research runner returns a plain error for an unregistered capability (W2). The
   runtime exposes a Go error identity for the same state. The behavior that
@@ -104,9 +107,10 @@ the CI smoke and blocking Staticcheck sets.
    argument fields would collide in the flattened record.
 3. Each turn's two requests keep distinct operation identities within the
    generation (W1 and W2 rely on it).
-4. An unknown tool outcome leaves the run open. The documented way forward is a
-   continuation whose new run receives the unresolved operation as retained
-   evidence, never a synthesized result.
+4. An unknown tool outcome leaves the run open. Any way forward must start a new
+   run that receives the unresolved operation as retained evidence, never a
+   synthesized result. No existing construct does this for a tool loop (see the
+   correction above).
 
 ## Assumptions and limits
 
