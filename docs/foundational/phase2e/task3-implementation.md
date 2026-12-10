@@ -1,6 +1,6 @@
 # Phase 2E Task 3: new format and admission digest
 
-Status: **implemented, pending review.**
+Status: **implemented and merged (PR #72, `b91d02dd`, 2026-12-09) without a recorded review; unqualified.** The gaps below still stand.
 
 - Plan: [01-plan.md](01-plan.md) Task 3.
 - Contract: [00-contract.md](00-contract.md).
