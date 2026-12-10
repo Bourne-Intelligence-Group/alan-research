@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"github.com/JakeFAU/alan-research/internal/executor"
 	"os"
 	"path/filepath"
@@ -106,5 +107,35 @@ func TestCLINestedDemoExecutesOrdinaryPrograms(t *testing.T) {
 	}
 	if !report.Quiescent || len(report.OpenRuns) != 0 || len(report.UnresolvedIntents) != 0 {
 		t.Fatalf("demo incomplete %+v", report)
+	}
+}
+
+// The migrate subcommand is the CLI half of 02-format §8 decision 2. It
+// migrates a legacy store, prints the replay report with the migrated prefix,
+// and refuses a second migration.
+func TestCLIMigrateAdmissionLog(t *testing.T) {
+	dir := t.TempDir()
+	db := filepath.Join(dir, "store.sqlite")
+	provision := filepath.Join(dir, "provision.json")
+	p := cliProvision(t)
+	p.LegacyFormat = true
+	writeJSON(t, provision, p)
+	var out bytes.Buffer
+	if err := runCLI(t.Context(), []string{"init", "--db", db, "--provision", provision}, &out); err != nil {
+		t.Fatal(err)
+	}
+	out.Reset()
+	if err := runCLI(t.Context(), []string{"migrate", "--db", db}, &out); err != nil {
+		t.Fatal(err)
+	}
+	var report executor.ReplayReport
+	if err := json.Unmarshal(out.Bytes(), &report); err != nil {
+		t.Fatal(err)
+	}
+	if report.Admission == nil || report.Admission.MigrationBoundary == 0 || report.Admission.MigrationBoundary != report.Admission.Length {
+		t.Fatalf("migrate report %+v", report.Admission)
+	}
+	if err := runCLI(t.Context(), []string{"migrate", "--db", db}, &bytes.Buffer{}); !errors.Is(err, executor.ErrAlreadyMigrated) {
+		t.Fatalf("second migrate: %v, want ErrAlreadyMigrated", err)
 	}
 }
