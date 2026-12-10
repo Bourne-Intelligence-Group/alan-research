@@ -21,8 +21,8 @@ commit SHAs. Go's module and build caches are reused. Every test invocation uses
 | Secret scan (PR and main) | gitleaks over the commits the change adds | 15 minutes |
 
 `scripts/ci/check.py` contains the exact package lists, named tests, and per-test
-watchdogs. The smoke packages are `schema`, `effects`, `compose`, `author`, and
-`research/twoagent`. Named selectors are checked for missing tests before running.
+watchdogs. The smoke packages are `schema`, `effects`, `compose`, `author`,
+`research/twoagent` and `research/toolchoice`. Named selectors are checked for missing tests before running.
 The regression scope covers selected crash/replay/unknown-outcome behavior.
 These bounded checks provide regression evidence for their selected inputs.
 
@@ -31,8 +31,8 @@ worktree and adaptive modules documented in the root README. Other consumer
 modules and independent Python phase auditors remain in their phase runbooks.
 Formatting excludes frozen Go evidence under `docs/`.
 
-Staticcheck is blocking in `schema`, `effects`, `compose`, and
-`research/twoagent`, in ordinary and integration modes. `author` remains in
+Staticcheck is blocking in `schema`, `effects`, `compose`,
+`research/twoagent` and `research/toolchoice`, in ordinary and integration modes. `author` remains in
 the smoke tests and the complete advisory lint reports. Its ordinary
 build currently reports the inherited unused `raceChildren` constant.
 Prior qualification recorded
