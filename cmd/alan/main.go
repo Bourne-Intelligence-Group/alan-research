@@ -33,11 +33,11 @@ func main() {
 }
 func runCLI(ctx context.Context, args []string, out io.Writer) (err error) {
 	if len(args) == 0 {
-		return usageError{"usage: alan <init|run|input|inspect|replay> --db path"}
+		return usageError{"usage: alan <init|run|input|inspect|replay|migrate> --db path"}
 	}
 	command := args[0]
 	switch command {
-	case "init", "run", "input", "inspect", "replay":
+	case "init", "run", "input", "inspect", "replay", "migrate":
 	default:
 		return usageError{"unknown command: " + command}
 	}
@@ -91,6 +91,18 @@ func runCLI(ctx context.Context, args []string, out io.Writer) (err error) {
 		}
 		return encode(snapshot)
 	case "replay":
+		report, e := executor.Replay(ctx, *db, limits)
+		if e != nil {
+			return e
+		}
+		return encode(report)
+	case "migrate":
+		// Explicit Phase 2E migration to the admission-log format (F5). It is
+		// never implied by any other command. The replay report that follows
+		// gives the migrated prefix as Admission.MigrationBoundary.
+		if e := executor.MigrateAdmissionLog(ctx, *db, limits); e != nil {
+			return e
+		}
 		report, e := executor.Replay(ctx, *db, limits)
 		if e != nil {
 			return e

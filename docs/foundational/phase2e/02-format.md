@@ -1,6 +1,6 @@
 # Phase 2E Task 1: format and threat-model freeze
 
-Status: **frozen at the Task 1 review gate (PR #70, merged as `d39b746e`).** §3.4.1, §3.4.2 and the §8 decisions were added at Task 2. Nothing is built.
+Status: **frozen at the Task 1 review gate (PR #70, merged as `d39b746e`).** §3.4.1, §3.4.2 and the §8 decisions were added at Task 2. Task 3 (PR #72, `b91d02dd`) implemented the formats in §3 and made 100–104 the `Create` default; migration (§5) is Task 4. The implementation is unqualified until Task 5.
 
 - **Purpose.** This document is the deliverable of [01-plan.md](01-plan.md) Task 1.
 - **Contract.** [00-contract.md](00-contract.md). The hypotheses (W), (W_d) and (A) are used as defined there, and the tiers are referred to by name.
