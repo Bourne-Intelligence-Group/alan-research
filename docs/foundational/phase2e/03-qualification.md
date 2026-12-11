@@ -33,9 +33,20 @@ The full suites are dispatched runs of the **Main validation** workflow's "Full 
 | Suite | Run | Result |
 |---|---|---|
 | CI scopes (`pr`, `regression`, `security`, `adaptive`, `worktree`, `lint-report`) | push run 48809172550 | All green |
-| `full-ordinary` | RESULT-ORDINARY |
+| `full-ordinary` | [run 48810954925](https://github.com/Bourne-Intelligence-Group/alan-research/actions/runs/48810954925) | **Red, not from Phase 2E.** 66 packages ok, 16 have no tests. `examples/adaptive` hit the 60-minute per-package watchdog inside `TestAdaptiveWorstCaseBytes` (see below) |
 | `full-integration` | RESULT-INTEGRATION |
 | `full-adaptive-race` | RESULT-ADAPTIVE-RACE |
+
+**The `examples/adaptive` timeout.** This was the first dispatched `full-ordinary` run, so there is no earlier CI result to compare with. On a GitHub runner the package needs more than 60 minutes, and its slowest tests ran 2–5 minutes each. To check whether Phase 2E slowed it, two of its tests were timed locally at the pre-Task-3 base `c089e3a8` and at `fbfe2191`:
+
+| Test | `c089e3a8` | `fbfe2191` |
+|---|---|---|
+| `TestAdaptiveWrapperOutcomeMapping` | 20.5 s | 20.1 s |
+| `TestAdaptiveFirstFailureAndRootBudget` | 52.0 s | 53.0 s |
+
+The timings are the same, so the timeout is a property of the CI profile on these runners, not a Phase 2E regression. It is recorded as Sprints ALN-59. The 60-minute watchdog was not raised here.
+
+**Dispatch concurrency.** Main validation's concurrency group allows one pending run per commit, so a new dispatch cancels a pending one. The first `full-integration` dispatch (run 48810959066) was cancelled that way before it started. It was dispatched again once nothing else was pending.
 
 The README's whole-repository race command (`-race -tags integration ./...`, 600-minute timeout) was **not** run. It does not fit the 120-minute CI job, and a local attempt here was stopped when its container was reclaimed. Race coverage is the three changed packages above plus the adaptive consumer.
 
