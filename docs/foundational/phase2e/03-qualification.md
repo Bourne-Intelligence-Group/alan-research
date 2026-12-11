@@ -83,12 +83,12 @@ go test -run '^$' -bench BenchmarkAdmissionCost -benchtime=5x -count=3 ./interna
 | 1000 | 3 | 207–249 | 58–69 | 577,536 |
 | 1000 | 100 | 312–375 | 71–92 | 778,240 |
 
-These are observations on one machine and one fixture, not claims.
-- On this fixture the log roughly doubles admission time at n=100. At n=1000 it adds about half.
-- It adds 18% to the store at n=100 and 35% at n=1000.
-- Replay is slower by 1.2 to 1.7 times.
+These are observations on one machine and one fixture, not claims. Comparing the medians of three counts:
+- Admission is 2.3 times slower at n=100 and 1.6 times slower at n=1000.
+- Replay is 1.7 times slower at n=100 and 1.3 times slower at n=1000.
+- The store is 18% larger at n=100 and 35% larger at n=1000.
 
-An earlier run made while other suites shared the CPU gave similar ratios with wider ranges.
+An earlier run at n=1000, made while other suites shared the CPU, found admission about 1.8 times slower and replay about equal. Timing on this container varies by that much.
 
 ## Legacy-option enforcement
 
