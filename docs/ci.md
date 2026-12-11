@@ -2,7 +2,7 @@
 
 GitHub Actions validates pull requests into `main`, each landed commit, and a
 manually selected semantic version release. The workflows use Ubuntu 24.04,
-CGO, Go 1.27.4, Staticcheck v0.8.2 and govulncheck v1.9.0. Actions are pinned to
+CGO, Go 1.27.5, Staticcheck v0.8.2 and govulncheck v1.9.0. Actions are pinned to
 commit SHAs. Go's module and build caches are reused. Every test invocation uses
 `-count=1`. Ordinary CI uses controlled fixtures and local processes.
 
