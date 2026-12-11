@@ -19,6 +19,7 @@ type compiler struct {
 	await    map[int]string
 	visits   int
 	fields   map[string]schema.Field
+	follow   bool // alan/1i/v1: generation-following ports
 }
 
 // Compile validates and lowers a definition. Its result retains all recovery inputs.
@@ -81,6 +82,12 @@ func Compile(d Definition) (Artifact, error) {
 	if usesCollections || len(d.Invocations) > 0 {
 		c.program.Semantics = executor.CollectionSemanticVersion
 		m.Compiler = executor.CollectionCompilerVersion
+	}
+	if d.FollowGenerations {
+		// alan/1i/v1 extends alan/1g/v1, so it also carries any collections.
+		c.follow = true
+		c.program.Semantics = executor.GenerationSemanticVersion
+		m.Compiler = executor.GenerationCompilerVersion
 	}
 	if len(d.Collections) > 0 {
 		m.Collections = map[string]schema.Field{}
@@ -293,6 +300,12 @@ func (c *compiler) step(s Step, name string) error {
 			}
 			in.Op = "emit"
 			in.Effect = &executor.Effect{Kind: "message", Target: executor.Lit(executor.Text(p.Peer)), Generation: executor.Lit(executor.Int(1)), Obligation: executor.Lit(executor.Text(p.Obligation)), Payload: operands(s.values)}
+			if s.generation {
+				if !c.follow {
+					return fmt.Errorf("%s: sending to a chosen generation needs FollowGenerations", name)
+				}
+				in.Effect.Generation = s.a.operand
+			}
 			c.records[pc] = p.Send.Record
 		} else {
 			p.ReceiveUsed = true
@@ -303,6 +316,13 @@ func (c *compiler) step(s Step, name string) error {
 			}
 			in.Op = "receive"
 			in.Match = &executor.Match{Kind: kind, Provenance: provenance, Source: executor.Lit(executor.Text(p.Peer)), Generation: executor.Lit(executor.Int(1)), Obligation: executor.Lit(executor.Text(p.Obligation)), Operation: executor.Lit(executor.Text(""))}
+			if c.follow && !p.Local {
+				// A1: match any generation of the declared peer.
+				in.Match.Generation = executor.Operand{}
+			}
+			if _, ok := s.bindings[SourceGeneration]; ok && (!c.follow || p.Local) {
+				return fmt.Errorf("%s: binding the source generation needs FollowGenerations and a peer port", name)
+			}
 			in.Bind = maps.Clone(s.bindings)
 			c.records[pc] = p.Receive.Record
 			c.program.Author.Receives[pc] = p.Receive
@@ -709,6 +729,18 @@ func (c *compiler) validate() error {
 				return c.err(pc, "branch type mismatch: %s and %s", a, b)
 			}
 		case "emit":
+			if g := in.Effect.Generation; in.Effect.Kind == "message" && (g.Literal == nil || g.Literal.Kind != "int" || g.Literal.Number != 1 || g.Offset != nil) {
+				kind, err := read(g)
+				if err != nil {
+					return err
+				}
+				if kind != "int" {
+					return c.err(pc, "send generation must be int")
+				}
+				if v, ok := evalConst(cstate, g); ok && v.Number < 1 {
+					return c.err(pc, "send generation must be positive")
+				}
+			}
 			record := c.records[pc]
 			if len(record) != len(in.Effect.Payload) {
 				return c.err(pc, "payload fields differ from schema")
@@ -771,6 +803,18 @@ func (c *compiler) validate() error {
 			seen := map[string]bool{}
 			for _, field := range keys(in.Bind) {
 				name := in.Bind[field]
+				if field == SourceGeneration {
+					if seen[name] {
+						return c.err(pc, "duplicate binding %q", name)
+					}
+					seen[name] = true
+					delete(nextConst, name)
+					delete(nextField, name)
+					if err := write(name, "int"); err != nil {
+						return err
+					}
+					continue
+				}
 				f, ok := c.records[pc][field]
 				if !ok {
 					return c.err(pc, "unknown binding field %q", field)

@@ -12,6 +12,25 @@ const AuthorCompilerVersion = "alan/author/v1"
 const CollectionSemanticVersion = "alan/1g/v1"
 const CollectionCompilerVersion = "alan/author/v2"
 
+// GenerationSemanticVersion is alan/1g/v1 plus generation-following ports
+// (Phase 4G, decisions A1 and A2): a message receive may match any generation
+// of its declared peer and bind that generation, and a send may name its
+// target generation by a value, so a reply goes to the request's source
+// generation. It is a registry entry: never change what it accepts.
+const GenerationSemanticVersion = "alan/1i/v1"
+const GenerationCompilerVersion = "alan/author/v4"
+
+// SourceGenerationBinding is the receive binding key for the matched message's
+// source generation under GenerationSemanticVersion. It is not an identifier,
+// so it cannot collide with a payload field.
+const SourceGenerationBinding = "@generation"
+
+// collectionSemantics reports whether p has the collection and invocation
+// features of alan/1g/v1, which alan/1i/v1 extends.
+func collectionSemantics(s string) bool {
+	return s == CollectionSemanticVersion || s == GenerationSemanticVersion
+}
+
 // ProgramMetadata is immutable compiler evidence retained in the program bytes.
 type ProgramMetadata struct {
 	Compiler        string
@@ -42,7 +61,7 @@ type PortDeclaration struct {
 }
 
 func supportedSemantics(s string) bool {
-	return s == SemanticVersion || s == AuthorSemanticVersion || s == CollectionSemanticVersion
+	return s == SemanticVersion || s == AuthorSemanticVersion || s == CollectionSemanticVersion || s == GenerationSemanticVersion
 }
 func validateMetadata(p Program) error {
 	if p.Semantics == SemanticVersion {
@@ -52,18 +71,18 @@ func validateMetadata(p Program) error {
 		return nil
 	}
 	m := p.Author
-	if m == nil || p.Semantics == AuthorSemanticVersion && m.Compiler != AuthorCompilerVersion || p.Semantics == CollectionSemanticVersion && m.Compiler != CollectionCompilerVersion {
+	if m == nil || p.Semantics == AuthorSemanticVersion && m.Compiler != AuthorCompilerVersion || p.Semantics == CollectionSemanticVersion && m.Compiler != CollectionCompilerVersion || p.Semantics == GenerationSemanticVersion && m.Compiler != GenerationCompilerVersion {
 		return ErrVersion
 	}
 	for name, f := range m.Collections {
-		if p.Semantics != CollectionSemanticVersion || recordschema.CheckIdentifier(name) != nil || f.Kind != "list" {
+		if !collectionSemantics(p.Semantics) || recordschema.CheckIdentifier(name) != nil || f.Kind != "list" {
 			return ErrVersion
 		}
 		if _, err := f.Retain(); err != nil {
 			return err
 		}
 	}
-	if p.Semantics != CollectionSemanticVersion && metadataHasCollections(m) {
+	if !collectionSemantics(p.Semantics) && metadataHasCollections(m) {
 		return ErrVersion
 	}
 	if m.Name != "" {
@@ -88,7 +107,7 @@ func validateMetadata(p Program) error {
 		}
 	}
 	for name, e := range m.Invocations {
-		if p.Semantics != CollectionSemanticVersion || recordschema.CheckIdentifier(name) != nil || !digestIdentity(e.TemplateID) {
+		if !collectionSemantics(p.Semantics) || recordschema.CheckIdentifier(name) != nil || !digestIdentity(e.TemplateID) {
 			return ErrVersion
 		}
 		if err := e.Input.Check(); err != nil {
@@ -217,7 +236,10 @@ func validateAuthorIntent(p Program, intent Intent) error {
 	case "message":
 		var matched *PortDeclaration
 		for _, port := range p.Author.Ports {
-			if port.SendUsed && !port.Local && port.Peer == intent.Target && port.Obligation == intent.Obligation && intent.Generation == 1 {
+			// A2: a generation-following program may address a later
+			// generation, such as a request's source generation.
+			generation := intent.Generation == 1 || p.Semantics == GenerationSemanticVersion && intent.Generation > 1
+			if port.SendUsed && !port.Local && port.Peer == intent.Target && port.Obligation == intent.Obligation && generation {
 				if matched != nil && matched.Send.ID != port.Send.ID {
 					return fmt.Errorf("ambiguous send contract")
 				}
@@ -237,7 +259,7 @@ func validateAuthorIntent(p Program, intent Intent) error {
 	return nil
 }
 func authorAdmissionValid(p Program, d AdmissionDescriptor) bool {
-	if p.Semantics != CollectionSemanticVersion {
+	if !collectionSemantics(p.Semantics) {
 		for _, v := range d.Payload {
 			if v.Kind == "list" || v.List != nil {
 				return false
@@ -247,7 +269,11 @@ func authorAdmissionValid(p Program, d AdmissionDescriptor) bool {
 	if p.Author == nil || d.Kind != "input" && d.Kind != "message" {
 		return true
 	}
-	if d.Operation != "" || d.Source.Generation != 1 {
+	// A1: a generation-following program admits a message from any
+	// generation of its declared peer. Only an open run can send, so this is
+	// the peer's current generation at admission.
+	follow := p.Semantics == GenerationSemanticVersion && d.Kind == "message"
+	if d.Operation != "" || d.Source.Generation != 1 && !(follow && d.Source.Generation > 1) {
 		return false
 	}
 	for _, port := range p.Author.Ports {

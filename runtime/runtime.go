@@ -34,6 +34,9 @@ type ReceiptEvidence = executor.ReceiptEvidence
 type ReleaseBasis = executor.ReleaseBasis
 type UnknownRelease = executor.UnknownRelease
 type ReleaseStatus = executor.ReleaseStatus
+type BlockedReport = executor.BlockedReport
+type BlockedRun = executor.BlockedRun
+type ChainLink = executor.ChainLink
 type Value = schema.Value
 
 var ErrLimit = executor.ErrLimit
@@ -59,6 +62,13 @@ func Inspect(ctx context.Context, path string, l Limits) (Inspection, error) {
 }
 func Replay(ctx context.Context, path string, l Limits) (ReplayReport, error) {
 	return executor.Replay(ctx, path, l)
+}
+
+// BlockedRuns reports the open runs that cannot progress without operator or
+// host input (Phase 4G). It is read-only and sound: a reported run has no
+// path on which it steps. It is complete for straight-line programs only.
+func BlockedRuns(ctx context.Context, path string, l Limits) (BlockedReport, error) {
+	return executor.BlockedRuns(ctx, path, l)
 }
 
 type CompositionProvision = executor.CompositionProvision

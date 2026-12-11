@@ -210,7 +210,7 @@ The root integration tag includes the legacy author external-consumer, applicati
 | `research/unknowncontinuation` | Phase 4E bounded model of continuing a tool loop after an unknown tool outcome (operator release) |
 | `research/toolchoice` (`release_test.go`) | Phase 4E runtime witnesses: release, run fence, gating-owner and before-gate refusals (store format 120) |
 | `research/dynamicspawn` | Phase 4F bounded model of spawning agents from templates admitted at run time |
-| `research/supervisedwait` | Phase 4G bounded models of retried supervisors and of detecting reciprocal waits |
+| `research/supervisedwait` | Phase 4G bounded models of retried supervisors and of detecting reciprocal waits. The executor implements them as `author.Definition.FollowGenerations` (`alan/1i/v1`) and `runtime.BlockedRuns` |
 | `research/mutualobligations` | Independent Phase 3B.1 model of reciprocal custody and service-dependent completion |
 | `research/authorityservice` | Phase 3B.2 extension with rooted authority, reciprocal service and independent retained-chain validation |
 | `docs/foundational` | Architecture decisions, contracts, qualification records, review findings and source snapshots |

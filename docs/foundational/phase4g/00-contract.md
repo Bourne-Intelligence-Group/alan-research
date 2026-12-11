@@ -1,6 +1,6 @@
 # Phase 4G: retried supervisors and reciprocal waits
 
-Status: contract and attack note with two bounded models. Nothing is implemented. Base `alan-research` at `2ddbf3a4`, `alan` at `283ade1`. Tracked as Sprints ALN-64.
+Status: contract and attack note with two bounded models (ALN-64, base `alan-research` at `2ddbf3a4`, `alan` at `283ade1`). **Implemented in the research executor by ALN-65**; see [Implementation](#implementation-aln-65). The alan port is ALN-66.
 
 ## Questions
 
@@ -92,3 +92,27 @@ These edits belong to the implementation ticket.
 
 - **Research implementation (Sprints ALN-65):** A1 and A2 in the research executor's author admission and a reply-to-source operand; the B2 inspection query with its chain explanation; an executable witness for R2 and D3 on the research executor; manuscript edits.
 - **alan port (Sprints ALN-66):** after the research implementation, citing its commit; lift the one-level limit in `author`; expose the query in inspection and the CLI; update `docs/supervision.md`.
+
+## Implementation (ALN-65)
+
+Added 2026-12-11. No store format number is needed: A1 and A2 are program semantics, and B is a read-only query.
+
+### A1 and A2: `alan/1i/v1`
+
+- **Semantics.** `author.Definition.FollowGenerations` compiles to program semantics `alan/1i/v1` with compiler `alan/author/v4`. It extends `alan/1g/v1` (collections and invocations), so `collectionSemantics` accepts both. Definitions without it compile to the same bytes as before. Registry row: [format registry](../../format-registry.md#program-semantics-strings).
+- **A1.** A peer receive omits its generation operand, and the reducer then matches any source generation (`anyGenerationMatch`). `authorAdmissionValid` admits a message from any generation of a declared peer for `alan/1i/v1` programs. Local input still requires generation 1.
+- **A2.** A receive can bind the message's source generation with the key `@generation` (`author.SourceGeneration`), and `author.SendToGeneration` addresses a chosen generation. `validateAuthorIntent` accepts a later generation only for `alan/1i/v1`. A reply to a replaced generation is refused by the existing admission check with `target_generation_changed`; it is never redirected.
+- **Witnesses** (`author/generations_test.go`): `TestFollowGenerationsReplyGoesToRequestSource` runs model row R2's schedule (P1 sends and fails, S retries P, P2 sends, W serves P1 first). The reply to P1 is refused and P2 consumes only the reply to its own request. `TestWithoutFollowGenerationsRetriedPeerIsRefused` is R1: a `alan/1g/v1` worker does not admit P2. `TestFollowGenerationsCompilation` checks the version and that generation features need the flag.
+- **Liveness cost** stays as stated above: a worker may spend effort on a stale request.
+
+### B: `BlockedRuns`
+
+- **Query.** `runtime.BlockedRuns(ctx, path, limits)` (`internal/executor/blocked_runs.go`) reads one consistent snapshot and returns each blocked run with its position, wait (kind, source, obligation) and a chain that follows the source until a closed subject or a repeat. It writes nothing.
+- **Fixpoint.** As B2: a run is live if its current instruction is not a receive, or awaits an effect, local input or lifecycle result, or waits for a message whose queued count (unconsumed observations plus committed, permitted, not yet admitted messages) or sender bound is positive, or awaits a terminal notice from a subject that is closed, live or revivable. Sender bounds come from walking each open run from its position and each revivable subject from the start of its root program with an empty inbox, once per retry that may still happen (pending undecided `Retry` intents plus reachable `Retry` emits). A send counts only with a message grant. Counts on a cycle are unbounded. Two widenings keep it finite and only enlarge the fixpoint: a count still growing after 32 iterates becomes unbounded, and the walk stops tracking counts above 64.
+- **Scope.** Composition and reconciliation stores return `ErrVersion`: member bindings and receipt reads are outside the walk. Dynamic sources or targets are treated as passable or as reaching every permitted receiver.
+- **Witnesses** (`internal/executor/blocked_runs_test.go`): the reciprocal serial wait is reported with its cycle; a served request is never reported at any step; D3 (a possible retry keeps the waiter live, and without the supervisor the waiter is reported with the failed peer in its chain); D4 (a send behind a fail does not count, and one q cannot satisfy two receives); unpermitted sends do not count; a supervisor awaiting a worker's terminal outcome while the worker waits for it are both reported; effects and local input keep runs live.
+- **Family check.** `TestBlockedRunsStraightLineFamily` runs every pair of scripts of at most two instructions from send(q), send(a), recv(q), recv(a) and fail on the executor, one step at a time: 961 scenarios. No run reported at any cut ever stepped again, and at quiescence every open run was reported. This checks B3's completeness on the executor for that family without a supervisor or effects; it is not a proof.
+
+### Manuscript
+
+Section 4.2 gains "Generations of a declared peer" and Section 6.9 "Detecting the serial wait", in both the Markdown and the LaTeX.
