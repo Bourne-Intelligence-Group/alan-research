@@ -89,7 +89,7 @@ the CI smoke and blocking Staticcheck sets.
   ALN-47:* the runtime's continuation slot restricts its successor to one
   ordinary adapter operation with the same prepared action as its predecessor,
   so it cannot continue a multi-effect tool loop. Continuing past an unknown tool
-  outcome is therefore an open obligation, not a runtime feature (ALN-53).
+  outcome is therefore an open obligation, not a runtime feature (ALN-53). [Phase 4E](../phase4e/00-contract.md) specifies the way forward: an operator release of one settled unknown await inside the same run, with a fence against identical resends.
 - **A missing adapter is an error here, an identity in the runtime.** The
   research runner returns a plain error for an unregistered capability (W2). The
   runtime exposes a Go error identity for the same state. The behavior that
