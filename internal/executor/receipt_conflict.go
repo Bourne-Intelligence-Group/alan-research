@@ -17,7 +17,7 @@ func hasReceiptConflictSchema(version int) bool {
 		compositionSchemaVersion + receiptConflictSchemaOffset,
 		reconciliationSchemaVersion + receiptConflictSchemaOffset, 19, 20:
 		return true
-	case 105, 106, 107, 108, 109:
+	case 105, 106, 107, 108, 109, 121:
 		return true
 	default:
 		return false

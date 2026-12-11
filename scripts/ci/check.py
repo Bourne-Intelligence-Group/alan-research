@@ -77,7 +77,8 @@ def pr():
 LEGACY_ALLOWED = {
     ("internal/executor/store.go", "// LegacyFormat creates a current-format store (3-8, 17-20) without an"),
     ("internal/executor/store.go", "LegacyFormat bool `json:\",omitempty\"`"),
-    ("internal/executor/store.go", "if !p.LegacyFormat && (!testLegacyDefault || p.admissionFormat) {"),
+    ("internal/executor/store.go", "} else if !p.LegacyFormat && (!testLegacyDefault || p.admissionFormat) {"),
+    ("internal/executor/store.go", "if composition != nil || p.Reconciliation != nil || p.LegacyFormat {"),
 }
 
 

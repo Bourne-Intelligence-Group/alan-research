@@ -337,6 +337,10 @@ func (s *Store) selectReady(ctx context.Context, last *RunID) (ready *readyRun, 
 		observationIDs = append(observationIDs, id)
 	}
 	sort.Strings(observationIDs)
+	released, err := releasedOperations(ctx, s.conn)
+	if err != nil {
+		return nil, nil, err
+	}
 	var faults []error
 	for i := 0; i < len(ids); i++ {
 		id := ids[(start+i)%len(ids)]
@@ -371,7 +375,7 @@ func (s *Store) selectReady(ctx context.Context, last *RunID) (ready *readyRun, 
 		} else {
 			for _, observationID := range observationIDs {
 				observation := observations[observationID]
-				if observation.Run != id || observation.consumed.Valid {
+				if observation.Run != id || observation.consumed.Valid || supersededByRelease(released, observation.Observation) {
 					continue
 				}
 				_, err := reduceInstruction(p, run.Projection, &observation.Observation, id, run.Sequence+1, s.limits)
