@@ -208,6 +208,7 @@ The root integration tag includes the legacy author external-consumer, applicati
 | `research/twoagent` | Independent Phase 3A model of interrupted delegation and durable result custody |
 | `research/toolchoice` | Phase 4A executable witnesses for a bounded loop in which a model proposes the next tool call |
 | `research/unknowncontinuation` | Phase 4E bounded model of continuing a tool loop after an unknown tool outcome (operator release) |
+| `research/dynamicspawn` | Phase 4F bounded model of spawning agents from templates admitted at run time |
 | `research/mutualobligations` | Independent Phase 3B.1 model of reciprocal custody and service-dependent completion |
 | `research/authorityservice` | Phase 3B.2 extension with rooted authority, reciprocal service and independent retained-chain validation |
 | `docs/foundational` | Architecture decisions, contracts, qualification records, review findings and source snapshots |
