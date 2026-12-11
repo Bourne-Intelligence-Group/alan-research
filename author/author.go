@@ -25,7 +25,21 @@ type Definition struct {
 	Effects         map[string]Effect
 	Ports           map[string]Port
 	Steps           []Step
+	// FollowGenerations compiles the definition to alan/1i/v1 (Phase 4G A1
+	// and A2). Its peer receives admit and match any generation of the
+	// declared peer, a receive can bind that generation with
+	// SourceGeneration, and SendToGeneration addresses a chosen generation, so
+	// a reply goes to the generation that sent the request. A reply to a
+	// generation that has closed is refused, never redirected.
+	FollowGenerations bool
 }
+
+// SourceGeneration is the Receive binding key for the sending generation of a
+// received message. It needs Definition.FollowGenerations.
+const SourceGeneration = executor.SourceGenerationBinding
+
+// GenerationSemanticVersion is the program semantics FollowGenerations selects.
+const GenerationSemanticVersion = executor.GenerationSemanticVersion
 
 // Effect names one deployment capability and its complete request/result records.
 // Transport execution is supplied separately by the runtime adapter registry.
@@ -57,6 +71,7 @@ type Step struct {
 	bindings                                      map[string]string
 	yes, no                                       []Step
 	count                                         int
+	generation                                    bool // send to the generation in a
 }
 
 // Value freezes a literal, including a bounded list used with a declared collection.
@@ -80,6 +95,13 @@ func Success() Step                          { return Step{kind: "end", name: "s
 func Failure() Step                          { return Step{kind: "end", name: "failed"} }
 func Send(port string, values map[string]Expr) Step {
 	return Step{kind: "send", declaration: port, values: values}
+}
+
+// SendToGeneration sends on port to the given generation of its peer, such as
+// a request's source generation bound with SourceGeneration. It needs
+// Definition.FollowGenerations.
+func SendToGeneration(port string, generation Expr, values map[string]Expr) Step {
+	return Step{kind: "send", declaration: port, values: values, a: generation, generation: true}
 }
 func Receive(port string, bindings map[string]string) Step {
 	return Step{kind: "receive", declaration: port, bindings: bindings}
