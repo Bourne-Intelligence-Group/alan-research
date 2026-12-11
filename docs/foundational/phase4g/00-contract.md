@@ -83,7 +83,7 @@ go test -count=1 -v ./research/supervisedwait/
 
 ## Manuscript implications (not edited here)
 
-- **§6 (recovery and supervision).** The serial-wait limit is currently stated as a limit. With B, it becomes a detectable condition with a sound query and a stated completeness boundary.
+- **§6.9 (reciprocal obligations).** The serial-wait limit is currently stated as a limit. With B, it becomes a detectable condition with a sound query and a stated completeness boundary.
 - **§4.2 (communication versus lifecycle authority).** A1 makes message admission follow the sender's current generation for declared peers; A2 is a correlation rule. Both should be stated next to the orthogonality argument.
 
 These edits belong to the implementation ticket.
