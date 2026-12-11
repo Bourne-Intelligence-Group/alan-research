@@ -67,6 +67,43 @@ def pr():
     tests(SMOKE_PACKAGES, "120s")
     tests(["./runtime"], "120s", names=RUNTIME_SMOKE, integration=True)
     admission_e6()
+    legacy_format_guard()
+
+
+# Phase 2E 02-format §8 decision 5: only tests and frozen evidence may create
+# old-format stores. The declaration and the one read in Create are allowed.
+# The search ignores case because encoding/json matches field names that way.
+LEGACY_ALLOWED = {
+    ("internal/executor/store.go", "// LegacyFormat creates a current-format store (3-8, 17-20) without an"),
+    ("internal/executor/store.go", "LegacyFormat bool `json:\",omitempty\"`"),
+    ("internal/executor/store.go", "if !p.LegacyFormat && (!testLegacyDefault || p.admissionFormat) {"),
+}
+
+
+def legacy_format_violations(lines):
+    """lines: (path, text) pairs from git grep. Returns the disallowed ones."""
+    bad = []
+    for path, text in lines:
+        if path.startswith("docs/") or path.endswith("_test.go") or "/testdata/" in path:
+            continue
+        if (path, text.strip()) in LEGACY_ALLOWED:
+            continue
+        bad.append(f"{path}: {text.strip()}")
+    return bad
+
+
+def legacy_format_guard():
+    out = subprocess.run(["git", "grep", "-n", "-i", "legacyformat", "--", "*.go", "*.json"], cwd=ROOT,
+                         text=True, capture_output=True).stdout
+    lines = []
+    for line in out.splitlines():
+        path, _, rest = line.partition(":")
+        _, _, text = rest.partition(":")
+        lines.append((path, text))
+    bad = legacy_format_violations(lines)
+    if bad:
+        raise RuntimeError("Provision.LegacyFormat outside tests and frozen evidence:\n" + "\n".join(bad))
+    print(f"LegacyFormat guard: {len(lines)} occurrences, all in tests, evidence or the declaration", flush=True)
 
 
 def admission_e6():

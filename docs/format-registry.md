@@ -28,7 +28,7 @@ Line references are to `main` at `5d7bc6b5` (research) and `origin/main` at `b42
 | 21–30 | alan | — | alan asset-scoped band (alan 7–16 + 14) | alan's registry | Not used by research. The proposal to use these for Phase 2E is withdrawn. |
 | 31–38 | alan | — | alan's `alan/composition/v2`: 31/32 composition/reconciliation drain, 33/34 their receipt-conflict promotions, 35–38 asset-scoped 31–34 (assigned 2026-12-10, ALN-11) | alan's registry | Not used by research. Same protocol as research 17–20, different numbers, no shared lineage. |
 | 39–46 | alan | — | alan's `alan/composition/v2` on the dispatch-admission and continuation tables: 39/40 dispatch admission and its conflict promotion, 41/42 continuation and its promotion, 43–46 asset-scoped 39–42 (assigned 2026-12-11, ALN-52; contract `docs/foundational/phase4c/00-contract.md`) | alan's registry | Not used by research, which has neither protocol. Request authority has no v2 line. |
-| 100–109 | research | Phase 2E admission log | see "Phase 2E assignment" | `admissionLines` (`internal/executor/admission.go`) | **Live** from Phase 2E Task 3. `Create` defaults to 100–104. |
+| 100–109 | research | Phase 2E admission log | see "Phase 2E assignment" | `admissionLines` (`internal/executor/admission.go`) | **Live** from Phase 2E Task 3, qualified at Task 5 ([record](foundational/phase2e/03-qualification.md)). `Create` defaults to 100–104. |
 | 110–119 | alan | — | reserved for alan's port of the Phase 2E admission log | alan's registry | Not used by research. |
 
 ## Shared lineage (3–8)
