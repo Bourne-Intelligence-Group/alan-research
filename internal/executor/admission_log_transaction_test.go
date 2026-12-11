@@ -205,7 +205,7 @@ func TestAdmissionLogReceiptConflictPromotion(t *testing.T) {
 	if _, err := s.conn.ExecContext(t.Context(), "PRAGMA user_version=100"); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := Replay(t.Context(), path, DefaultLimits()); err == nil {
+	if _, err := replayE6(t, path); err == nil {
 		t.Fatal("Replay accepted an unlogged reversal of the promotion")
 	}
 }

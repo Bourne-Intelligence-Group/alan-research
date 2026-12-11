@@ -197,7 +197,7 @@ func rollbackScenario(t *testing.T, create func(path string) *Store) (before, ad
 		t.Fatal(err)
 	}
 	var err error
-	if before, err = Replay(t.Context(), path, DefaultLimits()); err != nil {
+	if before, err = replayE6(t, path); err != nil {
 		t.Fatal(err)
 	}
 	copyStoreFiles(t, path, backup)
@@ -209,11 +209,11 @@ func rollbackScenario(t *testing.T, create func(path string) *Store) (before, ad
 	if err = s.Close(); err != nil {
 		t.Fatal(err)
 	}
-	if advanced, err = Replay(t.Context(), path, DefaultLimits()); err != nil {
+	if advanced, err = replayE6(t, path); err != nil {
 		t.Fatal(err)
 	}
 	copyStoreFiles(t, backup, path)
-	if restored, err = Replay(t.Context(), path, DefaultLimits()); err != nil {
+	if restored, err = replayE6(t, path); err != nil {
 		t.Fatalf("Replay of the restored copy failed: %v", err)
 	}
 	return before, advanced, restored

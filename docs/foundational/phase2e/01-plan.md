@@ -1,6 +1,6 @@
 # Phase 2E plan: an admission log for replay integrity
 
-The contract is [00-contract.md](00-contract.md). Status: Task 1 merged (PR #70). Task 2 merged (PR #71), recorded in [task2-red.md](task2-red.md). Task 3 merged (PR #72, `b91d02dd`, 2026-12-09), recorded in [task3-implementation.md](task3-implementation.md). PR #72 has no recorded review: it was merged by the maintainer without a GitHub review, so the review gate below was not met for Task 3. Its `Create` default (formats 100–104) is live on `main` and unqualified until Task 5. Tasks 4–7 have not started.
+The contract is [00-contract.md](00-contract.md). Status: Task 1 merged (PR #70). Task 2 merged (PR #71), recorded in [task2-red.md](task2-red.md). Task 3 merged (PR #72, `b91d02dd`, 2026-12-09), recorded in [task3-implementation.md](task3-implementation.md). PR #72 has no recorded review: it was merged by the maintainer without a GitHub review, so the review gate below was not met for Task 3. Its `Create` default (formats 100–104) is live on `main` and unqualified until Task 5. Task 4 merged (PR #87), recorded in [task4-implementation.md](task4-implementation.md). Task 5a, the E6 independent checker, is recorded in [task5a-e6.md](task5a-e6.md): no disagreement with Replay on the E1–E5 corpus. Task 5b (full suites, race, E4 frozen stores, E7 and `03-qualification.md`), Task 6 and Task 7 have not started.
 
 ## Global constraints
 - **Branches and review.** Work on one branch per task, with a review gate between tasks. Nothing is merged without review.

@@ -367,7 +367,7 @@ func TestAdmissionLogMigrationRefusesStoreThatFailsReplay(t *testing.T) {
 	if err = s.Close(); err != nil {
 		t.Fatal(err)
 	}
-	if _, err = Replay(t.Context(), path, DefaultLimits()); err == nil {
+	if _, err = replayE6(t, path); err == nil {
 		t.Fatal("fixture: the edit must fail Replay")
 	}
 	digest := fileDigest(t, path)
