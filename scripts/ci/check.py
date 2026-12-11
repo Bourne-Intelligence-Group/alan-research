@@ -10,8 +10,8 @@ import subprocess
 
 
 ROOT = Path(__file__).resolve().parents[2]
-SMOKE_PACKAGES = ["./schema", "./effects", "./compose", "./author", "./research/twoagent", "./research/toolchoice"]
-STATICCHECK_PACKAGES = ["./schema", "./effects", "./compose", "./research/twoagent", "./research/toolchoice"]
+SMOKE_PACKAGES = ["./schema", "./effects", "./compose", "./author", "./research/twoagent", "./research/toolchoice", "./research/unknowncontinuation"]
+STATICCHECK_PACKAGES = ["./schema", "./effects", "./compose", "./research/twoagent", "./research/toolchoice", "./research/unknowncontinuation"]
 RUNTIME_SMOKE = [
     "TestAdapterRunReopenReplay",
     "TestUnknownAdapterNeverRepeats",
@@ -66,6 +66,24 @@ def pr():
     run("staticcheck", "-tags", "integration", *STATICCHECK_PACKAGES)
     tests(SMOKE_PACKAGES, "120s")
     tests(["./runtime"], "120s", names=RUNTIME_SMOKE, integration=True)
+    admission_e6()
+
+
+def admission_e6():
+    """Phase 2E E6: the independent checker must agree with Replay on every
+    admission-log test store, and reject every change to a logged cell."""
+    import tempfile
+    with tempfile.TemporaryDirectory() as tmp:
+        export = os.path.join(tmp, "stores")
+        binary = os.path.join(tmp, "alan")
+        env = dict(os.environ, ALAN_E6_EXPORT=export)
+        print(f"[.] ALAN_E6_EXPORT={export} go test -tags integration -run Admission ./internal/executor", flush=True)
+        subprocess.run(["go", "test", "-count=1", "-timeout=300s", "-tags", "integration", "-run", "Admission",
+                        "./internal/executor"], cwd=ROOT, env=env, check=True)
+        run("go", "build", "-o", binary, "./cmd/alan")
+        checker = "docs/foundational/phase2e/tools/check_admission_log.py"
+        run("python3", "-I", checker, "--compare", export)
+        run("python3", "-I", checker, "--mutate", "--replay", binary, export)
 
 
 def regression():

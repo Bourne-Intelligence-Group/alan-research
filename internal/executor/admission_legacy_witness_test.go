@@ -70,11 +70,11 @@ func TestWitnessCurrentFormatAcceptsConsistentEdits(t *testing.T) {
 			} else if err := s.recordObservation(t.Context(), tamperObservation("unconsumed", 3)); err != nil {
 				t.Fatal(err)
 			}
-			if _, err := Replay(t.Context(), path, DefaultLimits()); err != nil {
+			if _, err := replayE6(t, path); err != nil {
 				t.Fatal(err)
 			}
 			tc.edit(t, s, alt)
-			if _, err := Replay(t.Context(), path, DefaultLimits()); err != nil {
+			if _, err := replayE6(t, path); err != nil {
 				t.Fatalf("current format detected the edit, so it is not a (W) witness: %v", err)
 			}
 		})
@@ -138,11 +138,11 @@ func TestCompositionDynamicRowEditsDetectedWithoutLog(t *testing.T) {
 				t.Fatalf("fixture format %d, want %d (Task 3: set the legacy option)", schema, compositionDrainSchemaVersion)
 			}
 			invokeOnce(t, s)
-			if _, err = Replay(t.Context(), path, DefaultLimits()); err != nil {
+			if _, err = replayE6(t, path); err != nil {
 				t.Fatal(err)
 			}
 			rewriteText(t, s, tc.from, tc.to, tc.col)
-			if _, err = Replay(t.Context(), path, DefaultLimits()); err == nil {
+			if _, err = replayE6(t, path); err == nil {
 				t.Fatal("format 17 accepted the edit; this row is a (W) gap after all")
 			}
 		})

@@ -1,6 +1,6 @@
 # Phase 2E: an admission log for replay integrity
 
-Status: **Tasks 1–3 merged; nothing qualified.** Task 3 (PR #72, merged as `b91d02dd` on 2026-12-09) built admission-log formats 100–109, and `Create` now writes 100–104 for new stores. That default is **unqualified**: migration (Task 4), CI enforcement and the independent checker E6 (Task 5) and the race suite have not run. No claim in this contract is established until Task 5 qualifies it. Progress is tracked in [01-plan.md](01-plan.md).
+Status: **Tasks 1–3 merged; nothing qualified.** Task 3 (PR #72, merged as `b91d02dd` on 2026-12-09) built admission-log formats 100–109, and `Create` now writes 100–104 for new stores. That default is **unqualified**: migration (Task 4) is merged and the independent checker E6 agrees with Replay on the E1–E5 corpus ([task5a-e6.md](task5a-e6.md)), but CI enforcement of the legacy option, the race suite and the rest of Task 5 have not run. No claim in this contract is established until Task 5 qualifies it. Progress is tracked in [01-plan.md](01-plan.md).
 
 ## Question and boundary
 

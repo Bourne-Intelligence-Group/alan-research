@@ -61,7 +61,7 @@ func newDigestStore(t *testing.T, p Provision) (*Store, string) {
 
 func replayOK(t *testing.T, path string) ReplayReport {
 	t.Helper()
-	r, err := Replay(t.Context(), path, DefaultLimits())
+	r, err := replayE6(t, path)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -71,7 +71,7 @@ func replayOK(t *testing.T, path string) ReplayReport {
 // requireAdmissionFailure checks the pinned error vocabulary.
 func requireAdmissionFailure(t *testing.T, path, locator string) {
 	t.Helper()
-	_, err := Replay(t.Context(), path, DefaultLimits())
+	_, err := replayE6(t, path)
 	if err == nil {
 		t.Fatal("Replay accepted a change to logged state with the log left alone")
 	}
@@ -280,7 +280,7 @@ func TestAdmissionLogCompositionRowEditFails(t *testing.T) {
 	invokeOnce(t, s)
 	replayOK(t, path)
 	rewriteText(t, s, `"Depth":1`, `"Depth":2`, blobColumn{"composition_bindings", "descriptor"})
-	if _, err := Replay(t.Context(), path, DefaultLimits()); err == nil {
+	if _, err := replayE6(t, path); err == nil {
 		t.Fatal("Replay accepted an edited composition binding")
 	}
 }
@@ -323,7 +323,7 @@ func TestAdmissionLogFormatAndLineageGate(t *testing.T) {
 				requireAdmissionFailure(t, path, tc.locator)
 				return
 			}
-			if _, err := Replay(t.Context(), path, DefaultLimits()); !errors.Is(err, ErrVersion) {
+			if _, err := replayE6(t, path); !errors.Is(err, ErrVersion) {
 				t.Fatalf("Replay: %v, want ErrVersion", err)
 			}
 			if err := s.Close(); err != nil {
@@ -375,7 +375,7 @@ func TestAdmissionLogBoundaryConsistentObservationRewrite(t *testing.T) {
 	ref := refJSON(t, "selected")
 	execOne(t, s, "UPDATE admission_log SET digest=? WHERE kind='observation' AND ref=?", observationDigest(t, s.conn, recordTag, "selected"), ref)
 	rechainFrom(t, s, positionOf(t, s.conn, "observation", ref))
-	after, err := Replay(t.Context(), path, DefaultLimits())
+	after, err := replayE6(t, path)
 	if err != nil {
 		t.Fatalf("E3a: consistent rewrite was detected, so the test encoder disagrees with the format: %v", err)
 	}
@@ -395,7 +395,7 @@ func TestAdmissionLogBoundaryConsistentProgramRebind(t *testing.T) {
 	ref := refJSON(t, tamperSubject, tamperGen)
 	execOne(t, s, "UPDATE admission_log SET digest=? WHERE kind='run' AND ref=?", runDigest(t, s.conn, recordTag, tamperSubject, tamperGen), ref)
 	rechainFrom(t, s, positionOf(t, s.conn, "run", ref))
-	if _, err := Replay(t.Context(), path, DefaultLimits()); err != nil {
+	if _, err := replayE6(t, path); err != nil {
 		t.Fatalf("E3a: consistent rebind was detected: %v", err)
 	}
 }
@@ -407,7 +407,7 @@ func TestAdmissionLogBoundaryMiddleDeletionRewritten(t *testing.T) {
 	deleteObservation(t, s, "b")
 	deleteRecordAndCompact(t, s, p)
 	rechainFrom(t, s, p)
-	if _, err := Replay(t.Context(), path, DefaultLimits()); err != nil {
+	if _, err := replayE6(t, path); err != nil {
 		t.Fatalf("E3b: rewritten deletion was detected: %v", err)
 	}
 }
@@ -431,7 +431,7 @@ func TestAdmissionLogBoundarySuffixTruncationRewound(t *testing.T) {
 		t.Fatal(err)
 	}
 	execOne(t, s, "UPDATE admission_head SET length=?, chain=(SELECT chain FROM admission_log WHERE position=?)", cut-1, cut-1)
-	if _, err := Replay(t.Context(), path, DefaultLimits()); err != nil {
+	if _, err := replayE6(t, path); err != nil {
 		t.Fatalf("E3c: rewound truncation was detected: %v", err)
 	}
 }
@@ -470,7 +470,7 @@ func TestAdmissionLogBoundaryDowngradeWithLogDropped(t *testing.T) {
 			t.Fatalf("%s: %v", q, err)
 		}
 	}
-	if _, err := Replay(t.Context(), path, DefaultLimits()); err != nil {
+	if _, err := replayE6(t, path); err != nil {
 		t.Fatalf("E3e: downgrade with the log dropped was detected: %v", err)
 	}
 }

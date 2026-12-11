@@ -366,6 +366,31 @@ func TestUnknownToolOutcomeBlocksLoop(t *testing.T) {
 	f.log("unknown", map[string]any{"first": first, "second": second, "calls": f.calls.calls})
 }
 
+// Phase 4E C1: an application that "continues" past W8 by starting a fresh
+// run from what it knows re-sends the unknown tool call. Nothing links the two
+// runs, so no runtime rule can refuse the second send. This is why continuing
+// past an unknown outcome needs a runtime construct (docs/foundational/phase4e).
+func TestHostCopyResendsUnknownTool(t *testing.T) {
+	f := create(t, true, nil)
+	f.run(f.all(happy, "unknown"))
+	if run, _ := f.final(); run.Projection.Status != "open" {
+		t.Fatalf("first run status=%s", run.Projection.Status)
+	}
+	g := create(t, true, nil)
+	g.calls = f.calls // one endpoint, two stores
+	g.run(g.all(happy, ""))
+	var queries []string
+	for _, p := range f.calls.seen {
+		if q, ok := p["query"]; ok && len(p) == 1 {
+			queries = append(queries, q.Text)
+		}
+	}
+	if f.calls.n("search") != 2 || len(queries) != 2 || queries[0] != queries[1] {
+		t.Fatalf("expected the same search sent twice, calls=%v queries=%q", f.calls.calls, queries)
+	}
+	f.log("host-copy", map[string]any{"calls": f.calls.calls, "queries": queries})
+}
+
 // W9: withholding a tool's grant at provisioning. A proposal for that tool
 // commits an intent that is refused at authorization; the refusal is recorded,
 // the tool is never called, and the model is not asked again.
