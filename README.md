@@ -6,7 +6,7 @@
 
 The repository contains a runnable **single-host Go executor** and an independent bounded semantic model. The executor persists versioned programs, residual computation, observations, intents and lifecycle outcomes in SQLite. The provisional public `author` package compiles named finite steps into retained programs; the `runtime` facade uses the same executor.
 
-This repository contains the monograph, models, experiments and qualification records. Research programs import packages such as `github.com/JakeFAU/alan-research/author`. The application library has a separate Go module and repository. [Research repository](https://github.com/Bourne-Intelligence-Group/alan-research) · [Go runtime library](https://github.com/Bourne-Intelligence-Group/alan)
+This repository contains the monograph, models, experiments and qualification records. The [claim ledger](docs/claim-ledger.md) gives the evidence status of each formal claim in the monograph. Research programs import packages such as `github.com/JakeFAU/alan-research/author`. The application library has a separate Go module and repository. [Research repository](https://github.com/Bourne-Intelligence-Group/alan-research) · [Go runtime library](https://github.com/Bourne-Intelligence-Group/alan)
 
 Historical transcripts and citations keep the repository names, commit IDs and package paths recorded when the experiments ran. For a pre-split GitHub link that names `JakeFAU/alan`, use `Bourne-Intelligence-Group/alan-research` with the same commit, path or pull request number. To reproduce a source-bound result, check out its recorded commit in this repository or use the source archive named in its runbook. The runtime extraction started at [research commit `003dc9c4`](https://github.com/Bourne-Intelligence-Group/alan-research/commit/003dc9c45ac9b0c1f48565632f5be80f0f05beed). On 2026-12-10 both repositories moved to the `Bourne-Intelligence-Group` organization, and GitHub redirects the old `JakeFAU/...` URLs. Links in this README and the monograph use the organization's URLs; archived evidence keeps the URLs it recorded. This repository keeps the Go module path `github.com/JakeFAU/alan-research`, because archived evidence records it and Go resolves it through GitHub's redirect, which holds only while no new repository takes the old name. The standalone runtime changed its module path to `github.com/Bourne-Intelligence-Group/alan` before its first tag.
 
@@ -27,7 +27,7 @@ This is an early implementation with a provisional API. It is not production-rea
 
 ## Quick start
 
-Use Go **1.27.4** with CGO enabled, a C compiler and a local Unix filesystem. The module declares Go 1.27.3. Its sole Go dependency, `github.com/mattn/go-sqlite3 v1.14.52`, bundles SQLite 3.53.4. The [v1.14.53 qualification](docs/sqlite-binding-1.14.53.md) records the storage tests and why the research repository retains v1.14.52.
+Use Go **1.27.5** with CGO enabled, a C compiler and a local Unix filesystem. The module declares Go 1.27.3. Its sole Go dependency, `github.com/mattn/go-sqlite3 v1.14.52`, bundles SQLite 3.53.4. The [v1.14.53 qualification](docs/sqlite-binding-1.14.53.md) records the storage tests and why the research repository retains v1.14.52.
 
 From the repository root:
 

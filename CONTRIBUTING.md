@@ -22,7 +22,7 @@ Please open an issue with the commit, the commands you ran and what you observed
 - Keep failing traces and counterexamples. Never weaken a test to get a green build.
 - Archived evidence under `docs/foundational/` records specific commits and is not edited.
 
-The [CI guide](docs/ci.md) and the README list the test commands. Use Go 1.27.4 with CGO enabled. The module path stays `github.com/JakeFAU/alan-research`; the README explains why.
+The [CI guide](docs/ci.md) and the README list the test commands. Use Go 1.27.5 with CGO enabled. The module path stays `github.com/JakeFAU/alan-research`; the README explains why.
 
 ## License
 
