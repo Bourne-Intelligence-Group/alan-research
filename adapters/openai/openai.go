@@ -6,6 +6,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"github.com/JakeFAU/alan-research/adapters/internal/sendproof"
 	"github.com/JakeFAU/alan-research/effects"
 	"github.com/JakeFAU/alan-research/schema"
 	"io"
@@ -163,11 +164,17 @@ func (a *Adapter) Execute(ctx context.Context, p effects.Prepared) (c effects.Ca
 	req.Header.Set("X-Client-Request-Id", clientID(p.Request.Key))
 	// A fresh transport and non-rewindable body disable net/http's connection retry path.
 	req.GetBody = nil
-	transport := &http.Transport{DisableKeepAlives: true, TLSHandshakeTimeout: 10 * time.Second}
+	dialer := sendproof.New()
+	transport := &http.Transport{DialContext: dialer.DialContext, DisableKeepAlives: true, TLSHandshakeTimeout: 10 * time.Second}
 	defer transport.CloseIdleConnections()
 	client := http.Client{Transport: transport, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 	response, e := client.Do(req)
 	if e != nil {
+		// Only a dial that never connected proves no byte left the host
+		// (ported from alan 977ca84). Every later failure stays unknown.
+		if dialer.NotSent(e) {
+			c.Disposition = sendproof.ConnectFailed
+		}
 		return c
 	}
 	defer response.Body.Close()
