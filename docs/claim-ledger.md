@@ -74,6 +74,7 @@ independently verified.
 | Thm 6.6, two-regime durable computation | Part I proved under hypothesis (W). The 2026-12-11 note (anchor `thm66-part1-2e`) adds (W_d) for state admitted in the digest formats 100–109, as a tested implementation property ([Phase 2E qualification](foundational/phase2e/03-qualification.md)). Parts II and III are labeled open obligations | Present, with both revision notes | None (ALN-27 done) |
 | Thm 6.7, non-deduplication across retry generations | Proof and executable witness | Present | None |
 | Prop 6.8, causal consistency of store snapshots | Labeled tested implementation property | Present | None |
+| Phase 4E release paragraphs (Sections 5.3, 6.3, 6.4, 6.5), ALN-55 | Labeled tested implementation property (release, fence, Replay checks, formats 120 and 121); the directed relation after a release is stated as open | Present | None |
 | Sections 6.8 to 6.20, phase results | Each labeled in prose (finite model, bounded model check, conditional source argument, tested property) | Present as subsections. The prose report finds no condensed paragraphs here. They contain no numbered results | None |
 
 ## Section 7: counterexamples

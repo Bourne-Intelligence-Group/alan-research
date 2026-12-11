@@ -1,6 +1,6 @@
 # Phase 4E: continuing a tool loop after an unknown tool outcome
 
-Status: contract and attack note with a bounded model and one executable counterexample. Nothing is implemented. Base `alan-research` at `2990b922`, `alan` at `283ade1`. Tracked as Sprints ALN-53.
+Status: contract and attack note with a bounded model and one executable counterexample (ALN-53, base `alan-research` at `2990b922`, `alan` at `283ade1`). **Implemented in the research executor by ALN-55** on store formats 120 and 121; see [Implementation](#implementation-aln-55). The alan port is ALN-56.
 
 ## Question
 
@@ -96,7 +96,7 @@ go test -count=1 -v -run TestHostCopyResendsUnknownTool ./research/toolchoice/
 
 ## Format and versioning
 
-A release is a new ordered fact and a new reduction rule for `Await`. A reader that does not know about it could replay a released await as still open, or miss a fence refusal. So the construct needs new store format numbers in each repository. **This contract assigns none.** The implementation ticket assigns them in both registries before any code uses them (research: [format-registry.md](../../format-registry.md); alan: `docs/releases/format-registry.md`). Program syntax does not change. The new `Await` rule fires only on a release fact, and only formats that admit releases can hold one.
+A release is a new ordered fact and a new reduction rule for `Await`. A reader that does not know about it could replay a released await as still open, or miss a fence refusal. So the construct needs new store format numbers in each repository. **This contract assigns none.** *(Update, ALN-55: research assigned 120 and 121, and alan reserved 47–56 for its port.)* The implementation ticket assigns them in both registries before any code uses them (research: [format-registry.md](../../format-registry.md); alan: `docs/releases/format-registry.md`). Program syntax does not change. The new `Await` rule fires only on a release fact, and only formats that admit releases can hold one.
 
 ## Manuscript implications (not edited here)
 
@@ -104,7 +104,7 @@ A release is a new ordered fact and a new reduction rule for `Await`. A reader t
 - **§6.4–6.5.** After a release, continuation convergence with an uninterrupted run fails by construction: one run saw a result and the other saw `released_unknown`. This is the asymmetric case §8 already warns about, now with an explicit label. The directed epistemic prefix simulation should still hold, because a release only adds an observation of ignorance and removes nothing.
 - **§5.3.** `released_unknown` is a known disposition about the *program's* knowledge. It does not move the effect up the epistemic lattice. The effect stays unknown until a receipt arrives.
 
-These edits belong to the implementation ticket. They are not made here because nothing is implemented yet.
+These edits belong to the implementation ticket. *(Update: made by ALN-55 in §5.3 and §6.3–6.5 of both manuscript files.)*
 
 ## Assumptions and limits
 
@@ -128,3 +128,70 @@ These edits belong to the implementation ticket. They are not made here because 
   - `Store.ReleaseUnknown`;
   - `author.ToolLoop` passing `released_unknown` to the model;
   - docs (`tool-loop.md`, `long-lived-agents.md`).
+
+## Implementation (ALN-55)
+
+Added 2026-12-11. The code is `internal/executor/release.go` plus small hooks in the adapter gate, `Commit`, the runner's observation scan, `Replay` and `Inspect`. Program syntax and the reducer are unchanged.
+
+### How the rules are realized
+
+| Rule | Realization |
+|---|---|
+| R1 | Format 120 adds `dispatch_gates(intent_id, epoch)`, written in the same transaction as an allowed `adapter_attempts` row. `ReleaseUnknown` refuses with `gate_owner_current` unless the gate's epoch is earlier than the run's current epoch, and with `not_gated` when no allowed gate exists. |
+| R2 | `ReleaseBasis{Run, Operation, PreparedDigest, GateEpoch}` is rechecked inside the release transaction. A mismatch or a retained result is `ErrStale`. The same basis and reason again returns the stored release; a different reason is `ErrStale`. `UnknownBases` lists the bases of gated operations with no result and no release. |
+| R3 | The release inserts one observation with the adapter kind, provenance and correlation of the operation, but its own identity, and the payload `effects.Result` gives for disposition `released_unknown`: `valid=false` and typed defaults. The existing `Await` reduction binds it. Nothing is written to `adapter_results` or `settlements`. |
+| R4 | At the adapter gate, before the reservation decision: an allowed intent of the same run, committed after the release (sequence greater than the release's run sequence), with the same kind, capability, effect and payload bytes as a released operation, gets an attempt with `Allowed=false` and reason `unresolved_duplicate`. Its result carries that disposition to the program, like `grant_denied`. `validateAdapterAttempt` recomputes the same decision from retained rows. |
+| R5 | A result recorded for a released operation also writes `late_results` in its own transaction. `Commit` and the runner refuse every adapter observation for a released operation except the release's own, so a late receipt stays unconsumed. |
+| R6 | No budget is touched. A release is refused on a closed run (`source_closed`), a retired subject (`source_retired`) or a replaced generation. Format 120 is the ordinary line only, so no composition scope exists to be closed. |
+| R7 | `validateReleases`, run by `Replay` and `Inspect`, checks for each release: contiguous decision order; the basis matches the allowed gate; gate epoch < release epoch ≤ run epoch; the release's run sequence is at or after the operation's own commit and the step it waited at ran in an epoch no later than the release; the release observation equals the expected one and was consumed exactly by the next step (or the run is still waiting); no other adapter observation for that operation was consumed; and a result exists only with its late marker. Every allowed attempt has exactly one gate. |
+
+**Additional precondition.** A release is also refused with `not_awaiting` unless the run is currently waiting at an `Await` that the release observation satisfies. This makes "the await consumed it" exact: the release is consumed by the run's next step and by nothing else.
+
+### What implementing it found
+
+- **The authorization's epoch is not the gate's epoch.** The executor commits an authorization, then the gate, in separate transactions. If the owner crashes between them, the next owner reuses the retained authorization, gates and sends. Measuring R1 from the authorization's epoch would let that sending owner release its own call, which is M4 again. The gate therefore records its own epoch. Witness: `TestReleaseUsesGateEpochNotAuthorization` (authorization epoch 2, gate epoch 3, release refused at epoch 3 and accepted at 4).
+- **"No result precedes the release" needs an ordering fact.** `adapter_results` carries no order, so Replay could not tell a result recorded before a release (which R2 forbids) from a late one. The `late_results` marker, written with the result, supplies that order.
+- **A late receipt can be present before the run moves.** Both the release and a late receipt can satisfy the same `Await`. Without the selection rule in `Commit` and the runner, which one the run consumed would depend on observation identity order.
+- **The fence belongs at the gate.** Refusing the identical intent at `Commit` would leave the program stuck, because the model's proposal had already been consumed. Refusing at the gate gives the program a known value, as R4 requires, and still happens before any reservation or send.
+
+### Runtime witnesses
+
+Public API, in the PR smoke set (`research/toolchoice/release_test.go`):
+
+| Test | Model row | Result |
+|---|---|---|
+| `TestReleaseLetsLoopFinish` | M7 | search sent once; model sees `released_unknown`; run succeeds; Replay and Inspect accept; store is format 120 |
+| `TestReleaseFencesIdenticalCall` | M8 | identical search refused as `unresolved_duplicate` and shown to the model; a rephrased search is sent; 2 searches in total |
+| `TestReleaseRefusedToGatingOwner` | M4 | release refused (`gate_owner_current`) while the search is in flight and after its transport ends, by the same owner; accepted by the next owner with the same basis |
+| `TestReleaseRefusedBeforeGate` | M5 | committed but ungated search: not listed, release refused (`not_gated`) |
+| `TestReleaseBasisIsRecheckedAndIdempotent` | R2 | wrong gate epoch or digest is `ErrStale`; repeat returns the original; a new reason is `ErrStale` |
+| `TestReleaseSurvivesRestartBeforeConsumption` | crash after commit | the release does not advance the run itself; the next owner consumes it; the search is not re-sent |
+| `TestReleaseNeedsReleaseFormat` | format | a format-100 store refuses releases with `ErrVersion` |
+
+Internal entry points (`internal/executor/release_test.go`, run by Main validation):
+
+| Test | Row | Result |
+|---|---|---|
+| `TestReleaseLateReceiptRetainedUnconsumed` | R5 | an earlier owner's completion accounted after the release is recorded and settled; the run consumes the release anyway (valid=false); Inspect shows the release consumed with a late result and exactly one unconsumed observation, the receipt's |
+| `TestReleaseStaleAfterReceipt` | M6 | a basis read before the receipt is `ErrStale` after it; the run consumes the real result |
+| `TestReleaseUsesGateEpochNotAuthorization` | M4 variant | see above |
+| `TestReleaseCrashBeforeCommit` | crash in the release transaction | nothing retained; Replay accepts; the release succeeds on retry |
+| `TestReleaseRefusedWhenNotAwaiting` | precondition | `not_awaiting` when an instruction separates the request from its `Await` |
+| `TestReleaseTamperRejected` | R7 | 7 edits (late marker removed, gate epoch, reason, receipt consumed, release unconsumed, release payload, decision order) each rejected by Replay as corrupt |
+| `TestReleaseFormatGate` | format | 120 without a release table is `ErrVersion`; `UnknownRelease` with `LegacyFormat` is refused |
+
+To reproduce:
+
+```sh
+go test -count=1 -v -run Release ./research/toolchoice/
+go test -count=1 -v -run TestRelease ./internal/executor/
+```
+
+### Limits of the implementation
+
+- **Adapter effects only.** External (`external_attempts`) effects have no release.
+- **The ordinary line only.** Composition, reconciliation and the asset-scoped lines of alan are not covered here; the port decides which runtime lines gain a release.
+- **Late receipts are reachable only through internal paths here.** The ordinary line has no controlled reconciliation, and a later owner never sends gated work, so a late receipt arises only from an earlier owner's in-process completion. The R5 witnesses use that path.
+- **Release facts are not in the admission log.** The release observation is logged as an ordinary observation, but `dispatch_gates`, `unknown_releases` and `late_results`, like `adapter_attempts` and `adapter_results`, are not covered records. Replay checks their consistency, not their integrity against a consistent rewrite.
+- **The fence compares bytes, as specified.** It is not business deduplication (see "What the attack found").
+- The witnesses are tests of this executor under the scenarios named. They do not extend the bounded model's result to the implementation.

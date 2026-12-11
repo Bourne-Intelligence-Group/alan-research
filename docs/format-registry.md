@@ -28,8 +28,11 @@ Line references are to `main` at `5d7bc6b5` (research) and `origin/main` at `b42
 | 21–30 | alan | — | alan asset-scoped band (alan 7–16 + 14) | alan's registry | Not used by research. The proposal to use these for Phase 2E is withdrawn. |
 | 31–38 | alan | — | alan's `alan/composition/v2`: 31/32 composition/reconciliation drain, 33/34 their receipt-conflict promotions, 35–38 asset-scoped 31–34 (assigned 2026-12-10, ALN-11) | alan's registry | Not used by research. Same protocol as research 17–20, different numbers, no shared lineage. |
 | 39–46 | alan | — | alan's `alan/composition/v2` on the dispatch-admission and continuation tables: 39/40 dispatch admission and its conflict promotion, 41/42 continuation and its promotion, 43–46 asset-scoped 39–42 (assigned 2026-12-11, ALN-52; contract `docs/foundational/phase4c/00-contract.md`) | alan's registry | Not used by research, which has neither protocol. Request authority has no v2 line. |
+| 47–56 | alan | — | **Reserved** in alan's registry for its port of the Phase 4E release (ALN-56), assigned 2026-12-11 (ALN-55) | alan's registry | Not used by research. |
 | 100–109 | research | Phase 2E admission log | see "Phase 2E assignment" | `admissionLines` (`internal/executor/admission.go`) | **Live** from Phase 2E Task 3, qualified at Task 5 ([record](foundational/phase2e/03-qualification.md)). `Create` defaults to 100–104. |
 | 110–119 | alan | — | reserved for alan's port of the Phase 2E admission log | alan's registry | Not used by research. |
+| 120 | research | ordinary + admission log + release | ordinary protocol with the Phase 2E admission log and the Phase 4E release tables (`dispatch_gates`, `unknown_releases`, `late_results`) | `releaseFormat` (`internal/executor/release.go`); line in `admissionLines` | **Live** from ALN-55 (2026-12-11). Created only by `Provision.UnknownRelease`. See "Phase 4E assignment". |
+| 121 | research | 120 + receipt conflict | 120 promoted | `releaseConflictFormat`; `admissionLines[120].promoted` | Live from ALN-55. |
 
 ## Shared lineage (3–8)
 
@@ -139,6 +142,20 @@ These are explicit constants. None is derived by offset from 3–20, or from eac
 **Reserved elsewhere.** 110–119 are reserved in alan's half (`docs/releases/format-registry.md`) for the runtime's Phase 2E port, with markers of the form `alan/<line>/log-v1`.
 
 Under the rule above, the promotion mapping (100→105, and so on) is a lookup table in code, not `+5`.
+
+## Phase 4E assignment (2026-12-11, ALN-55)
+
+Assigned by Claude (Opus 5.5) under Jake's delegation, for the research implementation of the [Phase 4E contract](foundational/phase4e/00-contract.md).
+
+| Number | Line | Lineage marker | Promotes to |
+|---|---|---|---|
+| 120 | ordinary + admission log + release (protocol 3) | `alan-research/ordinary/log-v1/release-v1` | 121 |
+| 121 | 120 with conflicting receipt evidence retained | `alan-research/ordinary/log-v1/release-v1+receipt-conflict` | — |
+
+- **Explicit constants.** Both are rows of `admissionLines`, looked up and never computed. No migration maps into them (`legacy` is -1), so no existing store becomes 120.
+- **Only the ordinary line.** Composition and reconciliation stores cannot hold a release: `Create` refuses `UnknownRelease` with either, and with `LegacyFormat`. A release on a closed scope (R6) therefore cannot arise in this repository.
+- **Structural check.** `releaseGate` (called from `admissionGate`) requires the three release tables in 120 and 121 and refuses them in every other number.
+- **alan.** alan reserved 47–56 for its port. The runtime's half records 120 and 121 as research only.
 
 ## Program semantics strings
 

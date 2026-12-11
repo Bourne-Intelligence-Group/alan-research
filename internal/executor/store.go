@@ -59,6 +59,10 @@ type Provision struct {
 	// admission log. It exists for frozen evidence and tests only; CI rejects
 	// other callers (Phase 2E, 02-format §8 decision 5).
 	LegacyFormat bool `json:",omitempty"`
+	// UnknownRelease creates format 120: the ordinary line with an admission
+	// log and operator release of settled unknown adapter awaits (Phase 4E).
+	// It excludes composition, reconciliation and the legacy formats.
+	UnknownRelease bool `json:",omitempty"`
 	// admissionFormat overrides testLegacyDefault; set only by package tests.
 	admissionFormat bool
 }
@@ -106,6 +110,7 @@ type Store struct {
 	closed           bool
 	namespace        string
 	reconciliation   bool
+	release          bool // formats 120 and 121 (Phase 4E)
 	composition      *compositionProfile
 }
 
@@ -380,7 +385,16 @@ func createStore(ctx context.Context, path string, p Provision, limits Limits, c
 			return nil, err
 		}
 	}
-	if !p.LegacyFormat && (!testLegacyDefault || p.admissionFormat) {
+	if p.UnknownRelease {
+		if composition != nil || p.Reconciliation != nil || p.LegacyFormat {
+			return nil, ErrVersion
+		}
+		version = releaseFormat
+		s.release = true
+		if _, err = tx.ExecContext(ctx, releaseSchema); err != nil {
+			return nil, err
+		}
+	} else if !p.LegacyFormat && (!testLegacyDefault || p.admissionFormat) {
 		version = admissionCreateFormat[version]
 	}
 	if _, err = tx.ExecContext(ctx, "INSERT INTO metadata VALUES(1,?,?,?,?)", version, SemanticVersion, ExternalKeyVersion, s.namespace); err != nil {
@@ -654,6 +668,11 @@ func openStore(ctx context.Context, path string, limits Limits, composition bool
 		return nil, err
 	}
 	s.reconciliation = isReconciliationSchema(n)
+	stored, err := storedSchemaNumber(ctx, tx)
+	if err != nil {
+		return nil, err
+	}
+	s.release = isReleaseFormat(stored)
 	s.namespace = report.Namespace
 	for _, r := range report.Runs {
 		if r.Projection.Status != "open" {
@@ -845,6 +864,13 @@ func (s *Store) Commit(ctx context.Context, a Authority, selected string) (RunSt
 		}
 		if observation.ID != selected || observation.Run != a.Run {
 			return RunState{}, ErrCorrupt
+		}
+		released, err := releasedOperations(ctx, tx)
+		if err != nil {
+			return RunState{}, err
+		}
+		if supersededByRelease(released, *observation) {
+			return RunState{}, ErrIneligible
 		}
 	}
 	reduction, err := Reduce(p, r.Projection, observation, r.ID, r.Sequence+1, s.limits)

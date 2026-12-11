@@ -47,6 +47,10 @@ var admissionLines = map[int]admissionLine{
 	107: {"alan-research/reconciliation-v1/log-v1+receipt-conflict", reconciliationSchemaVersion, 0, 8},
 	108: {"alan-research/composition-v2/log-v1+receipt-conflict", compositionDrainSchemaVersion, 0, 19},
 	109: {"alan-research/reconciliation-v2/log-v1+receipt-conflict", reconciliationDrainSchemaVersion, 0, 20},
+	// Phase 4E release line (docs/foundational/phase4e). No migration maps
+	// into it, so legacy is -1, which no stored number equals.
+	120: {"alan-research/ordinary/log-v1/release-v1", SchemaVersion, 121, -1},
+	121: {"alan-research/ordinary/log-v1/release-v1+receipt-conflict", SchemaVersion, 0, -1},
 }
 
 // admissionCreateFormat maps the current-format number Create would choose to
@@ -379,6 +383,9 @@ func admissionGate(ctx context.Context, q queryer) error {
 		return err
 	}
 	if err = q.QueryRowContext(ctx, "SELECT count(*) FROM sqlite_master WHERE name IN ('admission_profile','admission_log','admission_head','admission_anchors')").Scan(&tables); err != nil {
+		return err
+	}
+	if err = releaseGate(ctx, q, stored); err != nil {
 		return err
 	}
 	line, digest := admissionLines[stored]

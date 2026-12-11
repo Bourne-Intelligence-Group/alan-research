@@ -158,10 +158,7 @@ func (s *Store) prepareAdapterWork(ctx context.Context, id string, registry map[
 			event := boundary.Event{Boundary: "adapter.authorized", Phase: "pre-transport", Subject: old.Intent.Run.Subject, Generation: old.Intent.Run.Generation, Sequence: old.Intent.Sequence, Intent: id, Attempt: old.AuthorizationID}
 			return &adapterWork{attempt: old, adapter: reader, event: event, timeout: timeout}, nil
 		}
-		disposition := "source_denied"
-		if old.Reason == "grant_denied" {
-			disposition = "grant_denied"
-		}
+		disposition := deniedDisposition(old.Reason)
 		result, err := s.recordAdapterResult(ctx, old, effects.Candidate{ID: id, Key: old.Prepared.Request.Key, Disposition: disposition})
 		if err != nil {
 			return nil, err
@@ -234,6 +231,17 @@ func (s *Store) prepareAdapterWork(ctx context.Context, id string, registry map[
 	if auth.Allowed && !grant {
 		a.Reason = "grant_denied"
 	}
+	if a.Allowed && s.release {
+		// R4: the fence decides before any reservation or send.
+		duplicate, err := fencedDuplicate(ctx, tx, intent.Intent)
+		if err != nil {
+			s.mu.Unlock()
+			return nil, err
+		}
+		if duplicate {
+			a.Allowed, a.Reason = false, duplicateDisposition
+		}
+	}
 	a.Allowed, a.Reason, e = compositionReservationDecision(ctx, tx, intent.Intent, a.Allowed, a.Reason)
 	if e != nil {
 		s.mu.Unlock()
@@ -242,6 +250,9 @@ func (s *Store) prepareAdapterWork(ctx context.Context, id string, registry map[
 	b, e := json.Marshal(a)
 	if e == nil {
 		_, e = tx.ExecContext(ctx, "INSERT INTO adapter_attempts VALUES(?,?)", id, b)
+	}
+	if e == nil && a.Allowed && s.release {
+		e = recordDispatchGate(ctx, tx, a)
 	}
 	if e == nil {
 		e = recordCompositionReservation(ctx, tx, intent.Intent, a.Allowed, a.Reason, a)
@@ -255,11 +266,7 @@ func (s *Store) prepareAdapterWork(ctx context.Context, id string, registry map[
 	}
 	event := boundary.Event{Boundary: "adapter.authorized", Phase: "pre-transport", Subject: intent.Run.Subject, Generation: intent.Run.Generation, Epoch: auth.Source.Epoch, Sequence: intent.Sequence, Intent: id, Attempt: auth.ID}
 	if !a.Allowed {
-		d := "source_denied"
-		if a.Reason == "grant_denied" {
-			d = "grant_denied"
-		}
-		c := effects.Candidate{ID: id, Key: request.Key, Disposition: d}
+		c := effects.Candidate{ID: id, Key: request.Key, Disposition: deniedDisposition(a.Reason)}
 		r, e := s.recordAdapterResult(ctx, a, c)
 		if e != nil {
 			return nil, e
@@ -374,7 +381,7 @@ func (s *Store) recordAdapterResult(ctx context.Context, a AdapterAttempt, c eff
 	if c.Disposition == "unknown" || c.Disposition == "" {
 		return r, fmt.Errorf("unknown outcome has no result")
 	}
-	if !a.Allowed && c.Disposition != "grant_denied" && c.Disposition != "source_denied" {
+	if !a.Allowed && c.Disposition != deniedDisposition(a.Reason) {
 		return r, ErrConflict
 	}
 	values, d := effects.Result(a.Prepared.Request.Output.Record, c)
@@ -414,6 +421,9 @@ func (s *Store) recordAdapterResult(ctx context.Context, a AdapterAttempt, c eff
 		return r, e
 	}
 	if _, e = tx.ExecContext(ctx, "INSERT INTO adapter_results VALUES(?,?)", a.Intent.ID, b); e != nil {
+		return r, e
+	}
+	if e = recordLateResult(ctx, tx, a.Intent.ID); e != nil {
 		return r, e
 	}
 	if e = s.recordCompositionSource(ctx, tx, compositionExternalResultFact, a.Intent.ID); e != nil {
@@ -499,7 +509,19 @@ func validateAdapterAttempt(ctx context.Context, q queryer, a AdapterAttempt, na
 	if auth.Allowed && !grant {
 		reason = "grant_denied"
 	}
-	allowed, reason, e := retainedCompositionReservation(ctx, q, i.Intent, auth.Allowed && grant, reason)
+	allowed := auth.Allowed && grant
+	if release, err := releaseFormatIn(ctx, q); err != nil {
+		return err
+	} else if allowed && release {
+		duplicate, err := fencedDuplicate(ctx, q, i.Intent)
+		if err != nil {
+			return err
+		}
+		if duplicate {
+			allowed, reason = false, duplicateDisposition
+		}
+	}
+	allowed, reason, e = retainedCompositionReservation(ctx, q, i.Intent, allowed, reason)
 	if e != nil {
 		return e
 	}
@@ -529,10 +551,7 @@ func validateAdapterResult(a AdapterAttempt, r AdapterResult, l Limits) error {
 		return corrupt("adapter response bounds")
 	}
 	if !a.Allowed {
-		expected := "source_denied"
-		if a.Reason == "grant_denied" {
-			expected = "grant_denied"
-		}
+		expected := deniedDisposition(a.Reason)
 		if c.Disposition != expected || len(c.Payload) > 0 || c.Response != "" {
 			return corrupt("denied adapter result")
 		}
@@ -687,6 +706,13 @@ func validateAdapterEdges(ctx context.Context, q queryer, l Limits) error {
 	observations, e := readObservations(ctx, q, l)
 	if e != nil {
 		return e
+	}
+	released, e := releasedOperations(ctx, q)
+	if e != nil {
+		return e
+	}
+	for _, id := range released {
+		verifiedObservations[id]++
 	}
 	for id, observation := range observations {
 		if observation.Provenance == "runtime-adapter" && verifiedObservations[id] != 1 {

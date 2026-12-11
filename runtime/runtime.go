@@ -31,6 +31,9 @@ type RunReport = executor.RunReport
 type Inspection = executor.Inspection
 type ReplayReport = executor.ReplayReport
 type ReceiptEvidence = executor.ReceiptEvidence
+type ReleaseBasis = executor.ReleaseBasis
+type UnknownRelease = executor.UnknownRelease
+type ReleaseStatus = executor.ReleaseStatus
 type Value = schema.Value
 
 var ErrLimit = executor.ErrLimit
@@ -42,6 +45,7 @@ var ErrLocked = executor.ErrLocked
 var ErrRunActive = executor.ErrRunActive
 var ErrDispatchMode = executor.ErrDispatchMode
 var ErrDispatchAuthorityOpen = executor.ErrDispatchAuthorityOpen
+var ErrReleaseRefused = executor.ErrReleaseRefused
 
 func DefaultLimits() Limits { return executor.DefaultLimits() }
 func Create(ctx context.Context, path string, p Provision, l Limits) (*Store, error) {
