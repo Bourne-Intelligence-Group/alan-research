@@ -7,7 +7,7 @@ implementation property, conjecture, intended behavior, or open obligation. It a
 records whether [`paper/alan-dissertation.tex`](../paper/alan-dissertation.tex)
 carries the item.
 
-The sweep was made on 2026-12-11 (ticket ALN-25) against main `e4cee85b`. It reads
+The sweep was made on 2026-12-11 (ticket ALN-25) against main `e4cee85b`. Phase 2E's plan calls this record "the claim ledger (C48)"; no earlier file of that name existed. It reads
 the manuscript and its cited evidence. It does not re-check any proof. A "proof"
 entry means the Markdown gives a complete argument, not that the argument was
 independently verified.
@@ -68,7 +68,7 @@ independently verified.
 | Def 6.3, observational bisimulation modulo epoch | Definition | **Missing** | ALN-44 |
 | Def 6.4, directed epistemic prefix | Definition | **Missing** | ALN-44 |
 | Def 6.5, epistemically convergent supervisory continuations | Definition | **Missing** | ALN-44 |
-| Thm 6.6, two-regime durable computation | Part I proved under hypothesis (W). Parts II and III are labeled open obligations | Present | ALN-27: the Part I note after Phase 2E qualification |
+| Thm 6.6, two-regime durable computation | Part I proved under hypothesis (W). The 2026-12-11 note (anchor `thm66-part1-2e`) adds (W_d) for state admitted in the digest formats 100–109, as a tested implementation property ([Phase 2E qualification](foundational/phase2e/03-qualification.md)). Parts II and III are labeled open obligations | Present, with both revision notes | None (ALN-27 done) |
 | Thm 6.7, non-deduplication across retry generations | Proof and executable witness | Present, under a different title ("Impossibility of Blind Cross-Generation Business Deduplication") | ALN-44: one title in both |
 | Prop 6.8, causal consistency of store snapshots | Labeled tested implementation property | **Missing** | ALN-44 |
 | Sections 6.8 to 6.20, phase results | Each labeled in prose (finite model, bounded model check, conditional source argument, tested property) | Partly present | ALN-44 |
