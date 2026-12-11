@@ -1,6 +1,6 @@
 # Phase 2E Task 5a: E6, the independent admission-log checker
 
-Status: **E6 met on the recorded corpus.** Phase 2E as a whole is still unqualified. Task 5b runs the full ordinary, integration and race suites, the E4 replay of frozen stores and E7, and writes `03-qualification.md`. Tracked as Sprints ALN-24.
+Status: **E6 met on the recorded corpus.** Phase 2E as a whole was qualified at Task 5b ([03-qualification.md](03-qualification.md)), which records the suites, the E4 replay of frozen stores and E7. Tracked as Sprints ALN-24.
 
 - Plan: [01-plan.md](01-plan.md) Task 5.
 - Contract: [00-contract.md](00-contract.md) E6.

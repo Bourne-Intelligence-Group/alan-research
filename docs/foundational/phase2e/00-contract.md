@@ -1,6 +1,6 @@
 # Phase 2E: an admission log for replay integrity
 
-Status: **Tasks 1–3 merged; nothing qualified.** Task 3 (PR #72, merged as `b91d02dd` on 2026-12-09) built admission-log formats 100–109, and `Create` now writes 100–104 for new stores. That default is **unqualified**: migration (Task 4) is merged and the independent checker E6 agrees with Replay on the E1–E5 corpus ([task5a-e6.md](task5a-e6.md)), but CI enforcement of the legacy option, the race suite and the rest of Task 5 have not run. No claim in this contract is established until Task 5 qualifies it. Progress is tracked in [01-plan.md](01-plan.md).
+Status: **Qualified at Task 5 (2026-12-11), within the stated hypotheses.** Formats 100–109 and `Create`'s default of 100–104 are qualified by E1–E7 at `fe78de10` ([03-qualification.md](03-qualification.md), [task5a-e6.md](task5a-e6.md)). The manuscript note (Task 6) now defines (W_d) and (A). Task 7, the runtime handoff, is open. Task 3 (PR #72) was merged without a recorded review, and qualification does not supply one. Progress is tracked in [01-plan.md](01-plan.md).
 
 ## Question and boundary
 
@@ -43,21 +43,11 @@ This phase therefore logs run creation and commits in addition to observation ad
 
 ## Hypotheses and tiers
 
-Each hypothesis has exactly one definition. (W) is defined in the manuscript; (W_d) and (A) are defined here until the post-qualification note (Task 6) moves their definitions into the manuscript, after which this section points there instead. Everywhere else, in this contract, the plan, the manuscript `.md` and the `.tex`, a hypothesis is referred to by name only. The threats (a) and (b) above are threat-model labels, not hypotheses.
+Each hypothesis has exactly one definition, in the manuscript. (W_d) and (A) were defined here until the post-qualification note (Task 6) moved their definitions into the manuscript on 2026-12-11; the earlier wording is in this file's history. Everywhere else, in this contract, the plan, the manuscript `.md` and the `.tex`, a hypothesis is referred to by name only. The threats (a) and (b) above are threat-model labels, not hypotheses.
 
 - **(W) trusted single writer.** Defined in the manuscript revision note on Thm 6.6 Part I (`paper/alan-dissertation.md`, anchor `thm66-part1-writer`). It is not restated here.
-- **(W_d) no consistent rewrite of the admission log.** No writer other than the owning executor changes the admission log (F2): its records, chain values and head. "Changes" covers any of the following:
-  - modifying, deleting or inserting a log record;
-  - moving the head;
-  - replacing the store, or the log within it, with an older copy.
-
-  Other writers may modify any other part of the store, including every logged table.
-- **(A) anchored-head integrity.** It has three parts:
-  - the anchor location is append-only and is never rolled back;
-  - each entry in it is a (position, chain value) pair that the store's log actually held when the entry was published;
-  - the verifier obtains the latest entry from the anchor location itself at verification time. "Latest" means the entry with the greatest position present at the anchor location when `Replay` runs. Copies of anchor entries held inside the store (F3) are records only and are never trusted for freshness.
-
-  (A) constrains the anchor location and the verifier's access to it, not the writers of the store.
+- **(W_d) no consistent rewrite of the admission log.** Defined in the manuscript's Phase 2E revision note on Thm 6.6 Part I (`paper/alan-dissertation.md`, anchor `thm66-part1-2e`), added at Task 6 on 2026-12-11. It is not restated here.
+- **(A) anchored-head integrity.** Defined in the same note. It is not restated here.
 
 **(W) ⇒ (W_d).** Under (W), the only writer is the owning executor. In the new format its only writes to the log are the append of a record and the matching advance of the head, both in the admitting transaction (F2, F6). It has no path that modifies or deletes a log record, moves the head backwards, or replaces the store; Task 1 must confirm this. So under (W), (W_d) holds. The converse fails. Suppose a process deletes an observation, edits a descriptor or rebinds a run's program, and leaves the log alone. It violates (W) but satisfies (W_d), and these are exactly the changes `Replay` must detect (E1, E2). So (W_d) is strictly weaker than (W), not merely different.
 
@@ -93,8 +83,8 @@ Program *bytes* need no hypothesis in any tier: they are content-addressed and r
 | Store and log range | Observations | Run → program binding and initial projection | History rows | Status |
 |---|---|---|---|---|
 | Formats 3, 4, 5, 17, 18 and their receipt-conflict promotions 6, 7, 8, 19, 20 | (W) | (W) | (W) | Stated in the manuscript (`thm66-part1-writer`) |
-| Phase 2E format: migrated prefix (C1) | (W) | (W) | (W) | Implemented at Task 4 ([task4-implementation.md](task4-implementation.md)); unqualified until Task 5 |
-| Phase 2E format: records admitted in it | (W_d) | (W_d) | (W_d) | Implemented at Task 3; unqualified until Task 5 |
+| Phase 2E format: migrated prefix (C1) | (W) | (W) | (W) | Implemented at Task 4 ([task4-implementation.md](task4-implementation.md)); qualified at Task 5 ([03-qualification.md](03-qualification.md)) |
+| Phase 2E format: records admitted in it | (W_d) | (W_d) | (W_d) | Implemented at Task 3; qualified at Task 5 ([03-qualification.md](03-qualification.md)) |
 | Phase 2E format with (b): positions at or before the latest anchor | (A) | (A) | (A) | Designed for, not implemented |
 | Phase 2E format with (b): positions after the latest anchor | (W_d) | (W_d) | (W_d) | Designed for, not implemented |
 

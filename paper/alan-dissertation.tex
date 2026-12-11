@@ -613,6 +613,37 @@ For a reachable configuration under a fixed semantic version:
 
 For Part III, unknown-attempt eligibility and settlement rules support no-repeat/no-fabrication safety. Lemma~\ref{lem:scheduler} permits enabled peers to progress despite an unmatched receive, not identical peer histories under shared competition. Surviving live late transport and fresh-process unknown recovery are distinct environments. Neither late evidence nor abandonment/retry restores exact-debit equivalence merely by hiding. The general peer/reconciliation/retry simulation argument remains open.
 
+\paragraph{Revision note (2026-12-11): Phase 2E, a weaker hypothesis for logged state.}\label{rev:thm66-2e} This note adds to the note above without changing it, after Phase~2E qualification at commit \texttt{fe78de10} (\path{docs/foundational/phase2e/03-qualification.md}). \emph{Correction to the program statement above:} program \emph{bytes} need no hypothesis, because they are content-addressed. The \emph{binding} of a run to its program and initial projection is ordinary retained state, and in every format named above it is under (W). This includes the root-origin row and, in composition formats, the member and binding rows and the templates derived from the profile.
+
+\emph{Two further hypotheses.}
+\begin{itemize}
+\item \textbf{(W\textsubscript{d}) no consistent rewrite of the admission log.} No writer other than the owning executor changes the admission log: its records, chain values and head. ``Changes'' covers modifying, deleting or inserting a log record, moving the head, or replacing the store, or the log within it, with an older copy. Other writers may modify any other part of the store, including every logged table.
+\item \textbf{(A) anchored-head integrity.} The anchor location is append-only and never rolled back. Each entry in it is a (position, chain value) pair that the store's log actually held when the entry was published. The verifier obtains the latest entry from the anchor location itself when Replay runs, and copies of anchor entries held inside the store are never trusted for freshness. (A) constrains the anchor location and the verifier's access to it, not the writers of the store.
+\end{itemize}
+
+\emph{(W) implies (W\textsubscript{d}), and the converse fails.} Under (W) the only writer is the owning executor. In the digest formats its only writes to the log are appending a record and advancing the head, both inside the admitting transaction. So (W\textsubscript{d}) holds. Conversely, a process that deletes an observation, edits a descriptor or rebinds a run's program, and leaves the log alone, violates (W) but satisfies (W\textsubscript{d}). Those are exactly the changes Replay detects in the digest formats. So (W\textsubscript{d}) is strictly weaker than (W). No implication is claimed between (A) and (W\textsubscript{d}).
+
+\emph{What changes.} The digest formats 100--109 (\path{docs/format-registry.md}, \path{docs/foundational/phase2e/02-format.md}) keep a SHA-256 chain over every observation descriptor, run binding and committed history row, with a head row advanced in the same transaction. Replay recomputes the log from the logged rows and requires contiguous positions, an unbroken chain and a head equal to the last record. Under (W\textsubscript{d}) the inductive step of Part~I's proof then holds without (W) for state admitted in a digest format. A logged row edited, deleted or truncated while the log is left alone is detected. An independent checker that shares no executor code agrees with Replay on every recorded store, and both reject each of 1,818 single-cell changes to logged state (\path{docs/foundational/phase2e/task5a-e6.md}). This is a tested implementation property over a bounded corpus, under (W\textsubscript{d}), and not a proof for arbitrary stores.
+
+\begin{center}
+\begin{tabular}{>{\raggedright\arraybackslash}p{0.36\linewidth}ccc>{\raggedright\arraybackslash}p{0.17\linewidth}}
+\toprule
+Store and log range & Observations & Run binding & History rows & Status \\
+\midrule
+Formats 3--8 and 17--20 & (W) & (W) & (W) & As above \\
+Digest format: prefix migrated from an older format & (W) & (W) & (W) & Qualified \\
+Digest format: records admitted in it & (W\textsubscript{d}) & (W\textsubscript{d}) & (W\textsubscript{d}) & Qualified \\
+Digest format with an external anchor: positions at or before the latest anchor & (A) & (A) & (A) & Designed for, not implemented \\
+Digest format with an external anchor: positions after it & (W\textsubscript{d}) & (W\textsubscript{d}) & (W\textsubscript{d}) & Designed for, not implemented \\
+\bottomrule
+\end{tabular}
+\end{center}
+A run created before migration keeps (W) for its binding, even when its later steps are logged as admitted.
+
+\emph{Excluded, not detected.} Each of the following passes Replay and is retained as a passing witness in \path{internal/executor/admission_log_test.go} at \texttt{fe78de10}: a consistent rewrite of a logged row together with its record, every later chain value and the head (E3a, for an observation and for a program binding); deletion of a middle record with the later log rewritten (E3b); suffix truncation with the head rewound (E3c); whole-store rollback to an older valid copy (E3d); and downgrade to an older format with the log removed (E3e). Removal, truncation, rollback and downgrade are therefore \emph{excluded by (W\textsubscript{d})}, not detected. Nothing inside a store can detect a rollback. In the older formats rollback is excluded by (W): a restored format-3 store replays with the older report (E3f, \path{internal/executor/admission_legacy_witness_test.go}).
+
+Neither (W) nor (W\textsubscript{d}) covers an adversarial writer, and this note claims no integrity against one. It also claims nothing about multiple hosts, power loss beyond the existing WAL and FULL synchronization contract, or Parts~II and~III. The separate runtime has not adopted these formats (alan issue~36).
+
 \paragraph{Phase 2A process qualification.}
 In $W_3$, U0 holds the worker before launch and U1 holds its genuine response after endpoint commit, before local recording. These independent counter histories disagree on application. Neither selected cut kills an in-flight packet. Recovery sees the same original request, key, permission, reservation and local records. With a responsive exact-request idempotent endpoint the raw route applies for the first time at U0 or obtains the existing receipt at U1, then the live consumer selects it. A non-idempotent raw attempt and a previously reserved adapter attempt remain unresolved without another launch. In a separate case the endpoint commits and closes the connection before replying. The adapter retains an unsuccessful observation, the child selects typed defaults, and its guarded failure can reach the parent. The missing-result report clears while the transport error leaves remote application unresolved. A deliberately marked unsuccessful candidate can instead preserve an authentic receipt in its raw response. The ordinary parent sees only its selected invocation envelope. Its issued request supports conservative awareness of a possible effect. The failure envelope alone cannot decide application or authorize a retry. General future simulation and effectful compositional recovery remain open.
 
