@@ -19,10 +19,13 @@ commit SHAs. Go's module and build caches are reused. Every test invocation uses
 | Main (lint-report) | Repository-wide ordinary and integration Staticcheck diagnostics | 20 minutes |
 | License check (PR and main) | go-licenses allow-list, MPL-2.0 review flag, stdlib-only Python guard | 15 minutes |
 | Secret scan (PR and main) | gitleaks over the commits the change adds | 15 minutes |
+| Manuscript PDF (PR) | Ubuntu 24.04 TeX Live 2023 build of `paper/alan-dissertation.tex`; fails on a LaTeX error, an undefined reference or citation, or a committed PDF whose text differs from the fresh build | 15 minutes |
 
 `scripts/ci/check.py` contains the exact package lists, named tests, and per-test
 watchdogs. The smoke packages are `schema`, `effects`, `compose`, `author`,
-`research/twoagent`, `research/toolchoice` and `research/unknowncontinuation`. Named selectors are checked for missing tests before running. The PR scope also runs the Phase 2E E6 check: the admission-log tests export their stores, and the independent checker (`docs/foundational/phase2e/tools/check_admission_log.py`) must agree with Replay on each and reject every change to a logged cell ([task5a-e6.md](foundational/phase2e/task5a-e6.md)). It also enforces the Phase 2E legacy option: `Provision.LegacyFormat` may appear only in tests, frozen evidence under `docs/` and its declaration in `internal/executor/store.go` ([02-format.md](foundational/phase2e/02-format.md) §8). `python3 -m unittest scripts/ci/test_check.py` tests that guard. It also runs `scripts/ci/manuscript_parity.py`, which fails when the LaTeX manuscript's numbered results or Section 7 counterexamples stop matching the Markdown's numbering.
+`research/twoagent`, `research/toolchoice`, `research/unknowncontinuation`, `research/dynamicspawn` and `research/supervisedwait`. Named selectors are checked for missing tests before running. The PR scope also runs the Phase 2E E6 check: the admission-log tests export their stores, and the independent checker (`docs/foundational/phase2e/tools/check_admission_log.py`) must agree with Replay on each and reject every change to a logged cell ([task5a-e6.md](foundational/phase2e/task5a-e6.md)). It also enforces the Phase 2E legacy option: `Provision.LegacyFormat` may appear only in tests, frozen evidence under `docs/` and its declaration in `internal/executor/store.go` ([02-format.md](foundational/phase2e/02-format.md) §8). `python3 -m unittest scripts/ci/test_check.py` tests that guard. It also runs `scripts/ci/manuscript_parity.py`, which fails when the LaTeX manuscript's numbered results or Section 7 counterexamples stop matching the Markdown's numbering, when the LaTeX cites a key `paper/references.bib` lacks, when a BibTeX entry is never cited (a work the Markdown lists before the LaTeX ports its passage is kept with `\nocite`), or when the Markdown's References list and the BibTeX entries name different works. `python3 scripts/ci/manuscript_parity.py --prose-report` lists Markdown paragraphs without a close LaTeX counterpart; it is a word-overlap heuristic for finding condensed prose and never fails.
+
+To rebuild the PDF after editing the LaTeX or the bibliography, run `python3 scripts/ci/paper_build.py build` (Ubuntu 24.04 packages `texlive-xetex texlive-latex-extra texlive-fonts-recommended poppler-utils`). It fixes `SOURCE_DATE_EPOCH`, so the same packages produce a byte-identical PDF. The Manuscript PDF job runs `paper_build.py check`.
 The regression scope covers selected crash/replay/unknown-outcome behavior.
 These bounded checks provide regression evidence for their selected inputs.
 
@@ -32,7 +35,7 @@ modules and independent Python phase auditors remain in their phase runbooks.
 Formatting excludes frozen Go evidence under `docs/`.
 
 Staticcheck is blocking in `schema`, `effects`, `compose`,
-`research/twoagent`, `research/toolchoice` and `research/unknowncontinuation`, in ordinary and integration modes. `author` remains in
+`research/twoagent`, `research/toolchoice`, `research/unknowncontinuation`, `research/dynamicspawn` and `research/supervisedwait`, in ordinary and integration modes. `author` remains in
 the smoke tests and the complete advisory lint reports. Its ordinary
 build currently reports the inherited unused `raceChildren` constant.
 Prior qualification recorded

@@ -46,6 +46,22 @@ jobs:
           name: pr-checks-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/pr.log
           retention-days: 14
+  manuscript:
+    # Builds the LaTeX manuscript with Ubuntu 24.04's TeX Live 2023 and checks
+    # the committed PDF against the fresh build (scripts/ci/paper_build.py).
+    name: Manuscript PDF
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install TeX Live and poppler
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y texlive-xetex texlive-latex-extra texlive-fonts-recommended poppler-utils
+      - name: Build and compare the PDF
+        run: python3 scripts/ci/paper_build.py check
   licenses:
     # go-licenses classifies each dependency's license and fails on anything
     # outside the allow-list. The nested consumer modules under examples/

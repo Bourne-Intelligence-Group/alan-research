@@ -1,3 +1,5 @@
+import contextlib
+import io
 import sys
 import unittest
 from pathlib import Path
@@ -41,7 +43,52 @@ class ParityTest(unittest.TestCase):
         self.assertEqual(len(problems), 2)
 
     def test_repository(self):
-        self.assertEqual(mp.main(), 0)
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(mp.main([]), 0)
+
+
+CITE_MD = """Body.
+
+## References
+
+1. **O’Hearn, P. W.** (2007). Resources.
+2. **Plotkin, G. D., & Pretnar, M.** (2009). Handlers. Extended version in *LMCS*, 2013.
+"""
+CITE_TEX = r"""See~\cite{ohearn2007resources}. % \cite{commented2000out}
+\nocite{plotkin2013handling}"""
+CITE_BIB = "@article{ohearn2007resources,\n}\n@article{plotkin2013handling,\n}\n"
+
+
+class CitationTest(unittest.TestCase):
+    def test_matching(self):
+        problems, n = mp.compare_citations(CITE_MD, CITE_TEX, CITE_BIB)
+        self.assertEqual(problems, [])
+        self.assertEqual(n, 2)
+
+    def test_uncited_and_missing_keys(self):
+        tex = CITE_TEX.replace(r"\nocite{plotkin2013handling}", r"\cite{absent1999key}")
+        problems, _ = mp.compare_citations(CITE_MD, tex, CITE_BIB)
+        self.assertIn("LaTeX cites absent1999key, which references.bib lacks", problems)
+        self.assertTrue(any("plotkin2013handling is never cited" in p for p in problems))
+
+    def test_reference_lists_differ(self):
+        bib = CITE_BIB + "@article{ware2011conflict,\n}\n@article{ware2011conflict,\n}\n"
+        md = CITE_MD.replace("(2007)", "(2008)")
+        problems, _ = mp.compare_citations(md, CITE_TEX + r"\nocite{ware2011conflict}", bib)
+        self.assertIn("references.bib defines ware2011conflict more than once", problems)
+        self.assertIn("references.bib entry ohearn2007resources has no item in the Markdown References list", problems)
+        self.assertIn("Markdown reference ohearn (2008) has no references.bib entry", problems)
+
+
+class ProseReportTest(unittest.TestCase):
+    def test_flags_missing_paragraph_only(self):
+        kept = " ".join(f"word{i}" for i in range(30))
+        lost = " ".join(f"other{i}" for i in range(30))
+        md = f"{kept}\n\n{lost}\n\n## References\n"
+        rows = mp.prose_report(md, kept)
+        self.assertEqual([r[0] for r in rows], [3])
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(mp.main(["--prose-report"]), 0)
 
 
 if __name__ == "__main__":

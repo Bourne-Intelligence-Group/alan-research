@@ -1390,3 +1390,5 @@ To extend substitution and recovery to arbitrary contexts, a proof must account 
 27. **Coffman, E. G., Jr., Elphick, M. J., & Shoshani, A.** (1971). System Deadlocks. *Computing Surveys*, 3(2), 67–78. [Inspected original article](https://uobdv.github.io/Design-Verification/Supplementary/System_Deadlocks-Four_necessary_and_sufficient_conditions_for_deadlock.pdf).
 
 28. **Tang, Y., & Moor, T.** (2024). Compositional non-blockingness verification of finite automata with prioritised events. *Discrete Event Dynamic Systems*, 34, 125–161. [Publisher](https://link.springer.com/article/10.1007/s10626-024-00394-2). DOI: 10.1007/s10626-024-00394-2.
+
+29. **Ware, S., & Malik, R.** (2011). A State-Based Characterisation of the Conflict Preorder. *Electronic Proceedings in Theoretical Computer Science*, 58, 34–48. [arXiv](https://arxiv.org/abs/1108.0230). DOI: 10.4204/EPTCS.58.3.
