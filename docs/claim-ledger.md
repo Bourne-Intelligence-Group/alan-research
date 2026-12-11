@@ -19,6 +19,9 @@ independently verified.
   treat it as settled until that ticket lands.
 - LaTeX numbering gaps were closed by ALN-44, and CI checks them. Labels and
   arguments are owned by the tickets named in each row.
+- The bibliography and the committed PDF are checked too (ALN-29). Prose the
+  LaTeX still condenses, in Sections 1 to 6.7, is ALN-60. List it with
+  `python3 scripts/ci/manuscript_parity.py --prose-report`.
 
 ## Section 2: expressiveness and termination
 
@@ -71,7 +74,7 @@ independently verified.
 | Thm 6.6, two-regime durable computation | Part I proved under hypothesis (W). The 2026-12-11 note (anchor `thm66-part1-2e`) adds (W_d) for state admitted in the digest formats 100–109, as a tested implementation property ([Phase 2E qualification](foundational/phase2e/03-qualification.md)). Parts II and III are labeled open obligations | Present, with both revision notes | None (ALN-27 done) |
 | Thm 6.7, non-deduplication across retry generations | Proof and executable witness | Present | None |
 | Prop 6.8, causal consistency of store snapshots | Labeled tested implementation property | Present | None |
-| Sections 6.8 to 6.20, phase results | Each labeled in prose (finite model, bounded model check, conditional source argument, tested property) | Present as subsections, with condensed prose. They contain no numbered results | ALN-29: prose sync check |
+| Sections 6.8 to 6.20, phase results | Each labeled in prose (finite model, bounded model check, conditional source argument, tested property) | Present as subsections. The prose report finds no condensed paragraphs here. They contain no numbered results | None |
 
 ## Section 7: counterexamples
 
