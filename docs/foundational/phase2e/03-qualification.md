@@ -34,7 +34,7 @@ The full suites are dispatched runs of the **Main validation** workflow's "Full 
 |---|---|---|
 | CI scopes (`pr`, `regression`, `security`, `adaptive`, `worktree`, `lint-report`) | push run 48809172550 | All green |
 | `full-ordinary` | [run 48810954925](https://github.com/Bourne-Intelligence-Group/alan-research/actions/runs/48810954925) | **Red, not from Phase 2E.** 66 packages ok, 16 have no tests. `examples/adaptive` hit the 60-minute per-package watchdog inside `TestAdaptiveWorstCaseBytes` (see below) |
-| `full-integration` | RESULT-INTEGRATION |
+| `full-integration` | [run 48823847501](https://github.com/Bourne-Intelligence-Group/alan-research/actions/runs/48823847501) | **Red for the same reason.** 75 packages ok, 12 have no tests. `examples/adaptive` hit the 60-minute watchdog, this time in `TestAdaptiveWorstCaseBytesPreviousDecision` |
 | `full-adaptive-race` | [run 48811355984](https://github.com/Bourne-Intelligence-Group/alan-research/actions/runs/48811355984) | Green: the complete adaptive consumer race profile passed in 47 minutes |
 
 **The `examples/adaptive` timeout.** This was the first dispatched `full-ordinary` run, so there is no earlier CI result to compare with. On a GitHub runner the package needs more than 60 minutes, and its slowest tests ran 2–5 minutes each. To check whether Phase 2E slowed it, two of its tests were timed locally at the pre-Task-3 base `c089e3a8` and at `fbfe2191`:
