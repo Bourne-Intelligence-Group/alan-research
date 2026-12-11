@@ -68,6 +68,7 @@ def pr():
     tests(["./runtime"], "120s", names=RUNTIME_SMOKE, integration=True)
     admission_e6()
     legacy_format_guard()
+    run("python3", "scripts/ci/manuscript_parity.py")
 
 
 # Phase 2E 02-format §8 decision 5: only tests and frozen evidence may create
