@@ -1,0 +1,94 @@
+# Claim ledger
+
+This ledger records the epistemic status of every numbered or named formal item in
+[`paper/alan-dissertation.md`](../paper/alan-dissertation.md), as AGENTS.md section 2
+requires: proved result, proof sketch, model-checked bounded result, tested
+implementation property, conjecture, intended behavior, or open obligation. It also
+records whether [`paper/alan-dissertation.tex`](../paper/alan-dissertation.tex)
+carries the item.
+
+The sweep was made on 2026-12-11 (ticket ALN-25) against main `e4cee85b`. It reads
+the manuscript and its cited evidence. It does not re-check any proof. A "proof"
+entry means the Markdown gives a complete argument, not that the argument was
+independently verified.
+
+## How to use it
+
+- Update a row in the same PR that changes the claim, its label, or its evidence.
+- A row marked **unreconciled** names the follow-up ticket that owns it. Do not
+  treat it as settled until that ticket lands.
+- LaTeX gaps are owned by ALN-44 (the .tex becomes a full twin). Labels and
+  arguments are owned by the tickets named in each row.
+
+## Section 2: expressiveness and termination
+
+| Item | Status in the Markdown | .tex | Next step |
+| --- | --- | --- | --- |
+| Def 2.1, contextual equivalence | Definition | Merged with Def 2.2 into one definition | ALN-44: split to match numbering |
+| Def 2.2, macro-eliminability | Definition | Merged with Def 2.1 | ALN-44 |
+| Thm 2.3, inexpressibility of `Conditional` | Proof | Present | None |
+| Thm 2.5, bounded supervisory policy | **Unreconciled.** Argument and tests, but no status label | Present | I57: label it (proof sketch plus tested property) |
+| Lemma, finite parent traces at a ledger-only boundary | Proof (unnumbered) | Present as a paragraph, not a lemma | ALN-44: make it a numbered lemma in both |
+| Thm 2.6, laminar cursor conservation | Proof | Present | None |
+
+## Section 3: determinism
+
+| Item | Status in the Markdown | .tex | Next step |
+| --- | --- | --- | --- |
+| Lemma 3.1, purity and strong determinism of the reducer | Proof | Present | None |
+
+## Section 4: authority, identity, resources, composition
+
+| Item | Status in the Markdown | .tex | Next step |
+| --- | --- | --- | --- |
+| Thm 4.1, authority non-amplification (I3) | Labeled tested implementation property (ALN-43) | Present | None |
+| Def 4.2, domain-separated admission and identity algebra | Definition | **Missing** | ALN-44 |
+| Prop 4.3, collision freedom | **Unreconciled.** No argument. Relies on an unstated random-oracle (or collision-resistance) assumption on SHA-256 | **Missing** | I58: state the assumption and give the reduction, or relabel as conjecture |
+| Thm 4.4, root resource conservation | Labeled tested implementation property | Present | None |
+| Def 4.5, admissible composition contexts | Definition | Merged with Def 4.6 | ALN-44 |
+| Def 4.6, budget-indexed bisimulation | Definition | Merged with Def 4.5 | ALN-44 |
+| Lemma 4.7, nonblocking turn structure | Code-level justification, stated as an obligation | Present | None (label already says obligation) |
+| Thm 4.8, conditional congruence | Labeled open general claim | Present; title differs slightly | ALN-44: align the title |
+
+## Section 5: lowering and effect evidence
+
+| Item | Status in the Markdown | .tex | Next step |
+| --- | --- | --- | --- |
+| Prop 5.1, lowering into ITree | **Unreconciled.** No proof and no status label | **Missing** | I58: give the argument or relabel as conjecture |
+| Def 5.2, evidence for one original effect | Definition | **Missing** | ALN-44 |
+| Lemma 5.3, first settlement and durable receipt evidence | **Unreconciled.** Code-level argument, no status label | **Missing** | I57: label it; ALN-44 |
+| Thm 5.4, source closure before first permission | **Unreconciled.** Code-level argument, no status label. One clause is marked withdrawn in the text | Present | I57: label it and move the withdrawn clause to a remark |
+
+## Section 6: crash consistency
+
+| Item | Status in the Markdown | .tex | Next step |
+| --- | --- | --- | --- |
+| Prop 6.1, no unconditional symmetric crash bisimulation in W3 | Proof | Present | None |
+| Def 6.2, epoch-abstracted store projection | Definition | **Missing** | ALN-44 |
+| Def 6.3, observational bisimulation modulo epoch | Definition | **Missing** | ALN-44 |
+| Def 6.4, directed epistemic prefix | Definition | **Missing** | ALN-44 |
+| Def 6.5, epistemically convergent supervisory continuations | Definition | **Missing** | ALN-44 |
+| Thm 6.6, two-regime durable computation | Part I proved under hypothesis (W). Parts II and III are labeled open obligations | Present | ALN-27: the Part I note after Phase 2E qualification |
+| Thm 6.7, non-deduplication across retry generations | Proof and executable witness | Present, under a different title ("Impossibility of Blind Cross-Generation Business Deduplication") | ALN-44: one title in both |
+| Prop 6.8, causal consistency of store snapshots | Labeled tested implementation property | **Missing** | ALN-44 |
+| Sections 6.8 to 6.20, phase results | Each labeled in prose (finite model, bounded model check, conditional source argument, tested property) | Partly present | ALN-44 |
+
+## Section 7: counterexamples
+
+| Item | Status in the Markdown | .tex | Next step |
+| --- | --- | --- | --- |
+| Counterexamples 1 to 5 (7.1 to 7.5) | Retained counterexamples with phase references | **Missing entirely** | ALN-44 |
+
+## Links
+
+The same sweep checked all 165 links in the Markdown manuscript: no relative link or
+anchor is broken. One link to code pointed at `blob/main`, so it would drift. It now
+points at commit `ce8108469377f30b6e7bc4abf435be964917a9bc`.
+
+## Summary
+
+- Five items carry no status label or argument that matches their claim: Thm 2.5,
+  Lemma 5.3 and Thm 5.4 (owned by I57), and Prop 4.3 and Prop 5.1 (owned by I58).
+- Eleven items are missing from the .tex, all of Section 7 is missing, and two titles
+  differ. ALN-44 owns all of these.
+- No item claims more than its cited evidence supports, apart from the five above.
