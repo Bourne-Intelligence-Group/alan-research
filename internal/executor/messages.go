@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"github.com/JakeFAU/alan-research/internal/boundary"
 	"reflect"
+	"unicode/utf8"
 )
 
 // Input is the local operator ingress. Its origin/type are fixed by this API;
@@ -382,6 +383,27 @@ func observationFor(d AdmissionDescriptor, bound RunID) Observation {
 	provenance := map[string]string{"input": "local-input", "message": "ordinary-message", "terminal": "runtime-terminal", "lifecycle": "runtime-lifecycle", "receipt": "resource-receipt", "adapter": "runtime-adapter"}[d.Kind]
 	return Observation{ID: identity("observation", d.Kind, d.LogicalID), Run: bound, Kind: d.Kind, Provenance: provenance, Source: d.Source.Subject, SourceGeneration: d.Source.Generation, Obligation: d.Obligation, Operation: d.Operation, Payload: d.Payload}
 }
+
+// validAdmissionHeader is checked before the admission key is looked up.
+// encoding/json replaces invalid UTF-8 with U+FFFD, so an invalid field would
+// make the key and the retained descriptor disagree with the raw field: two
+// distinct transport IDs would share one key, and replay would reject the
+// store. Ported from alan's validAdmissionHeader (ALN-74).
+func validAdmissionHeader(d AdmissionDescriptor) bool {
+	return d.TransportID != "" && d.LogicalID != "" && d.Target != "" && d.Generation >= 0 && d.Payload != nil &&
+		utf8.ValidString(d.TransportID) && utf8.ValidString(d.LogicalID) && utf8.ValidString(d.Target) &&
+		utf8.ValidString(d.Obligation) && utf8.ValidString(d.Operation)
+}
+
+func validAdmissionPayload(payload map[string]Value) bool {
+	for name, value := range payload {
+		if name == "" || !utf8.ValidString(name) || !validValue(value) {
+			return false
+		}
+	}
+	return true
+}
+
 func admit(ctx context.Context, tx *sql.Tx, d AdmissionDescriptor, limits Limits, sourceDenial string) (AdmissionResult, error) {
 	result := AdmissionResult{TransportID: d.TransportID}
 	switch d.Kind {
@@ -390,16 +412,14 @@ func admit(ctx context.Context, tx *sql.Tx, d AdmissionDescriptor, limits Limits
 		return result, fmt.Errorf("invalid trusted admission domain")
 	}
 	key := admissionKey(d.Kind, d.TransportID)
-	if d.TransportID == "" || d.LogicalID == "" || d.Target == "" || d.Generation < 0 || d.Payload == nil {
+	if !validAdmissionHeader(d) {
 		return result, fmt.Errorf("invalid admission descriptor")
 	}
 	if err := checkSize(d, limits.MaxObservationBytes); err != nil {
 		return result, err
 	}
-	for key, value := range d.Payload {
-		if key == "" || !validValue(value) {
-			return result, fmt.Errorf("invalid admission payload")
-		}
+	if !validAdmissionPayload(d.Payload) {
+		return result, fmt.Errorf("invalid admission payload")
 	}
 	encoded, err := json.Marshal(d)
 	if err != nil {
