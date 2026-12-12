@@ -152,4 +152,4 @@ go test -count=1 -v -run 'Admission|Witness|Admitted' ./author/
 ## Follow-up tickets
 
 - **Research implementation (Sprints ALN-62):** the admission fact and its envelope dimension; F2–F7 in `AdmitInvocation` and a new admission step; inspection and replay checks; format numbers; an executable witness for each of M1–M5 on the research executor; the manuscript edits above.
-- **alan port (Sprints ALN-63):** after the research implementation, citing its commit; an `author` helper for declaring the admission allowance and spawning an admitted template; docs.
+- **alan port (Sprints ALN-63):** after the research implementation, citing its commit; an `author` helper for declaring the admission allowance and spawning an admitted template; docs. The port uses alan formats 57–60 and program semantics `alan/1l/v1` (see the [format registry](../../format-registry.md)).
