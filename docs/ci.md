@@ -83,9 +83,14 @@ modules (root and `examples/*/consumer`) and one for GitHub Actions.
 
 In Actions, select **Main validation → Run workflow**. Leave `qualification`
 as `none` for the automatic scopes, or explicitly choose `ordinary` or
-`integration` to add the corresponding full root suite. Those suites retain
-the README's `-timeout=60m` per-package watchdog and a 120-minute job watchdog.
-They use a full working tree containing the frozen evidence.
+`integration` to add the corresponding full root suite. Every package except
+`examples/adaptive` runs with the README's `-timeout=60m` per-package watchdog.
+`examples/adaptive` then runs on its own with `-timeout=180m`: on GitHub's
+ubuntu-24.04 runners it alone passes 60 minutes (run 48810954925 timed out
+inside `TestAdaptiveWorstCaseBytes` with no slowdown against earlier commits,
+ALN-59). The job watchdog is 270 minutes. `scripts/ci/check.py` keeps the
+list in `SLOW_PACKAGES` and fails if a listed package disappears. The suites
+use a full working tree containing the frozen evidence.
 
 Choose `adaptive-race` to run the complete adaptive consumer race profile with
 its documented 60-minute per-package watchdog. Automatic CI runs all ordinary

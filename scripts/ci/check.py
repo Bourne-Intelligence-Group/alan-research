@@ -197,6 +197,25 @@ def lint_report():
                 stream.write(message + "\n\n")
 
 
+# examples/adaptive alone runs past 60 minutes on GitHub's ubuntu-24.04
+# runners (ALN-59, run 48810954925), with no slowdown against earlier commits.
+# It gets its own watchdog; every other package keeps the README's 60m.
+SLOW_PACKAGES = {"./examples/adaptive": "180m"}
+
+
+def full(integration):
+    module = run("go", "list", "-m", capture=True).strip()
+    slow = {module + "/" + p[2:]: p for p in SLOW_PACKAGES}
+    listed = run("go", "list", *(["-tags", "integration"] if integration else []), "./...", capture=True).split()
+    missing = set(slow) - set(listed)
+    if missing:
+        raise RuntimeError(f"slow packages not found: {sorted(missing)}")
+    rest = ["./" + p[len(module) + 1:] if p != module else "." for p in listed if p not in slow]
+    tests(rest, "60m", integration=integration)
+    for path, timeout in SLOW_PACKAGES.items():
+        tests([path], timeout, integration=integration)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("suite", choices=[
@@ -218,7 +237,7 @@ def main():
     elif suite == "full-adaptive-race":
         tests(["./..."], "60m", race=True, cwd=ROOT / "examples/adaptive/consumer")
     else:
-        tests(["./..."], "60m", integration=suite == "full-integration")
+        full(integration=suite == "full-integration")
 
 
 if __name__ == "__main__":
