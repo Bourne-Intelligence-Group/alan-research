@@ -30,7 +30,7 @@ independently verified.
 | Def 2.1, contextual equivalence | Definition | Present | None |
 | Def 2.2, macro-eliminability | Definition | Present | None |
 | Thm 2.3, inexpressibility of `Conditional` | Proof | Present | None |
-| Thm 2.5, bounded supervisory policy | **Unreconciled.** Argument and tests, but no status label | Present | I57: label it (proof sketch plus tested property) |
+| Thm 2.5, bounded supervisory policy | Labeled proof sketch (program invariant over the listing; Store steps by code reading) plus tested implementation property | Present | None |
 | Lemma, finite parent traces at a ledger-only boundary | Proof (unnumbered) | Present, as an unnumbered lemma | None |
 | Thm 2.6, laminar cursor conservation | Proof | Present | None |
 
@@ -59,8 +59,8 @@ independently verified.
 | --- | --- | --- | --- |
 | Prop 5.1, lowering into ITree | **Unreconciled.** No proof and no status label | Present | I58: give the argument or relabel as conjecture |
 | Def 5.2, evidence for one original effect | Definition | Present | None |
-| Lemma 5.3, first settlement and durable receipt evidence | **Unreconciled.** Code-level argument, no status label | Present | I57: label it |
-| Thm 5.4, source closure before first permission | **Unreconciled.** Code-level argument, no status label. One clause is marked withdrawn in the text | Present | I57: label it and move the withdrawn clause to a remark |
+| Lemma 5.3, first settlement and durable receipt evidence | Labeled tested implementation property (projection by $H$ is a definition; monotonicity and crash survival by code reading and crash-cut tests) | Present | None |
+| Thm 5.4, source closure before first permission | Labeled tested implementation property under a trusted dispatcher; the withdrawn launch clause is an unnumbered remark | Present | None |
 
 ## Section 6: crash consistency
 
@@ -96,6 +96,7 @@ points at commit `ce8108469377f30b6e7bc4abf435be964917a9bc`.
 
 - Five items carry no status label or argument that matches their claim: Thm 2.5,
   Lemma 5.3 and Thm 5.4 (owned by I57), and Prop 4.3 and Prop 5.1 (owned by I58).
+  I57 (ALN-57) labeled Thm 2.5, Lemma 5.3 and Thm 5.4 on 2026-12-12.
 - The sweep found eleven items and all of Section 7 missing from the .tex, and two
   titles that differed. ALN-44 closed these on 2026-12-11. `scripts/ci/manuscript_parity.py`
   now checks the numbering of every formal result and counterexample in CI.
