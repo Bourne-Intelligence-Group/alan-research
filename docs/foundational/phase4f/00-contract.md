@@ -97,7 +97,7 @@ An admission is a new ordered fact, the envelope gains a dimension, and `AdmitIn
 - **§2 (macro-expressibility).** Selection among provisioned templates is macro-expressible; admission is not, for the reason in "What needs no new construct".
 - **§6 (replay).** Replay of a spawn of an admitted template depends on the admission fact's retained bytes, not on the provider observation that proposed them.
 
-These edits belong to the implementation ticket. They are not made here because nothing is implemented yet.
+These edits belong to the implementation ticket. They are not made here because nothing is implemented yet. ALN-62 made them (see "Implementation (ALN-62)").
 
 ## Assumptions and limits
 
@@ -106,6 +106,48 @@ These edits belong to the implementation ticket. They are not made here because 
 - The model's bounds are small: two capabilities, three provisioned templates, three admissions, three spawns, one root. It checks safety properties of the specification, not liveness, not the executor and not the runtime.
 - The model abstracts a template to its capabilities and children. It does not model ports, members, message authority or effect reservations, which keep their existing checks.
 - F1 limits who may admit. It does not judge whether a model-written program is useful or benign within its authority. A dynamic agent can do anything its ceiling permits, as a provisioned one can.
+
+## Implementation (ALN-62)
+
+Implemented on the research executor on 2026-12-12 by Claude (Opus 5.5). Format numbers 122 and 123 and program semantics `alan/1k/v1` (compiler `alan/author/v6`) are assigned in [format-registry.md](../../format-registry.md) ("Phase 4F assignment").
+
+### What was built
+
+- **The admission fact (F2, F7).** An admission is an `admission` intent whose payload is a template bundle: the template descriptor and the bytes of each member program. The store's step `Store.AdmitTemplate` (`internal/executor/template_admission.go`) decides it in one transaction: it decodes the bundle, recomputes the template ID from the canonical bytes, checks each program's hash, and refuses the bundle (`template_invalid`) if any ID was not derived from the bytes. An accepted template is retained in `composition_templates`, its programs as ordinary artifacts, a row in `admitted_templates` names the root it is visible under, and `template_admissions` records the decision, the charge and the observation. The observation (`runtime-admission`) tells the run `{accepted, reason, template}`.
+- **The allowance (F1).** `ProgramMetadata.Admissions` lists the program's admission sites, like emit sites. A program that requests an admission it does not declare is refused by the validator; `author.Definition.Admissions` declares them, and `author.Admit`, `AwaitAdmission`, `InvokeTemplate` and `AwaitTemplate` use them. A dynamic invocation (`InvocationDeclaration.Dynamic`) names its target at run time and declares only its port boundary.
+- **F3 at admission, F4 at every spawn.** `templateRules` computes eff over provisioned and admitted templates and the ceiling of each run: the root's capabilities for a root run, eff(T) for a run started over a provisioned edge, and otherwise the ceiling of its caller. An admission commits only if eff(T) is within the admitter's ceiling (`authority_denied` otherwise). In format 122, `AdmitInvocation` keeps today's capability rule over provisioned edges, and over any other edge requires the template to be visible under the root as of the decision (`template_denied`), the dynamic site's ports to match (`schema_invalid`), and eff(T) within the caller's ceiling (`authority_denied`).
+- **F5 and F6.** The root envelope gains `MaxAdmissions` and `MaxAdmissionBytes`. Bytes charged are the canonical template JSON plus its member programs. A refused admission charges nothing. Both limits must be zero outside format 122. Visibility is per root; there is one root per store here, so F6's cross-root case is structural.
+- **Replay (F7).** `validateTemplateAdmissions` (`template_admission_replay.go`) is a second implementation with its own eff, provisioned-edge and ceiling code. It rechecks the order, validator version, observation bytes, F1, the bundle and digest, children, F3, the charge (F5), each refusal reason, the visibility rows, and F4 and F6 for every binding that is not over a provisioned edge. A spawn is checked against the admissions committed before it (`asOf`), so a later admission cannot make an earlier spawn valid. `Inspect` runs the same check and reports `Inspection.TemplateAdmissions`.
+
+### Witnesses
+
+`author/admission_test.go`, run by `go test ./author`:
+
+| Test | Row | Result |
+|---|---|---|
+| `TestWitnessM1ContentAddressedIdentity` | M1 | a bundle whose descriptor carries another template's ID is refused `template_invalid`; admitting the same bytes twice names the same template |
+| `TestWitnessM2M3SpawnRecheckedAgainstCallerCeiling` | M2, M3 | the root (ceiling {a,b}) admits a template holding `a`; a payer it started (ceiling {b}) spawning it is refused `authority_denied`; the control, a relay holding `a`, spawns it and the member succeeds |
+| `TestWitnessM4ChildrenCarryAuthority` | M4 | a template holding nothing that lists the payer {b} as a child is refused at spawn by a worker with ceiling {a} (`authority_denied`) |
+| `TestWitnessM5AdmissionsAreCharged` | M5 | under `MaxAdmissions` 2, the third admission is refused `admission_limit`, with no spawn; under a byte limit, `admission_bytes_limit` |
+| `TestAdmissionRefusedAboveCeiling` | F3 | a run with ceiling {b} admitting a template holding `c` is refused `authority_denied` |
+| `TestAdmittedTemplateRunsEndToEnd` | F2–F7 | a planner admits a template, spawns it by its ID, awaits the result; Replay and Inspect accept the store |
+| `TestReplayRechecksAdmissions` | F7 | 5 edits (retained template bytes, visibility row, charge, refusal reason, validator version) each rejected by Replay |
+| `TestAdmissionNeedsItsFormat` | format | a program that admits templates is refused (`ErrVersion`) in a store that is not 122 |
+
+M6 is the selected design, which the implementation follows; the end-to-end test is its positive case. M7 (private to the admitter) is a safe alternative that was not selected, so it has no witness. An admission site a program does not declare (F1) is refused by the static validator before the program is retained. To reproduce:
+
+```sh
+go test -count=1 -v -run 'Admission|Witness|Admitted' ./author/
+```
+
+### Limits of the implementation
+
+- **One root per store.** F6 across roots holds because a store has one root; it is not exercised.
+- **Closed scopes.** Replay does not re-derive the `source_closed` and `scope_closed` refusals; it accepts them as recorded. An admission requested in a closed scope is refused `scope_closed`. Freeze and drain do not count admission intents as outstanding.
+- **Retained templates are not covered records.** `composition_templates` and `admitted_templates` are not in the Phase 2E admission log. Replay recomputes each digest and checks every row against the admission that created it, so it detects an inconsistent edit, but not a consistent rewrite of every related row.
+- **`alan/1k/v1` includes the `alan/1i/v1` rules.** A 1k program follows generations as a 1i program does. Supervision (`alan/1h/v1`) is not part of it.
+- **No revocation.** F4 would cover a shrinking ceiling, but none exists.
+- The witnesses are tests of this executor in the scenarios named. They do not extend the bounded model's result to the implementation.
 
 ## Follow-up tickets
 

@@ -34,6 +34,8 @@ Line references are to `main` at `5d7bc6b5` (research) and `origin/main` at `b42
 | 110–119 | alan | — | reserved for alan's port of the Phase 2E admission log | alan's registry | Not used by research. |
 | 120 | research | ordinary + admission log + release | ordinary protocol with the Phase 2E admission log and the Phase 4E release tables (`dispatch_gates`, `unknown_releases`, `late_results`) | `releaseFormat` (`internal/executor/release.go`); line in `admissionLines` | **Live** from ALN-55 (2026-12-11). Created only by `Provision.UnknownRelease`. See "Phase 4E assignment". |
 | 121 | research | 120 + receipt conflict | 120 promoted | `releaseConflictFormat`; `admissionLines[120].promoted` | Live from ALN-55. |
+| 122 | research | composition v2 + admission log + template admission | composition drain v2 protocol (17) with the Phase 2E admission log and the Phase 4F tables (`template_admissions`, `admitted_templates`) | `templateAdmissionFormat` (`internal/executor/template_admission.go`); line in `admissionLines` | **Live** from ALN-62 (2026-12-12). Created only by `Provision.TemplateAdmission`. See "Phase 4F assignment". |
+| 123 | research | 122 + receipt conflict | 122 promoted | `templateAdmissionConflictFormat`; `admissionLines[122].promoted` | Live from ALN-62. |
 
 ## Shared lineage (3–8)
 
@@ -158,6 +160,20 @@ Assigned by Claude (Opus 5.5) under Jake's delegation, for the research implemen
 - **Structural check.** `releaseGate` (called from `admissionGate`) requires the three release tables in 120 and 121 and refuses them in every other number.
 - **alan.** alan reserved 47–56 for its port. The runtime's half records 120 and 121 as research only. The port (ALN-56) assigned 47–50: the release on alan's ordinary line 3, its asset-scoped form, and the receipt-conflict promotion of each. alan has no admission log, so it cannot use 120. 51–56 stay reserved.
 
+## Phase 4F assignment (2026-12-12, ALN-62)
+
+Assigned by Claude (Opus 5.5) under Jake's delegation, for the research implementation of the [Phase 4F contract](foundational/phase4f/00-contract.md).
+
+| Number | Line | Lineage marker | Promotes to |
+|---|---|---|---|
+| 122 | composition drain v2 + admission log + template admission (protocol 17) | `alan-research/composition-v2/log-v1/template-admission-v1` | 123 |
+| 123 | 122 with conflicting receipt evidence retained | `alan-research/composition-v2/log-v1/template-admission-v1+receipt-conflict` | — |
+
+- **Explicit constants.** Both are rows of `admissionLines`, looked up and never computed. No migration maps into them (`legacy` is -1), so no existing store becomes 122.
+- **Only composition v2.** `Create` refuses `TemplateAdmission` without composition v2, and with reconciliation, `UnknownRelease` or `LegacyFormat`. A program that admits templates or names a dynamic invocation is refused (`ErrVersion`) in every other number.
+- **Structural check.** `templateAdmissionGate` (called from `admissionGate`) requires the two admission tables in 122 and 123 and refuses them in every other number.
+- **alan.** alan has no number for this yet. Its port (ALN-63) must assign its own numbers in both registries before code uses them; 122 and 123 are research only.
+
 ## Program semantics strings
 
 A retained program names its semantics in `Program.Semantics`. These strings are a registry like the format numbers: never reuse one or change what it accepts.
@@ -170,3 +186,4 @@ A retained program names its semantics in `Program.Semantics`. These strings are
 | `alan/1h/v1` | `alan/1g/v1` plus declared supervision: terminal waits, lifecycle requests and sends to a later generation of a declared worker (`alan/author/v3`) | Assigned 2026-12-10 for alan (ALN-51). Not implemented in this repository. [Contract](foundational/phase4b/00-contract.md) |
 | `alan/1i/v1` | `alan/1g/v1` plus generation-following ports: a peer receive admits and matches any generation of its declared peer and can bind it (`@generation`), and a send can name its target generation, so a reply goes to the request's source generation (`alan/author/v4`) | Assigned 2026-12-11 for this repository (ALN-65). It does not include `alan/1h/v1` supervision; alan's port (ALN-66) needs its own string for supervision plus these rules. [Contract](foundational/phase4g/00-contract.md) |
 | `alan/1j/v1` | `alan/1h/v1` plus the `alan/1i/v1` generation-following rules; supervision declarations are optional (`alan/author/v5`) | Assigned 2026-12-11 for alan (ALN-66). Not implemented in this repository. [Contract](foundational/phase4g/00-contract.md) |
+| `alan/1k/v1` | `alan/1i/v1` plus template admission: an admission request carrying a template bundle, an admission receive, and dynamic invocations whose target is a runtime value naming an admitted template (`alan/author/v6`). Valid only in format 122/123 | Assigned 2026-12-12 for this repository (ALN-62). alan's port (ALN-63) needs its own string if it adds these rules to `alan/1j/v1`. [Contract](foundational/phase4f/00-contract.md) |

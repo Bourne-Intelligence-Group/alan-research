@@ -23,52 +23,10 @@ func validateInvocationCatalogue(ctx context.Context, q queryer, c compositionPr
 		templates[t.ID] = t
 	}
 	validate := func(p Program, allowed []string) error {
-		if p.Author == nil {
-			if programHasInvocations(p) {
-				return fmt.Errorf("invocation requires author declaration")
-			}
-			return nil
-		}
-		for _, d := range p.Author.Invocations {
-			t, ok := templates[d.TemplateID]
-			if !ok {
-				return fmt.Errorf("undeployed invocation declaration")
-			}
-			if allowed != nil && !slices.Contains(allowed, d.TemplateID) {
-				return fmt.Errorf("undeclared child template")
-			}
-			entry, err := loadProgram(ctx, q, t.Members[t.EntryMember].ProgramID, l)
-			if err != nil {
-				return err
-			}
-			port := entry.Author.Ports[t.EntryPort]
-			if d.Input.ID != port.Receive.ID || d.Output.ID != port.Send.ID {
-				return fmt.Errorf("invocation public schema mismatch")
-			}
-		}
-		for _, in := range p.Code {
-			if in.Effect != nil && in.Effect.Kind == "invocation" {
-				e := in.Effect
-				if e.Obligation.Literal == nil || e.Target.Literal == nil || e.Generation.Literal == nil {
-					return fmt.Errorf("dynamic invocation authority")
-				}
-				d, ok := p.Author.Invocations[e.Obligation.Literal.Text]
-				if !ok || d.TemplateID != e.Target.Literal.Text || e.Generation.Literal.Number != 1 {
-					return fmt.Errorf("undeclared invocation instruction")
-				}
-			}
-			if in.Match != nil && in.Match.Kind == "invocation" {
-				m := in.Match
-				if m.Obligation.Literal == nil || m.Source.Literal == nil || m.Generation.Literal == nil || m.Provenance != "runtime-invocation" {
-					return fmt.Errorf("invalid invocation outcome boundary")
-				}
-				d, ok := p.Author.Invocations[m.Obligation.Literal.Text]
-				if !ok || m.Source.Literal.Text != d.TemplateID || m.Generation.Literal.Number != 1 {
-					return fmt.Errorf("undeclared invocation outcome")
-				}
-			}
-		}
-		return nil
+		return validateInvocationDeclarations(ctx, q, p, allowed, func(id string) (compositionTemplate, bool) {
+			t, ok := templates[id]
+			return t, ok
+		}, l)
 	}
 	staticMembers := map[RunID]bool{}
 	for _, root := range c.Roots {
@@ -134,6 +92,62 @@ func validateInvocationCatalogue(ctx context.Context, q queryer, c compositionPr
 			}
 			if err = validate(p, allowed); err != nil {
 				return err
+			}
+		}
+	}
+	return nil
+}
+
+// validateInvocationDeclarations checks one program's invocation declarations
+// and endpoints against a template lookup. A Dynamic declaration (alan/1k/v1)
+// names no template: its emit target and its await source are values, and
+// the spawn is checked at admission time (Phase 4F, F4).
+func validateInvocationDeclarations(ctx context.Context, q queryer, p Program, allowed []string, lookup func(string) (compositionTemplate, bool), l Limits) error {
+	if p.Author == nil {
+		if programHasInvocations(p) {
+			return fmt.Errorf("invocation requires author declaration")
+		}
+		return nil
+	}
+	for _, d := range p.Author.Invocations {
+		if d.Dynamic {
+			continue
+		}
+		t, ok := lookup(d.TemplateID)
+		if !ok {
+			return fmt.Errorf("undeployed invocation declaration")
+		}
+		if allowed != nil && !slices.Contains(allowed, d.TemplateID) {
+			return fmt.Errorf("undeclared child template")
+		}
+		entry, err := loadProgram(ctx, q, t.Members[t.EntryMember].ProgramID, l)
+		if err != nil {
+			return err
+		}
+		port := entry.Author.Ports[t.EntryPort]
+		if d.Input.ID != port.Receive.ID || d.Output.ID != port.Send.ID {
+			return fmt.Errorf("invocation public schema mismatch")
+		}
+	}
+	for _, in := range p.Code {
+		if in.Effect != nil && in.Effect.Kind == "invocation" {
+			e := in.Effect
+			if e.Obligation.Literal == nil || e.Generation.Literal == nil {
+				return fmt.Errorf("dynamic invocation authority")
+			}
+			d, ok := p.Author.Invocations[e.Obligation.Literal.Text]
+			if !ok || e.Generation.Literal.Number != 1 || d.Dynamic != (e.Target.Literal == nil) || !d.Dynamic && d.TemplateID != e.Target.Literal.Text {
+				return fmt.Errorf("undeclared invocation instruction")
+			}
+		}
+		if in.Match != nil && in.Match.Kind == "invocation" {
+			m := in.Match
+			if m.Obligation.Literal == nil || m.Generation.Literal == nil || m.Provenance != "runtime-invocation" {
+				return fmt.Errorf("invalid invocation outcome boundary")
+			}
+			d, ok := p.Author.Invocations[m.Obligation.Literal.Text]
+			if !ok || m.Generation.Literal.Number != 1 || d.Dynamic != (m.Source.Literal == nil) || !d.Dynamic && m.Source.Literal.Text != d.TemplateID {
+				return fmt.Errorf("undeclared invocation outcome")
 			}
 		}
 	}

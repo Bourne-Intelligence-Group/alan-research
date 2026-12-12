@@ -145,6 +145,11 @@ func validateProgram(p Program) error {
 				return ErrVersion
 			}
 		}
+		admissionEffect := in.Effect != nil && in.Effect.Kind == "admission"
+		admissionReceive := in.Match != nil && in.Match.Kind == "admission"
+		if (admissionEffect || admissionReceive) && (p.Semantics != AdmissionSemanticVersion || p.Author == nil || len(p.Author.Admissions) == 0) {
+			return ErrVersion
+		}
 		switch in.Op {
 		case "foreach", "next", "loop", "append":
 			if !collectionSemantics(p.Semantics) {
@@ -168,7 +173,7 @@ func validateProgram(p Program) error {
 				if field == "" || dst == "" || seen[dst] {
 					return fmt.Errorf("instruction %d: ambiguous or empty receive binding", i)
 				}
-				if field == SourceGenerationBinding && (p.Semantics != GenerationSemanticVersion || in.Match.Kind != "message") {
+				if field == SourceGenerationBinding && (!generationSemantics(p.Semantics) || in.Match.Kind != "message") {
 					return ErrVersion
 				}
 				seen[dst] = true
@@ -602,5 +607,5 @@ func generationOmitted(o Operand) bool { return o.Literal == nil && o.Ref == "" 
 // anyGenerationMatch reports an alan/1i/v1 message receive that omits its
 // generation and so matches every generation of its source (A1).
 func anyGenerationMatch(p Program, m Match) bool {
-	return p.Semantics == GenerationSemanticVersion && m.Kind == "message" && generationOmitted(m.Generation)
+	return generationSemantics(p.Semantics) && m.Kind == "message" && generationOmitted(m.Generation)
 }

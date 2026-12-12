@@ -77,7 +77,11 @@ func (x *compositionPrefix) freeze(run RunID, trigger string, order int64) (comp
 	}
 	return x.capture(scope, run, trigger, order, status), true
 }
-func (x *compositionPrefix) validateAdmission(ctx context.Context, q queryer, l Limits, a compositionAdmission) error {
+func (x *compositionPrefix) validateAdmission(ctx context.Context, q queryer, l Limits, a compositionAdmission, order int64) error {
+	admissionFormat, err := templateAdmissionIn(ctx, q)
+	if err != nil {
+		return err
+	}
 	id := a.Invocation.OperationID
 	i, ok := x.intents[id]
 	if !ok || i.Kind != "invocation" || !x.authorized[id] {
@@ -123,6 +127,20 @@ func (x *compositionPrefix) validateAdmission(ctx context.Context, q queryer, l 
 	if templateErr != nil && !errors.Is(templateErr, sql.ErrNoRows) {
 		return templateErr
 	}
+	if templateErr == nil && admissionFormat {
+		// An admitted template did not exist before its admission.
+		prov, e := provisionedTemplates(ctx, q)
+		if e != nil {
+			return e
+		}
+		if _, ok := prov[t.ID]; !ok {
+			if seen, e := admittedAsOf(ctx, q, "", t.ID, order); e != nil {
+				return e
+			} else if !seen {
+				templateErr = sql.ErrNoRows
+			}
+		}
+	}
 	reason := "accepted"
 	switch {
 	case !auth.Allowed:
@@ -131,18 +149,32 @@ func (x *compositionPrefix) validateAdmission(ctx context.Context, q queryer, l 
 		reason = "source_closed"
 	case x.closed(i.Run):
 		reason = "scope_closed"
-	case !declared || declaration.TemplateID != i.Target || i.Generation != 1:
+	case !declared || !declaration.Dynamic && declaration.TemplateID != i.Target || declaration.Dynamic && !admissionFormat || i.Generation != 1:
 		reason = "declaration_denied"
 	case templateErr != nil:
 		reason = "template_missing"
-	case !slices.Contains(root.Templates, i.Target):
+	case !admissionFormat && !slices.Contains(root.Templates, i.Target):
 		reason = "template_denied"
 	case expected.Depth > root.Limits.MaxDepth:
 		reason = "depth_limit"
 	case declaration.Input.Record.Validate(i.Payload) != nil:
 		reason = "schema_invalid"
 	}
-	if reason == "accepted" && hasParent {
+	if reason == "accepted" && admissionFormat {
+		rules, e := newTemplateRules(ctx, q, root)
+		if e != nil {
+			return e
+		}
+		rules.asOf = order
+		var pb *compositionBinding
+		if hasParent {
+			pb = &parent
+		}
+		if reason, e = rules.spawnRule(i.Run, pb, declaration, t); e != nil {
+			return e
+		}
+	}
+	if reason == "accepted" && !admissionFormat && hasParent {
 		pt, e := loadCompositionTemplate(ctx, q, parent.TemplateID)
 		if e != nil {
 			return e
@@ -151,7 +183,7 @@ func (x *compositionPrefix) validateAdmission(ctx context.Context, q queryer, l 
 			reason = "template_denied"
 		}
 	}
-	if reason == "accepted" {
+	if reason == "accepted" && !admissionFormat {
 		for _, capability := range t.Capabilities {
 			if !slices.Contains(root.Capabilities, capability) {
 				reason = "capability_denied"

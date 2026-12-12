@@ -32,6 +32,15 @@ type Definition struct {
 	// a reply goes to the generation that sent the request. A reply to a
 	// generation that has closed is refused, never redirected.
 	FollowGenerations bool
+	// Admissions declares template-admission obligations (Phase 4F, F1):
+	// each may be used with Admit and AwaitAdmission. DynamicInvocations
+	// declares invocation sites whose template is named by a value at run
+	// time, used with InvokeTemplate and AwaitTemplate. A definition with
+	// either compiles to AdmissionSemanticVersion, which also carries the
+	// generation-following rules, and needs a store created with
+	// Provision.TemplateAdmission.
+	Admissions         []string
+	DynamicInvocations map[string]Boundary
 }
 
 // SourceGeneration is the Receive binding key for the sending generation of a

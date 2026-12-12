@@ -2,6 +2,7 @@ package executor
 
 import (
 	"fmt"
+	"slices"
 	"unicode/utf8"
 
 	recordschema "github.com/JakeFAU/alan-research/schema"
@@ -25,10 +26,28 @@ const GenerationCompilerVersion = "alan/author/v4"
 // so it cannot collide with a payload field.
 const SourceGenerationBinding = "@generation"
 
+// AdmissionSemanticVersion is alan/1i/v1 plus template admission (Phase 4F):
+// a declared admission obligation may emit an "admission" intent carrying a
+// template bundle and await its decision, and an invocation declared Dynamic
+// may name its template by a value, such as an admitted template's ID. It is
+// a registry entry: never change what it accepts.
+const AdmissionSemanticVersion = "alan/1k/v1"
+const AdmissionCompilerVersion = "alan/author/v6"
+
+// AdmissionTarget is the fixed target of every admission intent and the
+// source of every admission decision observation.
+const AdmissionTarget = "template-admission"
+
 // collectionSemantics reports whether p has the collection and invocation
-// features of alan/1g/v1, which alan/1i/v1 extends.
+// features of alan/1g/v1, which alan/1i/v1 and alan/1k/v1 extend.
 func collectionSemantics(s string) bool {
-	return s == CollectionSemanticVersion || s == GenerationSemanticVersion
+	return s == CollectionSemanticVersion || s == GenerationSemanticVersion || s == AdmissionSemanticVersion
+}
+
+// generationSemantics reports whether p has the generation-following rules of
+// alan/1i/v1, which alan/1k/v1 extends.
+func generationSemantics(s string) bool {
+	return s == GenerationSemanticVersion || s == AdmissionSemanticVersion
 }
 
 // ProgramMetadata is immutable compiler evidence retained in the program bytes.
@@ -44,10 +63,17 @@ type ProgramMetadata struct {
 	Ports           map[string]PortDeclaration
 	Collections     map[string]recordschema.Field `json:",omitempty"`
 	Receives        map[int]recordschema.Retained
+	// Admissions lists the declared template-admission obligations (F1),
+	// sorted. Only alan/1k/v1 programs carry it.
+	Admissions []string `json:",omitempty"`
 }
 type InvocationDeclaration struct {
 	TemplateID    string
 	Input, Output recordschema.Retained
+	// Dynamic declares a site whose template is named by a value at run time
+	// (alan/1k/v1 only). TemplateID is then empty, and the spawn must pass
+	// the Phase 4F authority rule (F4) against the spawning run's ceiling.
+	Dynamic bool `json:",omitempty"`
 }
 type EffectDeclaration struct {
 	Capability    string
@@ -61,7 +87,7 @@ type PortDeclaration struct {
 }
 
 func supportedSemantics(s string) bool {
-	return s == SemanticVersion || s == AuthorSemanticVersion || s == CollectionSemanticVersion || s == GenerationSemanticVersion
+	return s == SemanticVersion || s == AuthorSemanticVersion || s == CollectionSemanticVersion || s == GenerationSemanticVersion || s == AdmissionSemanticVersion
 }
 func validateMetadata(p Program) error {
 	if p.Semantics == SemanticVersion {
@@ -71,8 +97,16 @@ func validateMetadata(p Program) error {
 		return nil
 	}
 	m := p.Author
-	if m == nil || p.Semantics == AuthorSemanticVersion && m.Compiler != AuthorCompilerVersion || p.Semantics == CollectionSemanticVersion && m.Compiler != CollectionCompilerVersion || p.Semantics == GenerationSemanticVersion && m.Compiler != GenerationCompilerVersion {
+	if m == nil || p.Semantics == AuthorSemanticVersion && m.Compiler != AuthorCompilerVersion || p.Semantics == CollectionSemanticVersion && m.Compiler != CollectionCompilerVersion || p.Semantics == GenerationSemanticVersion && m.Compiler != GenerationCompilerVersion || p.Semantics == AdmissionSemanticVersion && m.Compiler != AdmissionCompilerVersion {
 		return ErrVersion
+	}
+	if len(m.Admissions) > 0 && p.Semantics != AdmissionSemanticVersion {
+		return ErrVersion
+	}
+	for i, name := range m.Admissions {
+		if recordschema.CheckIdentifier(name) != nil || i > 0 && m.Admissions[i-1] >= name {
+			return fmt.Errorf("admission declarations not canonical")
+		}
 	}
 	for name, f := range m.Collections {
 		if !collectionSemantics(p.Semantics) || recordschema.CheckIdentifier(name) != nil || f.Kind != "list" {
@@ -107,7 +141,7 @@ func validateMetadata(p Program) error {
 		}
 	}
 	for name, e := range m.Invocations {
-		if !collectionSemantics(p.Semantics) || recordschema.CheckIdentifier(name) != nil || !digestIdentity(e.TemplateID) {
+		if !collectionSemantics(p.Semantics) || recordschema.CheckIdentifier(name) != nil || e.Dynamic && (p.Semantics != AdmissionSemanticVersion || e.TemplateID != "") || !e.Dynamic && !digestIdentity(e.TemplateID) {
 			return ErrVersion
 		}
 		if err := e.Input.Check(); err != nil {
@@ -227,18 +261,23 @@ func validateAuthorIntent(p Program, intent Intent) error {
 		}
 	case "invocation":
 		inv, ok := p.Author.Invocations[intent.Obligation]
-		if !ok || inv.TemplateID != intent.Target || intent.Generation != 1 {
+		if !ok || !inv.Dynamic && inv.TemplateID != intent.Target || inv.Dynamic && !digestIdentity(intent.Target) || intent.Generation != 1 {
 			return fmt.Errorf("undeclared invocation template")
 		}
 		if err := inv.Input.Record.Validate(intent.Payload); err != nil {
 			return fmt.Errorf("invocation input schema: %w", err)
+		}
+	case "admission":
+		template, ok := intent.Payload["template"]
+		if !slices.Contains(p.Author.Admissions, intent.Obligation) || intent.Target != AdmissionTarget || intent.Generation != 1 || len(intent.Payload) != 1 || !ok || template.Kind != "string" {
+			return fmt.Errorf("undeclared template admission")
 		}
 	case "message":
 		var matched *PortDeclaration
 		for _, port := range p.Author.Ports {
 			// A2: a generation-following program may address a later
 			// generation, such as a request's source generation.
-			generation := intent.Generation == 1 || p.Semantics == GenerationSemanticVersion && intent.Generation > 1
+			generation := intent.Generation == 1 || generationSemantics(p.Semantics) && intent.Generation > 1
 			if port.SendUsed && !port.Local && port.Peer == intent.Target && port.Obligation == intent.Obligation && generation {
 				if matched != nil && matched.Send.ID != port.Send.ID {
 					return fmt.Errorf("ambiguous send contract")
@@ -272,7 +311,7 @@ func authorAdmissionValid(p Program, d AdmissionDescriptor) bool {
 	// A1: a generation-following program admits a message from any
 	// generation of its declared peer. Only an open run can send, so this is
 	// the peer's current generation at admission.
-	follow := p.Semantics == GenerationSemanticVersion && d.Kind == "message"
+	follow := generationSemantics(p.Semantics) && d.Kind == "message"
 	if d.Operation != "" || d.Source.Generation != 1 && !(follow && d.Source.Generation > 1) {
 		return false
 	}
