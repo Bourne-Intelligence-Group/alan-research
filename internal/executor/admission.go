@@ -51,6 +51,10 @@ var admissionLines = map[int]admissionLine{
 	// into it, so legacy is -1, which no stored number equals.
 	120: {"alan-research/ordinary/log-v1/release-v1", SchemaVersion, 121, -1},
 	121: {"alan-research/ordinary/log-v1/release-v1+receipt-conflict", SchemaVersion, 0, -1},
+	// Phase 4F template admission line (docs/foundational/phase4f), on
+	// composition drain v2 with the admission log. No migration maps into it.
+	122: {"alan-research/composition-v2/log-v1/template-admission-v1", compositionDrainSchemaVersion, 123, -1},
+	123: {"alan-research/composition-v2/log-v1/template-admission-v1+receipt-conflict", compositionDrainSchemaVersion, 0, -1},
 }
 
 // admissionCreateFormat maps the current-format number Create would choose to
@@ -383,6 +387,9 @@ func admissionGate(ctx context.Context, q queryer) error {
 		return err
 	}
 	if err = q.QueryRowContext(ctx, "SELECT count(*) FROM sqlite_master WHERE name IN ('admission_profile','admission_log','admission_head','admission_anchors')").Scan(&tables); err != nil {
+		return err
+	}
+	if err = templateAdmissionGate(ctx, q, stored); err != nil {
 		return err
 	}
 	if err = releaseGate(ctx, q, stored); err != nil {

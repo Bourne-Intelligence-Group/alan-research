@@ -23,6 +23,9 @@ type Inspection struct {
 	ReceiptEvidence []ReceiptEvidence `json:",omitempty"`
 	// Releases lists Phase 4E releases (formats 120 and 121), each checked.
 	Releases []ReleaseStatus `json:",omitempty"`
+	// TemplateAdmissions lists Phase 4F admissions (formats 122 and 123),
+	// each checked by the F7 replay check.
+	TemplateAdmissions []TemplateAdmission `json:",omitempty"`
 }
 
 var inspectionTables = []string{"metadata", "programs", "subjects", "permissions", "runs", "history", "observations", "intents", "attempts", "admissions", "lifecycle_results", "settlements", "terminal_obligations", "message_acknowledgments", "run_origins", "external_attempts", "external_receipts", "corpus_assets", "adapter_attempts", "adapter_results"}
@@ -115,6 +118,17 @@ func Inspect(ctx context.Context, path string, limits Limits) (snapshot Inspecti
 	}
 	if err = validateAdapters(ctx, tx, limits); err != nil {
 		return snapshot, err
+	}
+	if admission, e := templateAdmissionIn(ctx, tx); e != nil {
+		return snapshot, e
+	} else if admission {
+		if err = validateTemplateAdmissions(ctx, tx, limits); err != nil {
+			return snapshot, err
+		}
+		if snapshot.TemplateAdmissions, err = readTemplateAdmissions(ctx, tx); err != nil {
+			return snapshot, err
+		}
+		tables = append(append([]string{}, tables...), templateAdmissionTables...)
 	}
 	if release, e := releaseFormatIn(ctx, tx); e != nil {
 		return snapshot, e

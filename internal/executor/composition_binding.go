@@ -164,7 +164,10 @@ func validateCompositionEndpoints(p Program) error {
 			if in.Effect.Kind == "invocation" {
 				matched := false
 				for name, e := range p.Author.Invocations {
-					matched = matched || reflect.DeepEqual(in.Effect.Target, Lit(Text(e.TemplateID))) && reflect.DeepEqual(in.Effect.Obligation, Lit(Text(name))) && reflect.DeepEqual(in.Effect.Generation, Lit(Int(1)))
+					// A Dynamic site names its template by a value; F4 checks
+					// the spawn against the spawning run's ceiling.
+					target := e.Dynamic && in.Effect.Target.Literal == nil || !e.Dynamic && reflect.DeepEqual(in.Effect.Target, Lit(Text(e.TemplateID)))
+					matched = matched || target && reflect.DeepEqual(in.Effect.Obligation, Lit(Text(name))) && reflect.DeepEqual(in.Effect.Generation, Lit(Int(1)))
 				}
 				if !matched {
 					return fmt.Errorf("undeclared invocation endpoint")
@@ -181,6 +184,13 @@ func validateCompositionEndpoints(p Program) error {
 				}
 				continue
 			}
+			if in.Effect.Kind == "admission" {
+				ob := in.Effect.Obligation.Literal
+				if !reflect.DeepEqual(in.Effect.Target, Lit(Text(AdmissionTarget))) || ob == nil || !slices.Contains(p.Author.Admissions, ob.Text) || !reflect.DeepEqual(in.Effect.Generation, Lit(Int(1))) {
+					return fmt.Errorf("undeclared template admission endpoint")
+				}
+				continue
+			}
 			if in.Effect.Kind != "message" {
 				return fmt.Errorf("unsupported template effect %q", in.Effect.Kind)
 			}
@@ -190,7 +200,7 @@ func validateCompositionEndpoints(p Program) error {
 		if !send && !receive {
 			continue
 		}
-		if receive && (in.Match.Kind == "adapter" || in.Match.Kind == "invocation") {
+		if receive && (in.Match.Kind == "adapter" || in.Match.Kind == "invocation" || in.Match.Kind == "admission") {
 			continue
 		}
 		if receive && (in.Match.Kind != "message" || in.Match.Provenance != "ordinary-message" || !reflect.DeepEqual(in.Match.Operation, Lit(Text("")))) {

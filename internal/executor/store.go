@@ -63,6 +63,10 @@ type Provision struct {
 	// log and operator release of settled unknown adapter awaits (Phase 4E).
 	// It excludes composition, reconciliation and the legacy formats.
 	UnknownRelease bool `json:",omitempty"`
+	// TemplateAdmission creates format 122: composition drain v2 with an
+	// admission log and Phase 4F template admission. It needs a v2
+	// Composition and excludes reconciliation, release and legacy formats.
+	TemplateAdmission bool `json:",omitempty"`
 	// admissionFormat overrides testLegacyDefault; set only by package tests.
 	admissionFormat bool
 }
@@ -111,7 +115,9 @@ type Store struct {
 	namespace        string
 	reconciliation   bool
 	release          bool // formats 120 and 121 (Phase 4E)
-	composition      *compositionProfile
+	// templateAdmission is set for formats 122 and 123 (Phase 4F).
+	templateAdmission bool
+	composition       *compositionProfile
 }
 
 // Every protocol ledger is retained. Later protocol slices supply their operations;
@@ -385,6 +391,29 @@ func createStore(ctx context.Context, path string, p Provision, limits Limits, c
 			return nil, err
 		}
 	}
+	if p.TemplateAdmission {
+		if composition == nil || composition.Version != compositionDrainProtocolVersion || p.Reconciliation != nil || p.LegacyFormat || p.UnknownRelease {
+			return nil, ErrVersion
+		}
+		version = templateAdmissionFormat
+		s.templateAdmission = true
+		if _, err = tx.ExecContext(ctx, templateAdmissionSchema); err != nil {
+			return nil, err
+		}
+	} else if composition != nil {
+		for _, r := range composition.Roots {
+			if r.Limits.MaxAdmissions != 0 || r.Limits.MaxAdmissionBytes != 0 {
+				return nil, ErrVersion
+			}
+		}
+	}
+	if composition != nil {
+		for _, r := range composition.Roots {
+			if r.Limits.MaxAdmissions < 0 || r.Limits.MaxAdmissionBytes < 0 {
+				return nil, fmt.Errorf("negative admission limit")
+			}
+		}
+	}
 	if p.UnknownRelease {
 		if composition != nil || p.Reconciliation != nil || p.LegacyFormat {
 			return nil, ErrVersion
@@ -395,7 +424,9 @@ func createStore(ctx context.Context, path string, p Provision, limits Limits, c
 			return nil, err
 		}
 	} else if !p.LegacyFormat && (!testLegacyDefault || p.admissionFormat) {
-		version = admissionCreateFormat[version]
+		if !p.TemplateAdmission {
+			version = admissionCreateFormat[version]
+		}
 	}
 	if _, err = tx.ExecContext(ctx, "INSERT INTO metadata VALUES(1,?,?,?,?)", version, SemanticVersion, ExternalKeyVersion, s.namespace); err != nil {
 		return nil, err
@@ -421,6 +452,15 @@ func createStore(ctx context.Context, path string, p Provision, limits Limits, c
 		}
 	}
 	for _, a := range p.Programs {
+		var program Program
+		if err = decode(a.Bytes, &program); err != nil {
+			return nil, err
+		}
+		// Admission declarations and dynamic invocation sites need the
+		// Phase 4F rules, which only formats 122 and 123 enforce.
+		if programUsesAdmission(program) && !p.TemplateAdmission {
+			return nil, ErrVersion
+		}
 		if composition == nil {
 			var program Program
 			if err = decode(a.Bytes, &program); err != nil {
@@ -673,6 +713,7 @@ func openStore(ctx context.Context, path string, limits Limits, composition bool
 		return nil, err
 	}
 	s.release = isReleaseFormat(stored)
+	s.templateAdmission = isTemplateAdmissionFormat(stored)
 	s.namespace = report.Namespace
 	for _, r := range report.Runs {
 		if r.Projection.Status != "open" {
