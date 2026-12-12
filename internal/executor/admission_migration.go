@@ -156,6 +156,9 @@ func MigrateAdmissionLog(ctx context.Context, path string, limits Limits) (err e
 	if err = ctx.Err(); err != nil {
 		return err
 	}
+	if err = ownerLockIntact(lock, real+".lock"); err != nil {
+		return err
+	}
 	return tx.Commit()
 }
 

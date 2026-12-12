@@ -47,6 +47,11 @@ var ErrCorrupt = executor.ErrCorrupt
 var ErrConflict = executor.ErrConflict
 var ErrStale = executor.ErrStale
 var ErrLocked = executor.ErrLocked
+
+// ErrOwnershipLost means this store's owner lock file was unlinked or replaced
+// while held, so another executor may also own the database. The Store refuses
+// every later write and dispatch; close it.
+var ErrOwnershipLost = executor.ErrOwnershipLost
 var ErrRunActive = executor.ErrRunActive
 var ErrDispatchMode = executor.ErrDispatchMode
 var ErrDispatchAuthorityOpen = executor.ErrDispatchAuthorityOpen
