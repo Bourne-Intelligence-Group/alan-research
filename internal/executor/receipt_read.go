@@ -224,6 +224,9 @@ func (s *Store) reserveReadLocked(ctx context.Context, id string) (*receiptReadO
 			err = ctx.Err()
 		}
 		if err == nil {
+			err = s.checkOwnership()
+		}
+		if err == nil {
 			err = tx.Commit()
 		}
 		if err != nil && !errors.Is(err, ctx.Err()) {
@@ -295,6 +298,9 @@ AND NOT EXISTS(SELECT 1 FROM settlements st WHERE st.intent_id=i.id) ORDER BY i.
 	}
 	if err == nil {
 		err = ctx.Err()
+	}
+	if err == nil {
+		err = s.checkOwnership()
 	}
 	if err == nil {
 		err = tx.Commit()
