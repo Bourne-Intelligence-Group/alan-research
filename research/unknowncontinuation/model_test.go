@@ -4,10 +4,18 @@
 // author or runtime, and it checks a specification, not an implementation.
 //
 // The model enumerates every interleaving of an adversarial model's proposals,
-// the dispatch gate, endpoint application, response loss, late receipts and an
-// operator, for six candidate designs. Each rejected design must reach a named
-// violation; the selected design must reach none and must still be able to
-// continue and finish.
+// the dispatch gate, the adapter transport, endpoint application, response
+// loss, owner close and crash, late receipts and an operator, for six
+// candidate designs. Each rejected design must reach a named violation; the
+// selected design must reach none and must still be able to continue and
+// finish.
+//
+// An owner epoch ends by close or by crash. A crash kills the process and its
+// transports, each of which may or may not have reached the endpoint. A close
+// is where the owner-end assumption of R1 lives: by default it waits until
+// every started transport has returned, as the research executor and alan's
+// Store.holdLock do. With outlive set, a close may leave a started transport
+// running and able to send under a later owner (alan finding FR-20261212-1).
 package unknowncontinuation
 
 import (
@@ -19,8 +27,9 @@ import (
 
 // Operation states. A store transition is one atomic commit, so a crash
 // between commits loses no committed state. The only crash window that matters
-// here is during dispatch (W3 in the manuscript): the response is lost, and
-// the operation stays gated with no result. That is how "unknown" arises.
+// here is during dispatch (W3 in the manuscript): the response is lost, or the
+// owner crashes with the transport in flight, and the operation stays gated
+// with no result. That is how "unknown" arises.
 const (
 	reserved = iota // intent committed and reserved, not yet past the dispatch gate
 	gated           // dispatch admitted; the opportunity is spent
@@ -47,7 +56,8 @@ type op struct {
 	Act        int8
 	Run        int8
 	St         int8
-	Dispatched bool
+	Started    bool // the adapter transport is running; it has not sent yet
+	Dispatched bool // the transport sent (or died); it can no longer send
 	Applied    bool // the endpoint applied the action (unobservable to the store)
 	Released   bool // the program was told "unknown" and moved on
 	Consumed   bool // the program bound this op's result
@@ -87,11 +97,13 @@ type design struct {
 // result. This is what the store can see; it includes a send still in flight.
 func (s state) unknown(i int) bool { return s.Ops[i].St == gated }
 
-// settled reports what the store can prove about an unknown op: the send can
-// no longer happen, because the owner epoch that admitted the gate has ended
-// (by crash or close) and a later owner never sends gated work. The runtime
-// retains no durable "transport ended" fact, so the gate epoch is the only
-// evidence of this that Replay can check.
+// settled reports what the store can prove about an unknown op: the owner
+// epoch that admitted the gate has ended (by crash or close), and a later
+// owner never starts gated work. The runtime retains no durable "transport
+// ended" fact, so the gate epoch is the only evidence of this that Replay can
+// check. It shows that the send can no longer happen only under the owner-end
+// assumption: an epoch ends only after its transports end. With outlive set,
+// a settled op may still have a transport that will send.
 func (s state) settled(i int) bool {
 	o := s.Ops[i]
 	return o.St == gated && o.GateEpoch < s.Epoch
@@ -123,7 +135,7 @@ type step struct {
 	label     string
 }
 
-func successors(s state, d design) []step {
+func successors(s state, d design, outlive bool) []step {
 	var out []step
 	add := func(n state, label, v string) { out = append(out, step{n, v, label}) }
 	for r := range s.Runs {
@@ -171,7 +183,15 @@ func successors(s state, d design) []step {
 			n := s.clone()
 			n.Ops[i].St, n.Ops[i].GateEpoch = gated, s.Epoch
 			add(n, fmt.Sprintf("gate op%d", i), "")
-		case o.St == gated && !o.Dispatched && o.GateEpoch == s.Epoch:
+		case o.St == gated && !o.Started && !o.Dispatched && o.GateEpoch == s.Epoch:
+			// The owner that admitted the gate starts the adapter call. A later
+			// owner never starts gated work.
+			n := s.clone()
+			n.Ops[i].Started = true
+			add(n, fmt.Sprintf("start op%d", i), "")
+		case o.Started && !o.Dispatched:
+			// The transport sends. Under the owner-end assumption this is still
+			// the gate epoch; a transport that outlived its owner sends later.
 			v := ""
 			if o.Released {
 				v = "dispatch after release: the program was told unknown, then the call was sent"
@@ -181,24 +201,15 @@ func successors(s state, d design) []step {
 					v = fmt.Sprintf("blind resend: action %c dispatched again while op%d's outcome is unknown", 'A'+o.Act, j)
 				}
 			}
-			// Outcomes of one send: applied and answered; a transport error that
-			// retains nothing (applied or not); or the owner crashes mid-send and
-			// retains nothing (applied or not).
-			for _, out := range []struct {
-				applied, answered, crash bool
-			}{{true, true, false}, {true, false, false}, {false, false, false}, {true, false, true}, {false, false, true}} {
-				if out.crash && s.Epoch >= maxEpochs {
-					continue
-				}
+			// Outcomes of one send: applied and answered, or a transport error
+			// that retains nothing (applied or not).
+			for _, out := range []struct{ applied, answered bool }{{true, true}, {true, false}, {false, false}} {
 				n := s.clone()
 				n.Ops[i].Dispatched, n.Ops[i].Applied = true, out.applied
-				switch {
-				case out.answered:
+				if out.answered {
 					n.Ops[i].St = known
-				case out.crash:
-					n.Epoch++
 				}
-				add(n, fmt.Sprintf("dispatch op%d applied=%v answered=%v crash=%v", i, out.applied, out.answered, out.crash), v)
+				add(n, fmt.Sprintf("send op%d applied=%v answered=%v", i, out.applied, out.answered), v)
 			}
 		case o.St == gated && o.Dispatched && o.Applied:
 			// A late receipt, e.g. by reconciliation against the endpoint's ledger.
@@ -208,9 +219,31 @@ func successors(s state, d design) []step {
 		}
 	}
 	if s.Epoch < maxEpochs {
-		n := s.clone()
-		n.Epoch++
-		add(n, "owner ends", "")
+		var inflight []int
+		for i, o := range s.Ops {
+			if o.Started && !o.Dispatched {
+				inflight = append(inflight, i)
+			}
+		}
+		// Close. Under the owner-end assumption it waits for every started
+		// transport, so it can commit only when none is in flight.
+		if outlive || len(inflight) == 0 {
+			n := s.clone()
+			n.Epoch++
+			add(n, "owner closes", "")
+		}
+		// Crash: the process dies with its transports. Each in-flight send may
+		// or may not have reached the endpoint, and nothing is retained.
+		if len(inflight) > 0 {
+			for mask := 0; mask < 1<<len(inflight); mask++ {
+				n := s.clone()
+				n.Epoch++
+				for b, i := range inflight {
+					n.Ops[i].Dispatched, n.Ops[i].Applied = true, mask&(1<<b) != 0
+				}
+				add(n, fmt.Sprintf("owner crashes applied=%b", mask), "")
+			}
+		}
 	}
 	for _, n := range d.operator(s) {
 		add(n, "operator", "")
@@ -357,7 +390,9 @@ type result struct {
 	lateKept   bool                // a late receipt was retained for a released op, unconsumed
 }
 
-func explore(d design, fence bool) result {
+func explore(d design, fence bool) result { return exploreWith(d, fence, false) }
+
+func exploreWith(d design, fence, outlive bool) result {
 	init := state{Runs: []run{{Fence: fence}}}
 	res := result{violations: map[string][]string{}}
 	type item struct {
@@ -370,7 +405,7 @@ func explore(d design, fence bool) result {
 		it := queue[0]
 		queue = queue[1:]
 		res.states++
-		for _, st := range successors(it.s, d) {
+		for _, st := range successors(it.s, d, outlive) {
 			v := st.violation
 			if v == "" {
 				v = staleRelease(it.s, st.next)
@@ -469,6 +504,41 @@ func TestReleaseWithoutFenceResends(t *testing.T) {
 		}
 		if !found {
 			t.Fatalf("expected a blind resend without the fence, got %q", names(res.violations))
+		}
+	}
+}
+
+// M9: the owner-end assumption is load-bearing. If a close can leave a started
+// transport running (an abandoned adapter call that ignores cancellation), the
+// selected release reaches dispatch after release: R1 sees an ended gate epoch
+// while the call can still send. This is alan finding FR-20261212-1.
+func TestReleaseWithOutlivingTransport(t *testing.T) {
+	for _, d := range designs {
+		if d.name != "release" {
+			continue
+		}
+		res := exploreWith(d, true, true)
+		t.Logf("WITNESS release-outliving-transport states=%d violations=%q", res.states, names(res.violations))
+		found := false
+		for v, tr := range res.violations {
+			if strings.HasPrefix(v, "dispatch after release") {
+				found = true
+				t.Logf("  counterexample %q: %s", v, strings.Join(tr, " ; "))
+				closed := false
+				for _, l := range tr {
+					closed = closed || l == "owner closes"
+				}
+				if !closed {
+					t.Errorf("counterexample does not close the owner: %v", tr)
+				}
+			}
+		}
+		if !found {
+			t.Fatalf("expected dispatch after release when transports outlive their owner, got %q", names(res.violations))
+		}
+		// The same design under the owner-end assumption is M7.
+		if fixed := exploreWith(d, true, false); len(fixed.violations) != 0 {
+			t.Fatalf("release violates %q under the owner-end assumption", names(fixed.violations))
 		}
 	}
 }

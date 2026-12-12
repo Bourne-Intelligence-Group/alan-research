@@ -27,7 +27,7 @@ Once the owner that admitted a call's dispatch gate has ended, a trusted local o
 
    A later owner never sends gated work, so after R1 no send of this operation can still start. The runtime retains no durable "transport ended" fact. The gate epoch is the only evidence of this that Replay can check. In practice the operator closes or loses the owner that dispatched the call, opens a new owner, and releases from that one.
 
-   **Assumption: an owner epoch ends only after its transports end.** The epoch condition says nothing about a call that outlives the owner that admitted it. It is sound only if a later owner cannot exist while such a call may still send, that is, the owner lock is held until every admitted call has returned or its process has exited. This executor meets the assumption by joining every admitted call before `Close` releases the lock, so an `Execute` that ignores cancellation blocks `Close` (witness `TestReleaseWaitsForContextIgnoringCall`). The runtime stops waiting on such a call after a grace; there the assumption failed until the owner was made to keep its lock while the abandoned call runs (alan failure-recovery finding FR-20261212-1, 2026-12-12). The bounded model `research/unknowncontinuation` does not model a transport that outlives its owner.
+   **Assumption: an owner epoch ends only after its transports end.** The epoch condition says nothing about a call that outlives the owner that admitted it. It is sound only if a later owner cannot exist while such a call may still send, that is, the owner lock is held until every admitted call has returned or its process has exited. This executor meets the assumption by joining every admitted call before `Close` releases the lock, so an `Execute` that ignores cancellation blocks `Close` (witness `TestReleaseWaitsForContextIgnoringCall`). The runtime stops waiting on such a call after a grace; there the assumption failed until the owner was made to keep its lock while the abandoned call runs (alan failure-recovery finding FR-20261212-1, 2026-12-12). The bounded model `research/unknowncontinuation` checks this assumption (M9, ALN-75): when a close can leave a started transport running, the selected release reaches dispatch after release, and when a close waits for its transports, it reaches no violation (M7).
 2. **R2. The basis is rechecked when the release commits.** The operator submits a basis taken from inspection:
    - the run;
    - the operation ID;
@@ -65,20 +65,24 @@ The continuation slot also restricts its successor to one effect with the same p
 All model rows are a bounded, model-checked property of the specification in `research/unknowncontinuation/model_test.go`, not of any implementation. The model:
 - shares no code with the executor;
 - has an adversarial model propose actions A, B or finish over a 2-turn budget;
-- explores every interleaving of gate, dispatch (applied and answered, applied or not with a lost response, or applied or not with the owner crashing mid-send), late receipts, owner ends (at most 2), and at most 2 operator actions.
+- explores every interleaving of gate, transport start (only by the owner that admitted the gate), send (applied and answered, or applied or not with a lost response), late receipts, owner ends (at most 2), and at most 2 operator actions;
+- ends an owner by crash or by close. A crash kills its in-flight transports, each applied or not. By default a close waits until every started transport has returned (the owner-end assumption of R1). M9 drops that assumption, so a close can leave a transport running that sends under a later owner.
 
 Each rejected design must reach a named violation. The selected design must reach none, and it must still reach both a finish after a release and a late receipt retained without being consumed.
 
 | # | Design | Result | Shortest counterexample |
 |---|---|---|---|
-| M1 | Host copy: the application starts a new, unlinked run | blind resend; fork | propose A, gate, dispatch (applied, owner crashes), copy, propose A, gate, dispatch |
-| M2 | Linked, fenced successor; predecessor left open (today's slot shape) | fork | propose A, gate, dispatch (applied, owner crashes), successor, late receipt, predecessor consumes |
+| M1 | Host copy: the application starts a new, unlinked run | blind resend; fork | propose A, gate, owner closes, copy, propose A, gate, start, send |
+| M2 | Linked, fenced successor; predecessor left open (today's slot shape) | fork | propose A, gate, start, owner crashes (applied), successor, late receipt, predecessor consumes |
 | M3 | Successor that closes the predecessor, with no fence | blind resend | as M1 |
-| M4 | Release once the gate exists (no epoch check) | dispatch after release | propose A, gate, **release**, dispatch |
-| M5 | Release before the gate | dispatch after release | propose A, release, gate, dispatch |
-| M6 | Release on a basis read earlier and not rechecked | invented ignorance | propose A, gate, dispatch (applied, owner crashes), read basis, late receipt, release |
-| M7 | Selected release (R1, R2, R4) | **no violation** in 852 states; can continue to finish; late receipt retained unconsumed | — |
-| M8 | Selected release without the fence | blind resend | propose A, gate, dispatch (crash), release, propose A, gate, dispatch |
+| M4 | Release once the gate exists (no epoch check) | dispatch after release | propose A, gate, start, **release**, send |
+| M5 | Release before the gate | dispatch after release | propose A, release, gate, start, send |
+| M6 | Release on a basis read earlier and not rechecked | invented ignorance | propose A, gate, start, owner crashes (applied), read basis, late receipt, release |
+| M7 | Selected release (R1, R2, R4) | **no violation** in 906 states; can continue to finish; late receipt retained unconsumed | — |
+| M8 | Selected release without the fence | blind resend | propose A, gate, owner closes, release, propose A, gate, start, send |
+| M9 | Selected release when a close can leave a started transport running | dispatch after release (1,090 states) | propose A, gate, start, **owner closes**, release, send |
+
+In M1, M3 and M8 the gated operation never started a transport, but the store cannot tell: a gate with no result is unknown, so sending the same action again is a blind resend. M7 and M9 differ only in the close rule.
 
 An executable counterexample on the research executor backs M1. `research/toolchoice` `TestHostCopyResendsUnknownTool` leaves one store open at an unknown `search`. A second store with the same program and task then sends the identical search again, so the endpoint sees `search` twice with query `opening date`. Nothing links the two stores, so no runtime rule could refuse it.
 
@@ -94,6 +98,7 @@ go test -count=1 -v -run TestHostCopyResendsUnknownTool ./research/toolchoice/
 - **The gate is not the send (M4).** The first draft let a release follow any gated operation with no result. The model found the window between the gate commit and the actual send. The gating owner is still alive and will send, so the program would be told "unknown" about a call that has not been made yet, and then the call would go out. The fix is R1's epoch condition. The runtime has no durable fact that marks the end of a transport, so an in-memory "not in flight" check would be true but could not be verified by Replay. The epoch condition can be.
 - **The fence is load-bearing (M8).** Without it, the model, which is untrusted, can propose the same call and the run re-sends it. That is exactly the automatic retransmission the runtime forbids.
 - **The fence is not business deduplication.** R4 refuses only byte-identical actions. A model that rephrases the same request (`"opening date"` versus `"date it opens"`) gets through. By §6.6, deduplication across generations cannot be decided from local evidence. The operator who approves the release accepts that risk, and the release records the operator's reason.
+- **The owner-end assumption is load-bearing (M9, ALN-75).** R1's epoch condition proves that no *later* owner will start the call. It says nothing about a transport the ended owner already started. If a close can return while that transport still runs, the next owner passes R1 and releases, and then the call goes out. This is alan finding FR-20261212-1, where the runtime stopped waiting on an adapter call that ignored cancellation. Both executors now hold the owner lock until every started call returns.
 - **Successors fork unless the predecessor is closed (M2).** This also applies to any future multi-effect continuation, not only tool loops.
 
 ## Format and versioning
@@ -112,7 +117,7 @@ These edits belong to the implementation ticket. *(Update: made by ALN-55 in §5
 
 - Single trusted host and store. The operator is trusted local code with the owner API, as for `ApproveContinuation`.
 - The model's bounds are small: 2 turns, 2 actions, 2 owner ends, 2 operator actions, one agent. It checks safety properties of the specification, not liveness, and not the executor or the runtime.
-- It assumes that a later owner never sends gated work. That holds in both executors today (Phase 4A W8; the runtime's unknown-outcome rule).
+- It assumes that a later owner never starts gated work. That holds in both executors today (Phase 4A W8; the runtime's unknown-outcome rule). M7 also assumes that a close waits for its started transports; M9 shows what happens without that.
 - Adapters are trusted. An adapter that sends after reporting failure is outside the claims.
 
 ## Follow-up tickets
