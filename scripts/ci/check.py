@@ -10,8 +10,8 @@ import subprocess
 
 
 ROOT = Path(__file__).resolve().parents[2]
-SMOKE_PACKAGES = ["./schema", "./effects", "./compose", "./author", "./research/twoagent", "./research/toolchoice", "./research/unknowncontinuation", "./research/dynamicspawn", "./research/supervisedwait"]
-STATICCHECK_PACKAGES = ["./schema", "./effects", "./compose", "./research/twoagent", "./research/toolchoice", "./research/unknowncontinuation", "./research/dynamicspawn", "./research/supervisedwait"]
+SMOKE_PACKAGES = ["./schema", "./effects", "./compose", "./author", "./research/twoagent", "./research/toolchoice", "./research/unknowncontinuation", "./research/dynamicspawn", "./research/supervisedwait", "./research/twostore"]
+STATICCHECK_PACKAGES = ["./schema", "./effects", "./compose", "./research/twoagent", "./research/toolchoice", "./research/unknowncontinuation", "./research/dynamicspawn", "./research/supervisedwait", "./research/twostore"]
 RUNTIME_SMOKE = [
     "TestAdapterRunReopenReplay",
     "TestUnknownAdapterNeverRepeats",
@@ -66,6 +66,8 @@ def pr():
     run("staticcheck", "-tags", "integration", *STATICCHECK_PACKAGES)
     tests(SMOKE_PACKAGES, "120s")
     tests(["./runtime"], "120s", names=RUNTIME_SMOKE, integration=True)
+    # Phase 4H process crash matrix: two stores in two processes, about a second.
+    tests(["./research/twostore"], "120s", names=["TestProcessCrashMatrix"], integration=True)
     admission_e6()
     legacy_format_guard()
     run("python3", "scripts/ci/manuscript_parity.py")
