@@ -46,7 +46,7 @@ independently verified.
 | --- | --- | --- | --- |
 | Thm 4.1, authority non-amplification (I3) | Labeled tested implementation property (ALN-43) | Present | None |
 | Def 4.2, domain-separated admission and identity algebra | Definition | Present | None |
-| Prop 4.3, collision freedom | **Unreconciled.** No argument. Relies on an unstated random-oracle (or collision-resistance) assumption on SHA-256 | Present | I58: state the assumption and give the reduction, or relabel as conjecture |
+| Prop 4.3, collision freedom | Labeled proof under stated assumptions: (1) needs UTF-8-valid fields (counterexample `\xff`/`\xfe` otherwise; ALN-74 makes admission refuse them), (2) needs uniform independent `crypto/rand` namespaces. No hash is involved | Present | None |
 | Thm 4.4, root resource conservation | Labeled tested implementation property | Present | None |
 | Def 4.5, admissible composition contexts | Definition | Present | None |
 | Def 4.6, budget-indexed bisimulation | Definition | Present | None |
@@ -57,7 +57,7 @@ independently verified.
 
 | Item | Status in the Markdown | .tex | Next step |
 | --- | --- | --- | --- |
-| Prop 5.1, lowering into ITree | **Unreconciled.** No proof and no status label | Present | I58: give the argument or relabel as conjecture |
+| Prop 5.1, lowering into ITree | Labeled definition, well-defined by guarded corecursion (proof sketch) on the fault-free domain; faults are outside it | Present | None |
 | Def 5.2, evidence for one original effect | Definition | Present | None |
 | Lemma 5.3, first settlement and durable receipt evidence | Labeled tested implementation property (projection by $H$ is a definition; monotonicity and crash survival by code reading and crash-cut tests) | Present | None |
 | Thm 5.4, source closure before first permission | Labeled tested implementation property under a trusted dispatcher; the withdrawn launch clause is an unnumbered remark | Present | None |
@@ -96,7 +96,9 @@ points at commit `ce8108469377f30b6e7bc4abf435be964917a9bc`.
 
 - Five items carry no status label or argument that matches their claim: Thm 2.5,
   Lemma 5.3 and Thm 5.4 (owned by I57), and Prop 4.3 and Prop 5.1 (owned by I58).
-  I57 (ALN-57) labeled Thm 2.5, Lemma 5.3 and Thm 5.4 on 2026-12-12.
+  I57 (ALN-57) labeled Thm 2.5, Lemma 5.3 and Thm 5.4, and I58 (ALN-58) gave Prop 4.3 and
+  Prop 5.1 arguments with explicit assumptions, on 2026-12-12. I58 found that Prop 4.3 (1)
+  fails for invalid UTF-8; the research executor bug it exposed is fixed by ALN-74.
 - The sweep found eleven items and all of Section 7 missing from the .tex, and two
   titles that differed. ALN-44 closed these on 2026-12-11. `scripts/ci/manuscript_parity.py`
   now checks the numbering of every formal result and counterexample in CI.
