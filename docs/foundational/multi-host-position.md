@@ -53,6 +53,10 @@ Two stores in two processes on one host exercise all of this. Separate machines 
 
    The experiment can falsify the conjecture in section 2 without any distributed infrastructure. A falsifying cut is itself a result.
 
+## Result (ALN-68)
+
+The experiment is recorded in [Phase 4H](phase4h/00-contract.md). The conjecture in section 2 held for safety at every tested cut. It is narrowed for settlement: reading B's admission settles an unknown send only once a profile can adopt it, and B's absence settles nothing without a key fence at B.
+
 ## What this note does not claim
 
 - That the effect protocol is sufficient for cross-store messages. That is the conjecture the experiment tests.
