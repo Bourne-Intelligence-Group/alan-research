@@ -174,8 +174,10 @@ The same guide describes opt-in full qualification and manually triggered
 semantic version releases pinned to validated research commits.
 
 ```sh
-GOTOOLCHAIN=local go test -count=1 -timeout=60m ./...
-GOTOOLCHAIN=local go test -count=1 -timeout=60m -tags integration ./...
+GOTOOLCHAIN=local go test -count=1 -timeout=60m $(go list ./... | grep -v '/examples/adaptive$')
+GOTOOLCHAIN=local go test -count=1 -timeout=180m ./examples/adaptive
+GOTOOLCHAIN=local go test -count=1 -timeout=60m -tags integration $(go list -tags integration ./... | grep -v '/examples/adaptive$')
+GOTOOLCHAIN=local go test -count=1 -timeout=180m -tags integration ./examples/adaptive
 GOTOOLCHAIN=local go test -count=1 -timeout=600m -race -tags integration ./...
 GOTOOLCHAIN=local go -C examples/worktree/consumer test -count=1 -timeout=240s ./...
 GOTOOLCHAIN=local go -C examples/worktree/consumer test -count=1 -timeout=240s -race ./...
@@ -191,7 +193,7 @@ go mod verify
 gofmt -l author schema runtime effects adapters cmd internal research examples
 ```
 
-The root integration tag includes the legacy author external-consumer, application, provider and process qualification gates. The Phase1G worktree and Phase1H adaptive consumers are separate modules; root `./...` does not cover either. The listed worktree consumer commands use the qualified 240s watchdog; the listed adaptive consumer commands use 15m normally and 60m with race. The [Phase1G runbook](docs/foundational/phase1g/04-runbook.md) gives archive reproduction and evidence details. Process tests require loopback sockets, child processes and SIGKILL permission. The race suite builds actual child executables with race instrumentation. Tests cover persistence, message correlation, ordinary supervision, replay, independent progress, retained unknown outcomes and acknowledged process-crash boundaries. Deliberately faulty variants and historical counterexamples remain part of qualification.
+`examples/adaptive` runs separately with a 180-minute watchdog because on GitHub's ubuntu-24.04 runners it alone takes more than 60 minutes; every other root package keeps 60 minutes ([CI](docs/ci.md#full-qualification)). The root integration tag includes the legacy author external-consumer, application, provider and process qualification gates. The Phase1G worktree and Phase1H adaptive consumers are separate modules; root `./...` does not cover either. The listed worktree consumer commands use the qualified 240s watchdog; the listed adaptive consumer commands use 15m normally and 60m with race. The [Phase1G runbook](docs/foundational/phase1g/04-runbook.md) gives archive reproduction and evidence details. Process tests require loopback sockets, child processes and SIGKILL permission. The race suite builds actual child executables with race instrumentation. Tests cover persistence, message correlation, ordinary supervision, replay, independent progress, retained unknown outcomes and acknowledged process-crash boundaries. Deliberately faulty variants and historical counterexamples remain part of qualification.
 
 | Location | Contents |
 | --- | --- |
