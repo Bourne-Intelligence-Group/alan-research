@@ -26,6 +26,8 @@ Once the owner that admitted a call's dispatch gate has ended, a trusted local o
    - The owner epoch that admitted the gate is earlier than the releasing owner's epoch.
 
    A later owner never sends gated work, so after R1 no send of this operation can still start. The runtime retains no durable "transport ended" fact. The gate epoch is the only evidence of this that Replay can check. In practice the operator closes or loses the owner that dispatched the call, opens a new owner, and releases from that one.
+
+   **Assumption: an owner epoch ends only after its transports end.** The epoch condition says nothing about a call that outlives the owner that admitted it. It is sound only if a later owner cannot exist while such a call may still send, that is, the owner lock is held until every admitted call has returned or its process has exited. This executor meets the assumption by joining every admitted call before `Close` releases the lock, so an `Execute` that ignores cancellation blocks `Close` (witness `TestReleaseWaitsForContextIgnoringCall`). The runtime stops waiting on such a call after a grace; there the assumption failed until the owner was made to keep its lock while the abandoned call runs (alan failure-recovery finding FR-20261212-1, 2026-12-12). The bounded model `research/unknowncontinuation` does not model a transport that outlives its owner.
 2. **R2. The basis is rechecked when the release commits.** The operator submits a basis taken from inspection:
    - the run;
    - the operation ID;
@@ -176,6 +178,7 @@ Internal entry points (`internal/executor/release_test.go`, run by Main validati
 | `TestReleaseStaleAfterReceipt` | M6 | a basis read before the receipt is `ErrStale` after it; the run consumes the real result |
 | `TestReleaseUsesGateEpochNotAuthorization` | M4 variant | see above |
 | `TestReleaseCrashBeforeCommit` | crash in the release transaction | nothing retained; Replay accepts; the release succeeds on retry |
+| `TestReleaseWaitsForContextIgnoringCall` (`internal/executor/release_owner_end_test.go`) | R1 owner-end assumption | an `Execute` that ignores cancellation blocks `Close`; `Open` returns `ErrLocked` until it returns; the next owner then releases, after exactly one send |
 | `TestReleaseRefusedWhenNotAwaiting` | precondition | `not_awaiting` when an instruction separates the request from its `Await` |
 | `TestReleaseTamperRejected` | R7 | 7 edits (late marker removed, gate epoch, reason, receipt consumed, release unconsumed, release payload, decision order) each rejected by Replay as corrupt |
 | `TestReleaseFormatGate` | format | 120 without a release table is `ErrVersion`; `UnknownRelease` with `LegacyFormat` is refused |
