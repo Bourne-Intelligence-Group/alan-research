@@ -34,6 +34,10 @@ type ReceiptEvidence = executor.ReceiptEvidence
 type ReleaseBasis = executor.ReleaseBasis
 type UnknownRelease = executor.UnknownRelease
 type ReleaseStatus = executor.ReleaseStatus
+type PeerEvidence = executor.PeerEvidence
+type PeerAdoption = executor.PeerAdoption
+type PeerAdoptionStatus = executor.PeerAdoptionStatus
+type InputFence = executor.InputFence
 type TemplateBundle = executor.TemplateBundle
 type TemplateAdmission = executor.TemplateAdmission
 type BlockedReport = executor.BlockedReport
@@ -56,6 +60,17 @@ var ErrRunActive = executor.ErrRunActive
 var ErrDispatchMode = executor.ErrDispatchMode
 var ErrDispatchAuthorityOpen = executor.ErrDispatchAuthorityOpen
 var ErrReleaseRefused = executor.ErrReleaseRefused
+var ErrAdoptionRefused = executor.ErrAdoptionRefused
+var ErrAdoptionConflict = executor.ErrAdoptionConflict
+var ErrInputFenced = executor.ErrInputFenced
+
+// Peer answers (Store.FenceInput, Store.AdoptPeerAnswer).
+const (
+	PeerAdmitted     = executor.PeerAdmitted
+	PeerRefused      = executor.PeerRefused
+	PeerFenced       = executor.PeerFenced
+	InputFenceTarget = executor.InputFenceTarget
+)
 
 func DefaultLimits() Limits { return executor.DefaultLimits() }
 func Create(ctx context.Context, path string, p Provision, l Limits) (*Store, error) {

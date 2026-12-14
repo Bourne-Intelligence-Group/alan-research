@@ -82,7 +82,7 @@ LEGACY_ALLOWED = {
     ("internal/executor/store.go", "} else if !p.LegacyFormat && (!testLegacyDefault || p.admissionFormat) {"),
     ("internal/executor/store.go", "if composition != nil || p.Reconciliation != nil || p.LegacyFormat {"),
     ("internal/executor/store.go",
-     "if composition == nil || composition.Version != compositionDrainProtocolVersion || p.Reconciliation != nil || p.LegacyFormat || p.UnknownRelease {"),
+     "if composition == nil || composition.Version != compositionDrainProtocolVersion || p.Reconciliation != nil || p.LegacyFormat || p.UnknownRelease || p.PeerSettlement {"),
 }
 
 

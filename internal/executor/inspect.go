@@ -26,6 +26,11 @@ type Inspection struct {
 	// TemplateAdmissions lists Phase 4F admissions (formats 122 and 123),
 	// each checked by the F7 replay check.
 	TemplateAdmissions []TemplateAdmission `json:",omitempty"`
+	// PeerAdoptions lists adoptions of peer answers (formats 124 and 125),
+	// each checked, with any conflicting answers and late results.
+	PeerAdoptions []PeerAdoptionStatus `json:",omitempty"`
+	// InputFences lists the input keys this store fenced (Store.FenceInput).
+	InputFences []InputFence `json:",omitempty"`
 }
 
 var inspectionTables = []string{"metadata", "programs", "subjects", "permissions", "runs", "history", "observations", "intents", "attempts", "admissions", "lifecycle_results", "settlements", "terminal_obligations", "message_acknowledgments", "run_origins", "external_attempts", "external_receipts", "corpus_assets", "adapter_attempts", "adapter_results"}
@@ -140,6 +145,20 @@ func Inspect(ctx context.Context, path string, limits Limits) (snapshot Inspecti
 			return snapshot, err
 		}
 		tables = append(append([]string{}, tables...), releaseTables...)
+	}
+	if peer, e := peerSettlementFormatIn(ctx, tx); e != nil {
+		return snapshot, e
+	} else if peer {
+		if err = validatePeerAdoptions(ctx, tx, limits); err != nil {
+			return snapshot, err
+		}
+		if snapshot.PeerAdoptions, err = peerAdoptionStatuses(ctx, tx); err != nil {
+			return snapshot, err
+		}
+		tables = append(append([]string{}, tables...), peerSettlementTables...)
+	}
+	if snapshot.InputFences, err = readInputFences(ctx, tx); err != nil {
+		return snapshot, err
 	}
 	snapshot.Tables = map[string][]map[string]any{}
 	for _, table := range tables {

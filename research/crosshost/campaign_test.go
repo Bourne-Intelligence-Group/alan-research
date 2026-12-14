@@ -128,7 +128,10 @@ func trial(t *testing.T, p Policy, seed int64, tot *tally) {
 		if s.Recorded && s.Admitted && rows[s.Key].State() != Admitted {
 			invented = true
 		}
-		if !s.Recorded && !s.Released {
+		if s.Adopted == Admitted && rows[s.Key].State() != Admitted {
+			invented = true
+		}
+		if !s.Recorded && !s.Released && s.Adopted == "" {
 			anyUnknown = true
 			if rows[s.Key].State() != Admitted {
 				allUnknownAdmitted = false
@@ -179,7 +182,7 @@ func TestCampaign(t *testing.T) {
 		trials = n
 	}
 	var all []tally
-	for _, p := range []Policy{PolicyNone, PolicyRelease, PolicyLookup, PolicyFence} {
+	for _, p := range []Policy{PolicyNone, PolicyRelease, PolicyLookup, PolicyFence, PolicyAdopt} {
 		tot := tally{Policy: p, Faults: map[string]int{}}
 		for seed := int64(1); seed <= int64(trials); seed++ {
 			t.Run(fmt.Sprintf("%s/seed%d", p, seed), func(t *testing.T) { trial(t, p, seed, &tot) })
@@ -190,13 +193,18 @@ func TestCampaign(t *testing.T) {
 		if tot.Invented != 0 {
 			t.Errorf("%s: invented receipts", p)
 		}
-		if p == PolicyNone || p == PolicyFence {
+		if p == PolicyNone || p == PolicyFence || p == PolicyAdopt {
 			if tot.Duplicates != 0 || tot.Contradict != 0 {
 				t.Errorf("%s: duplicate %d contradicted %d", p, tot.Duplicates, tot.Contradict)
 			}
 		}
 		if p == PolicyFence && tot.Stuck != tot.StuckOnAdm {
 			t.Errorf("fence: %d stuck, only %d on an admitted unknown send", tot.Stuck, tot.StuckOnAdm)
+		}
+		// The selected design (model F8): every trial settles once the
+		// network heals. Predicted before the first run of this policy.
+		if p == PolicyAdopt && tot.Stuck != 0 {
+			t.Errorf("adopt: %d stuck", tot.Stuck)
 		}
 		all = append(all, tot)
 	}

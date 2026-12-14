@@ -55,6 +55,10 @@ var admissionLines = map[int]admissionLine{
 	// composition drain v2 with the admission log. No migration maps into it.
 	122: {"alan-research/composition-v2/log-v1/template-admission-v1", compositionDrainSchemaVersion, 123, -1},
 	123: {"alan-research/composition-v2/log-v1/template-admission-v1+receipt-conflict", compositionDrainSchemaVersion, 0, -1},
+	// Peer settlement line (ALN-83, ALN-84): the release line 120 plus
+	// adoption of a peer's stable answer. No migration maps into it.
+	124: {"alan-research/ordinary/log-v1/release-v1/peer-settlement-v1", SchemaVersion, 125, -1},
+	125: {"alan-research/ordinary/log-v1/release-v1/peer-settlement-v1+receipt-conflict", SchemaVersion, 0, -1},
 }
 
 // admissionCreateFormat maps the current-format number Create would choose to
@@ -393,6 +397,9 @@ func admissionGate(ctx context.Context, q queryer) error {
 		return err
 	}
 	if err = releaseGate(ctx, q, stored); err != nil {
+		return err
+	}
+	if err = peerSettlementGate(ctx, q, stored); err != nil {
 		return err
 	}
 	line, digest := admissionLines[stored]

@@ -1,0 +1,109 @@
+[
+  {
+    "policy": "none",
+    "trials": 200,
+    "delivered_exactly_once": 42,
+    "failed_honestly": 0,
+    "stuck": 158,
+    "stuck_on_admitted": 117,
+    "duplicate": 0,
+    "contradicted": 0,
+    "invented": 0,
+    "sends": 291,
+    "unknown_after_round": 0,
+    "Faults": {
+      "send/drop-reply": 45,
+      "send/drop-request": 41,
+      "send/hold": 72,
+      "send/pass": 133
+    }
+  },
+  {
+    "policy": "release",
+    "trials": 200,
+    "delivered_exactly_once": 57,
+    "failed_honestly": 6,
+    "stuck": 0,
+    "stuck_on_admitted": 0,
+    "duplicate": 137,
+    "contradicted": 142,
+    "invented": 0,
+    "sends": 667,
+    "unknown_after_round": 351,
+    "Faults": {
+      "send/drop-reply": 98,
+      "send/drop-request": 83,
+      "send/hold": 170,
+      "send/pass": 316
+    }
+  },
+  {
+    "policy": "lookup",
+    "trials": 200,
+    "delivered_exactly_once": 59,
+    "failed_honestly": 1,
+    "stuck": 97,
+    "stuck_on_admitted": 97,
+    "duplicate": 64,
+    "contradicted": 65,
+    "invented": 0,
+    "sends": 477,
+    "unknown_after_round": 529,
+    "Faults": {
+      "lookup/drop-reply": 59,
+      "lookup/drop-request": 61,
+      "lookup/hold": 49,
+      "lookup/pass": 559,
+      "send/drop-reply": 69,
+      "send/drop-request": 66,
+      "send/hold": 111,
+      "send/pass": 231
+    }
+  },
+  {
+    "policy": "fence",
+    "trials": 200,
+    "delivered_exactly_once": 104,
+    "failed_honestly": 10,
+    "stuck": 86,
+    "stuck_on_admitted": 86,
+    "duplicate": 0,
+    "contradicted": 0,
+    "invented": 0,
+    "sends": 496,
+    "unknown_after_round": 525,
+    "Faults": {
+      "fence/drop-reply": 59,
+      "fence/drop-request": 62,
+      "fence/hold": 49,
+      "fence/pass": 537,
+      "send/drop-reply": 70,
+      "send/drop-request": 69,
+      "send/hold": 113,
+      "send/pass": 244
+    }
+  },
+  {
+    "policy": "adopt",
+    "trials": 200,
+    "delivered_exactly_once": 190,
+    "failed_honestly": 10,
+    "stuck": 0,
+    "stuck_on_admitted": 0,
+    "duplicate": 0,
+    "contradicted": 0,
+    "invented": 0,
+    "sends": 573,
+    "unknown_after_round": 400,
+    "Faults": {
+      "fence/drop-reply": 47,
+      "fence/drop-request": 50,
+      "fence/hold": 41,
+      "fence/pass": 279,
+      "send/drop-reply": 75,
+      "send/drop-request": 78,
+      "send/hold": 126,
+      "send/pass": 294
+    }
+  }
+]
