@@ -98,3 +98,5 @@ In-process witnesses: `twostore_test.go`, no build tag.
 ## Follow-up
 
 A contract ticket for a peer receipt query plus a key fence: what B must record so that "absent" becomes final, and which profile in A may adopt the answer. Nothing should be built before that contract exists.
+
+Done in [Phase 4I](../phase4i/00-contract.md) (ALN-82): fence-if-absent in the admission's key slot, plus adoption in A, which remains unimplemented.

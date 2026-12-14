@@ -55,7 +55,7 @@ Two stores in two processes on one host exercise all of this. Separate machines 
 
 ## Result (ALN-68)
 
-The experiment is recorded in [Phase 4H](phase4h/00-contract.md). The conjecture in section 2 held for safety at every tested cut. It is narrowed for settlement: reading B's admission settles an unknown send only once a profile can adopt it, and B's absence settles nothing without a key fence at B.
+The experiment is recorded in [Phase 4H](phase4h/00-contract.md). The conjecture in section 2 held for safety at every tested cut. It is narrowed for settlement: reading B's admission settles an unknown send only once a profile can adopt it, and B's absence settles nothing without a key fence at B. [Phase 4I](phase4i/00-contract.md) (ALN-82) supplies the fence and tests it over TCP with partitions, held requests and lost replies. Those faults reduced to unknown outcomes that the bounded model already covers, which supports, but does not prove, the claim of section 2 that separate machines add no new safety case.
 
 ## What this note does not claim
 
