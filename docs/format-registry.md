@@ -29,7 +29,8 @@ Line references are to `main` at `5d7bc6b5` (research) and `origin/main` at `b42
 | 31–38 | alan | — | alan's `alan/composition/v2`: 31/32 composition/reconciliation drain, 33/34 their receipt-conflict promotions, 35–38 asset-scoped 31–34 (assigned 2026-12-10, ALN-11) | alan's registry | Not used by research. Same protocol as research 17–20, different numbers, no shared lineage. |
 | 39–46 | alan | — | alan's `alan/composition/v2` on the dispatch-admission and continuation tables: 39/40 dispatch admission and its conflict promotion, 41/42 continuation and its promotion, 43–46 asset-scoped 39–42 (assigned 2026-12-11, ALN-52; contract `docs/foundational/phase4c/00-contract.md`) | alan's registry | Not used by research, which has neither protocol. Request authority has no v2 line. |
 | 47–50 | alan | — | alan's port of the Phase 4E release (ALN-56) on its ordinary line: 47 release on the tables of 3, 48 its receipt-conflict promotion, 49/50 asset-scoped 47/48 (assigned 2026-12-11) | alan's registry | Not used by research. Same protocol as research 120/121, on a line without the admission log. |
-| 51–56 | alan | — | **Reserved** in alan's registry for further release lines (Phase 4E), reserved 2026-12-11 (ALN-55) | alan's registry | Not used by research. |
+| 51–54 | alan | — | alan's port of the peer settlement line (ALN-83/84, assigned 2026-12-14): 51 release line 47 plus sender adoption (`peer_adoptions`, `peer_adoption_conflicts`, `peer_late_results`), 52 its receipt-conflict promotion, 53/54 asset-scoped 51/52 | alan's registry | Not used by research. Same protocol as research 124/125, on a line without the admission log. |
+| 55–56 | alan | — | **Reserved** in alan's registry for further release lines (Phase 4E), reserved 2026-12-11 (ALN-55) | alan's registry | Not used by research. |
 | 57–60 | alan | — | alan's port of Phase 4F template admission (ALN-63) on its composition drain line: 57 admission on the tables of 31, 58 its receipt-conflict promotion, 59/60 asset-scoped 57/58 (assigned 2026-12-12) | alan's registry | Not used by research. Same protocol as research 122/123, on a line without the admission log. |
 | 100–109 | research | Phase 2E admission log | see "Phase 2E assignment" | `admissionLines` (`internal/executor/admission.go`) | **Live** from Phase 2E Task 3, qualified at Task 5 ([record](foundational/phase2e/03-qualification.md)). `Create` defaults to 100–104. |
 | 110–119 | alan | — | alan's port of the Phase 2E admission log (ALN-81, assigned 2026-12-13): 110/111/112 ordinary 3, composition drain v2 31 and reconciliation drain v2 32 with the log; 113/114/115 their receipt-conflict promotions; 116/117 asset-scoped ordinary 17 with the log and its promotion; 118/119 asset-scoped composition drain v2 35 with the log and its promotion. Markers `alan/<line>/log-v1` | alan's registry | Not used by research. Same protocol as research 100–109, on alan's lines, different numbers and markers. Neither repository reads the other's. |
@@ -37,6 +38,8 @@ Line references are to `main` at `5d7bc6b5` (research) and `origin/main` at `b42
 | 121 | research | 120 + receipt conflict | 120 promoted | `releaseConflictFormat`; `admissionLines[120].promoted` | Live from ALN-55. |
 | 122 | research | composition v2 + admission log + template admission | composition drain v2 protocol (17) with the Phase 2E admission log and the Phase 4F tables (`template_admissions`, `admitted_templates`) | `templateAdmissionFormat` (`internal/executor/template_admission.go`); line in `admissionLines` | **Live** from ALN-62 (2026-12-12). Created only by `Provision.TemplateAdmission`. See "Phase 4F assignment". |
 | 123 | research | 122 + receipt conflict | 122 promoted | `templateAdmissionConflictFormat`; `admissionLines[122].promoted` | Live from ALN-62. |
+| 124 | research | 120 + peer settlement | the release line 120 plus the sender adoption tables (`peer_adoptions`, `peer_adoption_conflicts`, `peer_late_results`) | `peerSettlementFormat` (`internal/executor/peer_settlement.go`); line in `admissionLines` | **Live** from ALN-83 (2026-12-14). Created only by `Provision.PeerSettlement`. See "Phase 4I runtime assignment". |
+| 125 | research | 124 + receipt conflict | 124 promoted | `peerSettlementConflictFormat`; `admissionLines[124].promoted` | Live from ALN-83. |
 
 ## Shared lineage (3–8)
 
@@ -174,6 +177,21 @@ Assigned by Claude (Opus 5.5) under Jake's delegation, for the research implemen
 - **Only composition v2.** `Create` refuses `TemplateAdmission` without composition v2, and with reconciliation, `UnknownRelease` or `LegacyFormat`. A program that admits templates or names a dynamic invocation is refused (`ErrVersion`) in every other number.
 - **Structural check.** `templateAdmissionGate` (called from `admissionGate`) requires the two admission tables in 122 and 123 and refuses them in every other number.
 - **alan.** 122 and 123 are research only. alan's port (ALN-63) assigned 57–60: template admission on its composition drain line 31, its asset-scoped form 35, and the receipt-conflict promotion of each. alan has no admission log, so it cannot use 122. alan refuses template admission with its dispatch-admission, continuation, request-authority, reconciliation and release lines.
+
+## Phase 4I runtime assignment (2026-12-14, ALN-83 and ALN-84)
+
+Assigned by Claude (Opus 5.5) after Jake lifted the runtime freeze for ALN-83 and ALN-84 on 2026-12-14, for the [Phase 4I contract](foundational/phase4i/00-contract.md) and the [D1–D3 decisions](foundational/phase4j/01-decisions.md). The implementation record is [phase4i/01-runtime.md](foundational/phase4i/01-runtime.md).
+
+| Number | Line | Lineage marker | Promotes to |
+|---|---|---|---|
+| 124 | 120 + sender adoption of a peer's answer (protocol 3) | `alan-research/ordinary/log-v1/release-v1/peer-settlement-v1` | 125 |
+| 125 | 124 with conflicting receipt evidence retained | `alan-research/ordinary/log-v1/release-v1/peer-settlement-v1+receipt-conflict` | — |
+
+- **Explicit constants.** Both are rows of `admissionLines`, looked up and never computed. No migration maps into them, so no existing store becomes 124.
+- **Only the release line.** `Provision.PeerSettlement` implies `UnknownRelease`, so the same exclusions apply: no composition, reconciliation, template admission or `LegacyFormat`.
+- **Structural check.** `peerSettlementGate` (called from `admissionGate`) requires the three adoption tables in 124 and 125 and refuses them in every other number.
+- **The receiver's fence needs no number.** `Store.FenceInput` writes a refused admission to the reserved subject `alan/input-fence` in the existing admission tables, so every format with an input admission table can hold a fence (ALN-84).
+- **alan.** 124 and 125 are research only. alan's port assigned 51–54 from its reserved block: adoption on its release line 47, its asset-scoped form 49, and the receipt-conflict promotion of each. 55–56 stay reserved.
 
 ## Program semantics strings
 

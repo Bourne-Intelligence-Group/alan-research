@@ -9,7 +9,9 @@
 //     check and the write are one SQLite transaction. After that, an arriving
 //     send under the key is refused, durably. No store format or executor
 //     change is needed: a refused admission (reason target_missing) is already
-//     retained under its key.
+//     retained under its key. Since ALN-84 the server calls Store.FenceInput,
+//     which writes that row to the reserved target InputFenceTarget; the
+//     first version wrote it here, to the target "fence.tombstone".
 //   - The sender A retries a message that was not delivered, under a fresh
 //     key, up to a fixed number of attempts. Each attempt carries its attempt
 //     number, so a retry is not byte-identical to the attempt it replaces (the
@@ -17,12 +19,12 @@
 //   - A settlement driver runs between A's runs, with A's store closed, and
 //     applies one policy to each unknown send (see Policy).
 //
-// Nothing here adopts B's admission into A: the research executor has no
-// profile that can (Phase 4H answer 3). An unknown send that B admitted
-// therefore stays unknown under every policy except the naive ones, and the
-// experiment counts it as stuck. The bounded model research/peerfence checks
-// the selected design with adoption; this experiment checks what today's code
-// can do and where it breaks.
+// Until ALN-83 nothing here could adopt B's admission into A: the research
+// executor had no profile that could (Phase 4H answer 3), so under the fence
+// policy an unknown send that B admitted stays unknown and the experiment
+// counts it as stuck (model F7). PolicyAdopt is the selected design (model
+// F8): A's store is on the peer settlement line (format 124), and the driver
+// adopts B's answer with Store.AdoptPeerAnswer.
 package crosshost
 
 import (
@@ -52,10 +54,10 @@ const (
 	Protocol = "alan-crosshost/v1"
 	// Receiver is the subject of B's run.
 	Receiver = "receiver"
-	// FenceTarget is the subject a fence admission names. It must never be a
-	// subject of B's application, so the admission is always refused with
-	// reason target_missing.
-	FenceTarget = "fence.tombstone"
+	// FenceTarget is the subject a fence admission names: the executor's
+	// reserved target, which no store can create, so the admission is always
+	// refused with reason target_missing.
+	FenceTarget = runtime.InputFenceTarget
 	// Obligation is the input obligation B's run receives on.
 	Obligation = "message"
 	maxText    = 100
@@ -92,6 +94,7 @@ func SenderProvision(texts []string, attempts int, identical bool) (runtime.Prov
 	}
 	p, err := (author.Application{"sender": {Artifact: a}}).Provision()
 	p.UnknownRelease = true
+	p.PeerSettlement = true // format 124: release and adoption
 	return p, err
 }
 
@@ -407,17 +410,11 @@ func (s *Server) fence(ctx context.Context, key string) (string, error) {
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	res, err := s.Store.AdmitInput(ctx, runtime.Input{TransportID: key, LogicalID: key, Target: FenceTarget, Obligation: Obligation, Payload: map[string]schema.Value{}})
-	if errors.Is(err, runtime.ErrConflict) {
-		return s.stateLocked(ctx, key)
-	}
+	f, err := s.Store.FenceInput(ctx, key)
 	if err != nil {
 		return "", err
 	}
-	if res.Accepted || res.Reason != "target_missing" {
-		return "", fmt.Errorf("fence admission was not refused as target_missing: %+v", res)
-	}
-	return Fenced, nil
+	return f.State, nil
 }
 
 func (s *Server) sidecarHas(key string) (bool, error) {
@@ -516,6 +513,8 @@ type Send struct {
 	Admitted    bool
 	// Released is true when an operator released the unknown await (4E).
 	Released bool
+	// Adopted is B's answer when A adopted it (ALN-83), or "".
+	Adopted string
 }
 
 // Sends lists A's authorized peer attempts, read-only.
@@ -536,6 +535,10 @@ func Sends(ctx context.Context, path string, l runtime.Limits) ([]Send, error) {
 	for _, row := range in.Tables["unknown_releases"] {
 		released[fmt.Sprint(row["intent_id"])] = true
 	}
+	adopted := map[string]string{}
+	for _, st := range in.PeerAdoptions {
+		adopted[st.Adoption.Basis.Operation] = st.Adoption.Evidence.Answer
+	}
 	var sends []Send
 	for _, row := range in.Tables["adapter_attempts"] {
 		var a runtime.AdapterAttempt
@@ -547,9 +550,12 @@ func Sends(ctx context.Context, path string, l runtime.Limits) ([]Send, error) {
 		}
 		id := fmt.Sprint(row["intent_id"])
 		r, ok := results[id]
-		s := Send{Intent: id, Key: executor.ExternalKey(in.Namespace, id), Text: a.Prepared.Request.Payload["text"].Text, Attempt: a.Prepared.Request.Payload["attempt"].Number, Recorded: ok, Disposition: r.Disposition, Released: released[id]}
+		s := Send{Intent: id, Key: executor.ExternalKey(in.Namespace, id), Text: a.Prepared.Request.Payload["text"].Text, Attempt: a.Prepared.Request.Payload["attempt"].Number, Recorded: ok, Disposition: r.Disposition, Released: released[id], Adopted: adopted[id]}
 		if ok {
 			s.Admitted = r.Values["admitted"].Flag
+		}
+		if s.Adopted == Admitted {
+			s.Admitted = true
 		}
 		sends = append(sends, s)
 	}
@@ -581,8 +587,11 @@ const (
 	// is not final (model F3).
 	PolicyLookup Policy = "lookup"
 	// PolicyFence asks B to fence-if-absent and releases on fenced. Admitted
-	// stays unknown, because A cannot adopt it (model F7).
+	// stays unknown, because a release cannot carry it (model F7).
 	PolicyFence Policy = "fence"
+	// PolicyAdopt asks B to fence-if-absent and adopts B's answer as the
+	// result of the original attempt (selected design, model F8; ALN-83).
+	PolicyAdopt Policy = "adopt"
 )
 
 // Claim is what the driver concluded about one unknown send.
@@ -593,6 +602,8 @@ type Claim struct {
 	// (released it so that A retries) on the strength of B's answer.
 	NotApplied bool
 	Released   bool
+	// Adopted is true when the driver adopted B's answer (PolicyAdopt).
+	Adopted bool
 }
 
 // Settle applies policy to A's unknown sends. A's store must not be owned by
@@ -613,16 +624,16 @@ func Settle(ctx context.Context, senderPath string, l runtime.Limits, policy Pol
 	defer a.Close()
 	var claims []Claim
 	for _, s := range sends {
-		if s.Recorded || s.Released {
+		if s.Recorded || s.Released || s.Adopted != "" {
 			continue
 		}
 		c := Claim{Send: s}
 		switch policy {
 		case PolicyRelease:
 			c.NotApplied = true // the naive policy acts as if the send did not happen
-		case PolicyLookup, PolicyFence:
+		case PolicyLookup, PolicyFence, PolicyAdopt:
 			op := "lookup"
-			if policy == PolicyFence {
+			if policy != PolicyLookup {
 				op = "fence"
 			}
 			qctx, cancel := context.WithTimeout(ctx, 500*time.Millisecond)
@@ -637,6 +648,23 @@ func Settle(ctx context.Context, senderPath string, l runtime.Limits, policy Pol
 			// Refused is as stable as fenced: B retains the refusal under the
 			// key, so the send can never be admitted later.
 			c.NotApplied = c.AtPeer == Absent || c.AtPeer == Fenced || c.AtPeer == Refused
+		}
+		if policy == PolicyAdopt {
+			// B's answer is final; adopt it as the original attempt's result.
+			ev := runtime.PeerEvidence{Key: s.Key, Answer: c.AtPeer, Receipt: "crosshost fence answer"}
+			if c.AtPeer == Admitted {
+				ev.Payload = map[string]schema.Value{"admitted": schema.Bool(true)}
+			}
+			basis, err := a.UnknownBasis(ctx, s.Intent)
+			if err != nil {
+				return claims, err
+			}
+			if _, err = a.AdoptPeerAnswer(ctx, basis, ev); err != nil {
+				return claims, err
+			}
+			c.Adopted = true
+			claims = append(claims, c)
+			continue
 		}
 		if c.NotApplied {
 			basis, err := a.UnknownBasis(ctx, s.Intent)

@@ -36,6 +36,12 @@ func (a releaseAdapter) Execute(_ context.Context, p effects.Prepared) effects.C
 // its Await.
 func releaseFixture(t *testing.T, gap bool) (string, string) {
 	t.Helper()
+	return releaseLineFixture(t, gap, Provision{UnknownRelease: true})
+}
+
+// releaseLineFixture is releaseFixture on the line p selects (120 or 124).
+func releaseLineFixture(t *testing.T, gap bool, p Provision) (string, string) {
+	t.Helper()
 	empty, _ := recordschema.Record{}.Retain()
 	input, _ := (recordschema.Record{"input": {Kind: "string", MaxBytes: 10}}).Retain()
 	output, _ := (recordschema.Record{"answer": {Kind: "string", MaxBytes: 20}}).Retain()
@@ -53,7 +59,6 @@ func releaseFixture(t *testing.T, gap bool) (string, string) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	p := Provision{UnknownRelease: true}
 	p.Programs = []Artifact{{ID: id, Semantics: AuthorSemanticVersion, Bytes: raw}}
 	p.Subjects = []Subject{{ID: "agent", Generation: 1, Revision: 1, Owner: "owner:agent"}}
 	p.Runs = []InitialRun{{ID: RunID{"agent", 1}, ProgramID: id, Projection: Projection{Status: "open", Data: map[string]Value{}}}}

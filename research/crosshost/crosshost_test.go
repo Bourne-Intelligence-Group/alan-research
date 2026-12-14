@@ -475,3 +475,105 @@ func TestRefusedIsFinal(t *testing.T) {
 		t.Fatalf("sender %s", a)
 	}
 }
+
+// X10 (ALN-83, model F8, closes X5): B admitted, the reply was lost. The
+// fence answers admitted and the driver adopts it, so the original attempt's
+// await binds a validated result and A's run succeeds without a retry.
+func TestAdmittedIsAdopted(t *testing.T) {
+	r := newRig(t, rigOptions{texts: []string{"hello"}, attempts: 3})
+	r.proxy.Plan = first(DropReply)
+	r.runA()
+	claims := r.settle(PolicyAdopt)
+	if len(claims) != 1 || claims[0].AtPeer != Admitted || !claims[0].Adopted || claims[0].Released {
+		t.Fatalf("claims %+v", claims)
+	}
+	if again := r.settle(PolicyAdopt); len(again) != 0 {
+		t.Fatalf("adopted send settled twice: %+v", again)
+	}
+	if rep := r.runA(); len(rep.OpenRuns) != 0 {
+		t.Fatalf("run %+v", rep)
+	}
+	sends, err := Sends(context.Background(), r.senderPath, r.limits)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(sends) != 1 || sends[0].Adopted != Admitted || !sends[0].Admitted {
+		t.Fatalf("sends %+v", sends)
+	}
+	if n := r.acceptedCount("hello"); n != 1 {
+		t.Fatalf("accepted %d", n)
+	}
+	r.stopB()
+	if a := r.status(r.senderPath); a != "succeeded" {
+		t.Fatalf("sender %s", a)
+	}
+	r.status(r.recPath)
+}
+
+// X11 (ALN-83, closes X8): after a fenced answer is adopted as known not
+// applied, a byte-identical retry is a new send, not a repeat of a released
+// one, so R4 lets it through. When the partition heals, B refuses the held
+// original. The message is accepted once and A succeeds.
+func TestIdenticalRetryAfterAdoptedFence(t *testing.T) {
+	r := newRig(t, rigOptions{texts: []string{"hello"}, attempts: 2, identical: true})
+	r.proxy.Plan = first(Hold)
+	r.runA()
+	claims := r.settle(PolicyAdopt)
+	if len(claims) != 1 || claims[0].AtPeer != Fenced || !claims[0].Adopted || !claims[0].NotApplied {
+		t.Fatalf("claims %+v", claims)
+	}
+	if rep := r.runA(); len(rep.OpenRuns) != 0 {
+		t.Fatalf("retry run %+v", rep)
+	}
+	if n := r.proxy.Heal(context.Background()); n != 1 {
+		t.Fatalf("healed %d", n)
+	}
+	rows, err := Admissions(context.Background(), r.recPath, r.limits)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sends, err := Sends(context.Background(), r.senderPath, r.limits)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(sends) != 2 || rows[sends[0].Key].State() == rows[sends[1].Key].State() {
+		t.Fatalf("sends %+v rows %+v", sends, rows)
+	}
+	if n := r.acceptedCount("hello"); n != 1 {
+		t.Fatalf("accepted %d", n)
+	}
+	r.stopB()
+	if a := r.status(r.senderPath); a != "succeeded" {
+		t.Fatalf("sender %s", a)
+	}
+}
+
+// X12 (ALN-83 with X9's schedule): a refused answer is adopted as known not
+// applied. The program has one attempt, so it fails honestly.
+func TestRefusedIsAdoptedAsNotApplied(t *testing.T) {
+	r := newRig(t, rigOptions{texts: []string{"hello", "world"}, attempts: 1, slots: 1})
+	sends := 0
+	var mu sync.Mutex
+	r.proxy.Plan = func(op, _ string) Fault {
+		mu.Lock()
+		defer mu.Unlock()
+		if op != "send" {
+			return Pass
+		}
+		sends++
+		if sends == 2 {
+			return DropReply
+		}
+		return Pass
+	}
+	r.runA()
+	claims := r.settle(PolicyAdopt)
+	if len(claims) != 1 || claims[0].AtPeer != Refused || !claims[0].Adopted {
+		t.Fatalf("claims %+v", claims)
+	}
+	r.runA()
+	r.stopB()
+	if a := r.status(r.senderPath); a != "failed" {
+		t.Fatalf("sender %s", a)
+	}
+}

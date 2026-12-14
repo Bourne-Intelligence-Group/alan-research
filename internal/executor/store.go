@@ -69,6 +69,10 @@ type Provision struct {
 	// log and operator release of settled unknown adapter awaits (Phase 4E).
 	// It excludes composition, reconciliation and the legacy formats.
 	UnknownRelease bool `json:",omitempty"`
+	// PeerSettlement creates format 124: the release line of UnknownRelease
+	// plus adoption of a peer's stable answer for an unknown send
+	// (Store.AdoptPeerAnswer, ALN-83). It implies UnknownRelease.
+	PeerSettlement bool `json:",omitempty"`
 	// TemplateAdmission creates format 122: composition drain v2 with an
 	// admission log and Phase 4F template admission. It needs a v2
 	// Composition and excludes reconciliation, release and legacy formats.
@@ -122,7 +126,8 @@ type Store struct {
 	closed           bool
 	namespace        string
 	reconciliation   bool
-	release          bool // formats 120 and 121 (Phase 4E)
+	release          bool // formats 120 and 121 (Phase 4E), and 124 and 125
+	peerSettlement   bool // formats 124 and 125 (ALN-83)
 	// templateAdmission is set for formats 122 and 123 (Phase 4F).
 	templateAdmission bool
 	composition       *compositionProfile
@@ -404,7 +409,7 @@ func createStore(ctx context.Context, path string, p Provision, limits Limits, c
 		}
 	}
 	if p.TemplateAdmission {
-		if composition == nil || composition.Version != compositionDrainProtocolVersion || p.Reconciliation != nil || p.LegacyFormat || p.UnknownRelease {
+		if composition == nil || composition.Version != compositionDrainProtocolVersion || p.Reconciliation != nil || p.LegacyFormat || p.UnknownRelease || p.PeerSettlement {
 			return nil, ErrVersion
 		}
 		version = templateAdmissionFormat
@@ -426,7 +431,7 @@ func createStore(ctx context.Context, path string, p Provision, limits Limits, c
 			}
 		}
 	}
-	if p.UnknownRelease {
+	if p.UnknownRelease || p.PeerSettlement {
 		if composition != nil || p.Reconciliation != nil || p.LegacyFormat {
 			return nil, ErrVersion
 		}
@@ -434,6 +439,13 @@ func createStore(ctx context.Context, path string, p Provision, limits Limits, c
 		s.release = true
 		if _, err = tx.ExecContext(ctx, releaseSchema); err != nil {
 			return nil, err
+		}
+		if p.PeerSettlement {
+			version = peerSettlementFormat
+			s.peerSettlement = true
+			if _, err = tx.ExecContext(ctx, peerSettlementSchema); err != nil {
+				return nil, err
+			}
 		}
 	} else if !p.LegacyFormat && (!testLegacyDefault || p.admissionFormat) {
 		if !p.TemplateAdmission {
@@ -489,6 +501,9 @@ func createStore(ctx context.Context, path string, p Provision, limits Limits, c
 	for _, v := range p.Subjects {
 		if v.ID == "" || v.Owner == "" || v.Generation <= 0 || v.Revision <= 0 || v.Retired {
 			return nil, fmt.Errorf("invalid initial subject")
+		}
+		if v.ID == InputFenceTarget {
+			return nil, fmt.Errorf("subject %s is reserved for input fences", InputFenceTarget)
 		}
 		if _, err = tx.ExecContext(ctx, "INSERT INTO subjects VALUES(?,?,?,?,?,?)", v.ID, v.Generation, v.Owner, v.Revision, v.Retired, v.RetryCancelled); err != nil {
 			return nil, err
@@ -725,6 +740,7 @@ func openStore(ctx context.Context, path string, limits Limits, composition bool
 		return nil, err
 	}
 	s.release = isReleaseFormat(stored)
+	s.peerSettlement = isPeerSettlementFormat(stored)
 	s.templateAdmission = isTemplateAdmissionFormat(stored)
 	s.namespace = report.Namespace
 	for _, r := range report.Runs {

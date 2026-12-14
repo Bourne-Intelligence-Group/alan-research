@@ -120,6 +120,8 @@ Campaign (`TestCampaign`, 200 seeded schedules per policy, two messages, three a
 
 ## Remaining obligations
 
+Update 2026-12-14: obligations 1 and 2 are implemented in the research executor (formats 124/125, `Store.AdoptPeerAnswer`, `Store.FenceInput`); see [01-runtime.md](01-runtime.md). Obligation 3 is alan formats 51–54. The text below is kept as written.
+
 1. **Adoption profile in the research executor (P5).** A result kind for an adapter attempt bound to a peer's stable answer: `admitted` as a validated result, `fenced` as a known not-applied result that lifts R4 for that operation. It needs a format number in the registry of both repositories, a Replay check of the evidence binding, and witnesses for F8's schedules. Sprints ALN-83.
 2. **A first-class fence at B.** A `Store.FenceInput` (or a lifecycle of the admission slot) with its own inspection shape and a reserved target, instead of a refused admission to a missing subject. Sprints ALN-84; it can share the format with obligation 1.
 3. **alan port.** Out of scope tonight by instruction; both obligations are research first.
