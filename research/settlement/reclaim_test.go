@@ -9,7 +9,10 @@ import (
 // retains. "rows at peak" is the largest number of per-key rows B holds in any
 // reachable state. "rows at rest" is the smallest number B can be left
 // holding once every key is settled and the network is empty: the retention a
-// policy can reach, not the retention it must keep before it reclaims.
+// policy can reach, not the retention it must keep before it reclaims. "worst
+// at rest" is the largest such number: what a run may be left holding (an
+// acknowledgement can be lost, and a delivered message's row is kept by every
+// policy that does not reclaim on acknowledgement).
 
 var reclaimWant = map[int]want{
 	KeepAll:         {},
@@ -36,13 +39,18 @@ func TestReclamation(t *testing.T) {
 			d := RDesign{Policy: p}.faults()
 			r := Explore(RInit(), RSuccessors(d), RTerminal, limit)
 			var peak int8
-			end := int8(-1)
+			end, worst := int8(-1), int8(-1)
 			for i, s := range r.All {
 				if s.rows() > peak {
 					peak = s.rows()
 				}
-				if r.Terminal[i] && s.Net == ([rKinds][RK][REp]int8{}) && (end < 0 || s.rows() < end) {
-					end = s.rows()
+				if r.Terminal[i] && s.Net == ([rKinds][RK][REp]int8{}) {
+					if end < 0 || s.rows() < end {
+						end = s.rows()
+					}
+					if s.rows() > worst {
+						worst = s.rows()
+					}
 				}
 			}
 			out := "safe and live"
@@ -52,7 +60,7 @@ func TestReclamation(t *testing.T) {
 			case r.Stuck > 0:
 				out = "safe; stuck"
 			}
-			t.Logf("%-62s %8d states  rows peak %d at rest %d  %s", policyName[p], r.States, peak, end, out)
+			t.Logf("%-62s %8d states  rows peak %d at rest %d..%d  %s", policyName[p], r.States, peak, end, worst, out)
 			if r.Violation != "" {
 				t.Logf("  counterexample: %s", strings.Join(r.Trace, ", "))
 			} else if r.Stuck > 0 {
