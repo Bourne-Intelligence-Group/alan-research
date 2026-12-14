@@ -1,6 +1,9 @@
 package settlement
 
-import "fmt"
+import (
+	"fmt"
+	"strings"
+)
 
 // The protocol model: one sender A delivers one logical message M to one
 // receiver B, under up to K attempts. It extends the Phase 4I model
@@ -30,6 +33,7 @@ const (
 	aGated
 	aApplied
 	aNotApplied
+	aReleased // released unknown (Phase 4E): the program was told "unknown"
 )
 
 // Connection state.
@@ -122,6 +126,10 @@ type State struct {
 
 	Net [nKinds][K][E]int8
 
+	Conf      [K]bool // first-wins adoption saw contradictory evidence
+	Amplified bool    // A discarded an applied result or retried while holding one
+	Releases  int8
+
 	Drops, Dups, Crashes, BCrashes, Timeouts, Restores, Lies int8
 }
 
@@ -148,6 +156,15 @@ type Design struct {
 	// 1 keeps A's namespace, so keys are re-derived; 2 gives A a fresh
 	// namespace, so every key after the restore is new to B.
 	SenderRollback int
+
+	// Question 4: adoption.
+	LastWins         bool   // later evidence overwrites a settled result
+	NoBinding        bool   // evidence is applied to the awaiting attempt without checking its key
+	RetryBeforeAdopt bool   // the retry is committed before the adoption that authorized it
+	Release          bool   // an operator may release one unknown attempt (Phase 4E)
+	ReleaseRetry     bool   // a release authorizes a retry (Phase 4E today)
+	LatestOnly       bool   // the program re-decides only when the latest attempt settles
+	Only             string // report only violations with this prefix
 
 	Drops, Dups, Crashes, BCrashes, Timeouts int8
 }
@@ -200,9 +217,24 @@ func (s *State) gate(d Design) string {
 
 // settle records a result for key and runs A's program.
 func (s *State) settle(d Design, key int, outcome int8) string {
+	if prev := s.A[key]; prev == aApplied || prev == aNotApplied {
+		if prev == outcome {
+			return " (duplicate evidence)"
+		}
+		if !d.LastWins {
+			s.Conf[key] = true
+			return " (conflict recorded; result kept)"
+		}
+		if prev == aApplied {
+			s.Amplified = true
+		}
+		if s.Run == delivered {
+			s.Run = running
+		}
+	}
 	s.A[key] = outcome
 	s.Conn[key], s.QC[key] = cDead, cDead
-	if d.VolatileResult {
+	if d.VolatileResult || d.RetryBeforeAdopt {
 		s.Vol[key] = true
 	}
 	if outcome == aApplied {
@@ -211,8 +243,10 @@ func (s *State) settle(d Design, key int, outcome int8) string {
 		}
 		return ""
 	}
-	latest := int(s.Next) == key+1 || d.ReuseKey
-	if s.Run == running && latest {
+	// The program re-runs on every adoption: it retries once every attempt is
+	// settled not applied. LatestOnly re-decides only on the latest attempt.
+	latest := int(s.Next) == key+1 || d.ReuseKey || !d.LatestOnly
+	if s.Run == running && latest && s.retryAuthorized(d) {
 		l := "; " + s.gate(d)
 		if d.VolatileResult && !d.ReuseKey && s.Run == running {
 			s.Durable[s.Next-1] = false
@@ -220,6 +254,25 @@ func (s *State) settle(d Design, key int, outcome int8) string {
 		return l
 	}
 	return ""
+}
+
+// retryAuthorized: a retry of M needs every earlier attempt settled not
+// applied. A released attempt counts only under ReleaseRetry (4E today).
+func (s *State) retryAuthorized(d Design) bool {
+	ok := true
+	for k := 0; k < int(s.Next); k++ {
+		switch s.A[k] {
+		case aNotApplied:
+		case aReleased:
+			ok = ok && d.ReleaseRetry
+		case aApplied:
+			s.Amplified = true
+			ok = ok && d.LastWins
+		default:
+			ok = false
+		}
+	}
+	return ok
 }
 
 // Check returns the safety violation of a state, or "".
@@ -236,6 +289,9 @@ func Check(s State) string {
 	}
 	if n > 1 {
 		return "S1 duplicate: B accepted M more than once"
+	}
+	if s.Amplified {
+		return "S5 amplified: A discarded an applied result or retried while holding one"
 	}
 	return ""
 }
@@ -255,7 +311,11 @@ func Successors(d Design) func(State) []Step[State] {
 	return func(s State) []Step[State] {
 		var out []Step[State]
 		add := func(n State, label string, fault bool) {
-			out = append(out, Step[State]{n, label, fault, Check(n)})
+			v := Check(n)
+			if d.Only != "" && !strings.HasPrefix(v, d.Only) {
+				v = ""
+			}
+			out = append(out, Step[State]{n, label, fault, v})
 		}
 		if s.Next == 0 && s.Run == running {
 			n := s
@@ -270,7 +330,11 @@ func Successors(d Design) func(State) []Step[State] {
 			}
 			if s.Vol[key] {
 				n := s
-				n.Vol[key] = false
+				// The log is sequential: committing this result commits every
+				// earlier volatile record with it.
+				for j := range n.Vol {
+					n.Vol[j] = false
+				}
 				for j := range n.Durable {
 					if n.A[j] == aGated {
 						n.Durable[j] = true
@@ -279,7 +343,7 @@ func Successors(d Design) func(State) []Step[State] {
 				add(n, fmt.Sprintf("A commits result k%d", key), false)
 			}
 			// A's transport transmits: only a committed gate, unless LoseGate.
-			if s.Conn[key] == cPending && (s.Durable[key] || d.LoseGate) && !s.anyVolatile() {
+			if s.Conn[key] == cPending && (s.Durable[key] || d.LoseGate) && (!s.anyVolatile() || d.RetryBeforeAdopt) {
 				n := s
 				n.Conn[key] = cLive
 				n.put(mSend, key, s.Ep)
@@ -309,7 +373,17 @@ func Successors(d Design) func(State) []Step[State] {
 					add(n, fmt.Sprintf("A detects query loss k%d", key), false)
 				}
 			}
-			if s.A[key] == aGated && s.Durable[key] && s.QC[key] == cDead && (s.Conn[key] == cDead || d.Eager) {
+			if d.Release && s.Releases == 0 && s.A[key] == aGated && s.Conn[key] == cDead && s.QC[key] == cDead {
+				n := s
+				n.Releases++
+				n.A[key] = aReleased
+				l := fmt.Sprintf("operator releases k%d", key)
+				if n.Run == running && int(n.Next) == key+1 && n.retryAuthorized(d) {
+					l += "; " + n.gate(d)
+				}
+				add(n, l, false)
+			}
+			if (s.A[key] == aGated || s.A[key] == aReleased) && s.Durable[key] && s.QC[key] == cDead && (s.Conn[key] == cDead || d.Eager) {
 				n := s
 				n.QC[key] = cLive
 				n.put(mQuery, key, s.Ep)
@@ -332,6 +406,11 @@ func Successors(d Design) func(State) []Step[State] {
 					n.Run = running
 				}
 			}
+			for k := 0; k < K; k++ {
+				if n.A[k] == aApplied {
+					n.Run = delivered // the program resumes from a durable applied result
+				}
+			}
 			regate := false
 			for k := int(n.Next) - 1; k >= 0; k-- {
 				if n.A[k] != aGated || n.Durable[k] {
@@ -351,7 +430,15 @@ func Successors(d Design) func(State) []Step[State] {
 			// The program re-executes from durable state: if the latest attempt
 			// is settled not applied (or was lost with a burned key), it gates
 			// the next one again.
-			if n.Run == running && n.Next > 0 && (regate || n.A[n.Next-1] == aNotApplied) && !d.ReuseKey {
+			again := false
+			if n.Run == running && n.Next > 0 {
+				if d.LatestOnly {
+					again = n.A[n.Next-1] == aNotApplied
+				} else {
+					again = n.retryAuthorized(d)
+				}
+			}
+			if n.Run == running && n.Next > 0 && (regate || again) && !d.ReuseKey {
 				n.gate(d)
 			}
 			add(n, "A crashes", true)
@@ -594,7 +681,20 @@ func deliver(s *State, d Design, k, key int, e int8) string {
 		if d.Stale {
 			live = true
 		}
-		if (e != s.Ep && !d.Stale) || !live || s.A[key] != aGated {
+		awaiting := s.A[key] == aGated || s.A[key] == aReleased
+		settled := s.A[key] == aApplied || s.A[key] == aNotApplied
+		if d.NoBinding && !awaiting && k != mIndet {
+			// The defect: the reply is taken as the answer for whatever attempt
+			// is awaiting, without checking the key it names.
+			for g := int(s.Next) - 1; g >= 0; g-- {
+				if g != key && (s.A[g] == aGated || s.A[g] == aReleased) {
+					name += fmt.Sprintf(" (bound to k%d without a key check)", g)
+					key, awaiting, settled, live = g, true, false, true
+					break
+				}
+			}
+		}
+		if (e != s.Ep && !d.Stale) || !live || !(awaiting || (settled && d.Stale)) {
 			if query && e == s.Ep {
 				s.QC[key] = cDead
 			}

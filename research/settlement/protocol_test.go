@@ -14,6 +14,7 @@ import (
 type want struct {
 	violation string // prefix of the required violation, or ""
 	stuck     bool   // stuck states required (true) or forbidden (false)
+	anyStuck  bool   // the row is about one violation class only; stuck states are not judged
 }
 
 type row struct {
@@ -40,6 +41,15 @@ var ledger = []row{
 	{Design{ID: "W14", Name: "B restored; external anchor catches up after the reply", Rollback: rbAnchorLazy}, want{violation: "S"}},
 	{Design{ID: "W15", Name: "A restored from backup, same namespace (keys re-derived)", SenderRollback: 1}, want{}},
 	{Design{ID: "W16", Name: "A restored from backup with a fresh namespace", SenderRollback: 2}, want{violation: "S1"}},
+	// Question 4: adoption semantics. Expected outcomes were written down
+	// before the rows were first run (see docs/foundational/phase4j).
+	{Design{ID: "AD0", Name: "selected + an operator release that does not authorize a retry", Release: true}, want{}},
+	{Design{ID: "AD1", Name: "first-wins adoption under lies, stale replies and a release (S5 only)", Release: true, Liar: true, Stale: true, Only: "S5"}, want{anyStuck: true}},
+	{Design{ID: "AD2", Name: "last-wins adoption under one lie and stale replies (S5 only)", LastWins: true, Liar: true, Eager: true, Stale: true, Only: "S5"}, want{violation: "S5", anyStuck: true}},
+	{Design{ID: "AD3", Name: "evidence not bound to its key", NoBinding: true, Stale: true}, want{violation: "S"}},
+	{Design{ID: "AD4", Name: "retry committed before the adoption that authorized it", RetryBeforeAdopt: true}, want{}},
+	{Design{ID: "AD4m", Name: "AD4 with a program that re-decides only on the latest attempt", RetryBeforeAdopt: true, LatestOnly: true}, want{stuck: true}},
+	{Design{ID: "AD5", Name: "a release authorizes a retry (Phase 4E)", Release: true, ReleaseRetry: true}, want{violation: "S1"}},
 }
 
 const limit = 4_000_000
@@ -77,6 +87,7 @@ func TestAssumptionLedger(t *testing.T) {
 				}
 			case r.Violation != "":
 				t.Fatalf("unexpected violation %q", r.Violation)
+			case x.want.anyStuck:
 			case x.want.stuck && r.Stuck == 0:
 				t.Fatalf("want stuck states, got none")
 			case !x.want.stuck && r.Stuck > 0:
@@ -107,9 +118,18 @@ func TestSelectedIsNotVacuous(t *testing.T) {
 	if !once || !fail {
 		t.Fatalf("exactly once %v, honest failure %v", once, fail)
 	}
-	for _, l := range []string{"(adopt)", "deliver reply-refused", "(B fences)", "pending transport still transmits", "(discarded)"} {
+	for _, l := range []string{"(adopt)", "deliver reply-refused", "(B fences)", "pending transport still transmits", "(duplicate evidence)"} {
 		if !r.Reached(l) {
 			t.Errorf("never reaches %q", l)
+		}
+	}
+	// Stability: with an honest, durable receiver, stale and duplicated
+	// evidence never contradicts what A already adopted.
+	for i, s := range r.All {
+		for _, c := range s.Conf {
+			if c {
+				t.Fatalf("contradictory evidence from an honest receiver after %s", strings.Join(r.TraceTo(i), ", "))
+			}
 		}
 	}
 }
