@@ -1,0 +1,16 @@
+{
+  "admitted_send": {
+    "after_bytes": 3833856,
+    "base_bytes": 393216,
+    "bytes_per_key": 17203.2,
+    "refence_growth_bytes": 0
+  },
+  "fence": {
+    "after_bytes": 540672,
+    "base_bytes": 393216,
+    "bytes_per_key": 737.28,
+    "refence_growth_bytes": 0
+  },
+  "key_bytes": 36,
+  "keys": 200
+}
