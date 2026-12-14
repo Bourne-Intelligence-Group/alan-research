@@ -59,8 +59,8 @@ proofs over all programs, models or hosts. Reproduce them with
 | S3 | A proposal with 4 elements against `MaxItems` 3 is an invalid observation (`schema_invalid`). The run fails with the model request as its only intent. | `TestOverlongListIsInvalidObservation` |
 | S4 | The owner stops after the proposal, its history rows and the tool intent have committed, but before dispatch. A fresh owner then sends the committed list once, equal to the proposal, and never asks the model again for that turn. | `TestCommittedListSurvivesRestart`: model 3, order 2 |
 | S5 | When the history's byte bound is too small (600 bytes for 9 possible rows), an append that exceeds it is a **runner error, not a program failure**. The run stays `open` at the append, and every later `Run` stops there with the same error. The first order, already committed, is not sent again. The loop can never finish. | `TestUndersizedHistoryOverflows` |
-| S6 | With the history bound set by the sizing rule below (2,744 bytes), adversarial proposals that fill the history fit and do not overflow: every list at `MaxItems`, every string at its bound in a character JSON escapes to 6 bytes, every int at `MinInt64`. The run ends by the loop's turn rule. | `TestWorstCaseBoundCannotOverflow` |
-| S7 | The hazard in S5 is not specific to lists. A Phase 4A transcript whose bound (4,000 bytes) is below its worst case (11,891 bytes) is stranded in the same way when the model writes escaped text. | `TestUndersizedTranscriptStrandsTheLoop` |
+| S6 | With the history bound set by the sizing rule below (2,746 bytes), adversarial proposals that fill the history fit and do not overflow: every list at `MaxItems`, every string at its bound in a character JSON escapes to 6 bytes, every int at `MinInt64`. The run ends by the loop's turn rule. | `TestWorstCaseBoundCannotOverflow` |
+| S7 | The hazard in S5 is not specific to lists. A Phase 4A transcript whose bound (4,000 bytes) is below its worst case (11,893 bytes) is stranded in the same way when the model writes escaped text. | `TestUndersizedTranscriptStrandsTheLoop` |
 
 ## What the attack found
 
@@ -81,13 +81,16 @@ proofs over all programs, models or hosts. Reproduce them with
   unsound. An `items` bound of `3 × 64` bytes refused a 2-row list of short
   strings outright.
 - **Sizing rule.** For a list with at most `n` rows of element `E`, a byte bound
-  of `n · w(E) + (n − 1)` cannot overflow. Here `w(E)` is the encoded length of
+  of `2 + n · w(E) + (n − 1)` cannot overflow. Here `w(E)` is the encoded length of
   one row of `E` with every string at `MaxBytes` copies of `<`, every int at
-  `MinInt64` and every bool `false`, and `n − 1` counts the separators the check
-  charges. The rule follows from the check's own accounting: each row's encoded
+  `MinInt64` and every bool `false`, 2 counts the brackets and `n − 1` the
+  separators the check charges. (The first draft of this rule left out the
+  brackets; S6 still passed because real rows are shorter than `w(E)`. alan's
+  `schema.WorstListBytes` tests the rule exactly, with rows that reach `w(E)`,
+  and one byte less overflows.) The rule follows from the check's own accounting: each row's encoded
   length is at most `w(E)`, because escaping expands one byte to at most 6 bytes
   and `<` reaches that maximum. S6 exercises it at the bound. It is an upper
-  bound: S6 used about 2,575 of 2,744 bytes, because real turns are shorter than
+  bound: S6 used about 2,575 of 2,746 bytes, because real turns are shorter than
   `MinInt64`.
 - **The history is not free (S2).** Each element costs a `ForEach` iteration and
   an `Append`, so committed steps grow with `turns × MaxItems`. Runner step
