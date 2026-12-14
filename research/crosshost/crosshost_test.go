@@ -39,6 +39,7 @@ type rigOptions struct {
 	identical bool
 	mode      FenceMode
 	backup    bool
+	slots     int // B's receive slots; default texts × attempts
 }
 
 func newRig(t *testing.T, o rigOptions) *rig {
@@ -55,7 +56,11 @@ func newRig(t *testing.T, o rigOptions) *rig {
 		t.Fatal(err)
 	}
 	a.Close()
-	pb, err := ReceiverProvision(len(o.texts) * o.attempts)
+	slots := o.slots
+	if slots == 0 {
+		slots = len(o.texts) * o.attempts
+	}
+	pb, err := ReceiverProvision(slots)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -427,6 +432,42 @@ func TestIdenticalRetryAfterFenceIsRefused(t *testing.T) {
 		t.Fatalf("the identical retry was sent: %+v", sends)
 	}
 	if n := r.acceptedCount("hello"); n != 0 {
+		t.Fatalf("accepted %d", n)
+	}
+	r.stopB()
+	if a := r.status(r.senderPath); a != "failed" {
+		t.Fatalf("sender %s", a)
+	}
+}
+
+// X9 (finding 7): B refuses a send because its run has closed, and the reply
+// is lost. The refusal is retained under the key, so the fence query answers
+// refused, which is as final as fenced. The driver settles it as not applied.
+func TestRefusedIsFinal(t *testing.T) {
+	r := newRig(t, rigOptions{texts: []string{"hello", "world"}, attempts: 1, slots: 1})
+	sends := 0
+	var mu sync.Mutex
+	r.proxy.Plan = func(op, _ string) Fault {
+		mu.Lock()
+		defer mu.Unlock()
+		if op != "send" {
+			return Pass
+		}
+		sends++
+		if sends == 2 {
+			return DropReply
+		}
+		return Pass
+	}
+	if rep := r.runA(); len(rep.UnknownAdapters) != 1 {
+		t.Fatalf("run %+v", rep)
+	}
+	claims := r.settle(PolicyFence)
+	if len(claims) != 1 || claims[0].AtPeer != Refused || !claims[0].NotApplied || !claims[0].Released {
+		t.Fatalf("claims %+v", claims)
+	}
+	r.runA()
+	if n := r.acceptedCount("world"); n != 0 {
 		t.Fatalf("accepted %d", n)
 	}
 	r.stopB()

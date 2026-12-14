@@ -117,7 +117,9 @@ type design struct {
 	drops, dups, crashes, timeouts int8
 }
 
-func (d design) query() bool { return d.policy == pLookup || d.policy == pFence || d.policy == pFenceNoAdo }
+func (d design) query() bool {
+	return d.policy == pLookup || d.policy == pFence || d.policy == pFenceNoAdo
+}
 
 type step struct {
 	next      state
@@ -496,15 +498,15 @@ var designs = []design{
 // expected names each design's required outcome: a violation prefix, "stuck",
 // or "" for the selected design.
 var expected = map[string]string{
-	"F1": "stuck",
-	"F2": "duplicate",
-	"F3": "contradicted",
-	"F4": "contradicted",
-	"F5": "duplicate",
-	"F6": "duplicate",
-	"F7": "stuck",
-	"F8": "",
-	"F9": "",
+	"F1":  "stuck",
+	"F2":  "duplicate",
+	"F3":  "contradicted",
+	"F4":  "contradicted",
+	"F5":  "duplicate",
+	"F6":  "duplicate",
+	"F7":  "stuck",
+	"F8":  "",
+	"F9":  "",
 	"F10": "contradicted",
 	"F11": "contradicted",
 }

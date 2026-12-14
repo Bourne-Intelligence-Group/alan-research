@@ -634,7 +634,9 @@ func Settle(ctx context.Context, senderPath string, l runtime.Limits, policy Pol
 				claims = append(claims, c)
 				continue
 			}
-			c.NotApplied = c.AtPeer == Absent || c.AtPeer == Fenced
+			// Refused is as stable as fenced: B retains the refusal under the
+			// key, so the send can never be admitted later.
+			c.NotApplied = c.AtPeer == Absent || c.AtPeer == Fenced || c.AtPeer == Refused
 		}
 		if c.NotApplied {
 			basis, err := a.UnknownBasis(ctx, s.Intent)
