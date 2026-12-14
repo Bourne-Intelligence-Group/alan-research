@@ -153,3 +153,7 @@ go test -count=1 -v -run 'Admission|Witness|Admitted' ./author/
 
 - **Research implementation (Sprints ALN-62):** the admission fact and its envelope dimension; F2–F7 in `AdmitInvocation` and a new admission step; inspection and replay checks; format numbers; an executable witness for each of M1–M5 on the research executor; the manuscript edits above.
 - **alan port (Sprints ALN-63):** after the research implementation, citing its commit; an `author` helper for declaring the admission allowance and spawning an admitted template; docs. The port uses alan formats 57–60 and program semantics `alan/1l/v1` (see the [format registry](../../format-registry.md)).
+
+## Follow-up research (Phase 4K)
+
+[Phase 4K](../phase4k/00-report.md) (ALN-91) asked how a model's proposal reaches an admission. A model cannot write an admissible bundle (program bytes must be Go's exact encoding with its SHA-256); the working path with no runtime change is for the model capability's adapter to compile a typed spec. It also found that the executor decodes a bundle's descriptor case-insensitively, so the admitted descriptor can differ from a literal reading of the payload text (K1), and that re-admitting identical bytes is charged again under F5.
