@@ -10,8 +10,8 @@ import subprocess
 
 
 ROOT = Path(__file__).resolve().parents[2]
-SMOKE_PACKAGES = ["./schema", "./effects", "./compose", "./author", "./research/twoagent", "./research/toolchoice", "./research/unknowncontinuation", "./research/dynamicspawn", "./research/supervisedwait", "./research/twostore", "./research/peerfence", "./research/crosshost", "./research/settlement", "./research/templatesynthesis"]
-STATICCHECK_PACKAGES = ["./schema", "./effects", "./compose", "./research/twoagent", "./research/toolchoice", "./research/unknowncontinuation", "./research/dynamicspawn", "./research/supervisedwait", "./research/twostore", "./research/peerfence", "./research/crosshost", "./research/settlement", "./research/templatesynthesis"]
+SMOKE_PACKAGES = ["./schema", "./effects", "./compose", "./author", "./research/twoagent", "./research/toolchoice", "./research/unknowncontinuation", "./research/dynamicspawn", "./research/supervisedwait", "./research/twostore", "./research/peerfence", "./research/crosshost", "./research/settlement", "./research/templatesynthesis", "./research/structuredtools"]
+STATICCHECK_PACKAGES = ["./schema", "./effects", "./compose", "./research/twoagent", "./research/toolchoice", "./research/unknowncontinuation", "./research/dynamicspawn", "./research/supervisedwait", "./research/twostore", "./research/peerfence", "./research/crosshost", "./research/settlement", "./research/templatesynthesis", "./research/structuredtools"]
 RUNTIME_SMOKE = [
     "TestAdapterRunReopenReplay",
     "TestUnknownAdapterNeverRepeats",

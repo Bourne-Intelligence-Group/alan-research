@@ -209,6 +209,7 @@ gofmt -l author schema runtime effects adapters cmd internal research examples
 | `research/semantics` | Test-only bounded model, searches, negative controls and selected runtime comparisons |
 | `research/twoagent` | Independent Phase 3A model of interrupted delegation and durable result custody |
 | `research/toolchoice` | Phase 4A executable witnesses for a bounded loop in which a model proposes the next tool call |
+| `research/structuredtools` | Phase 4L executable witnesses for a tool argument that is a bounded list of records, its per-argument history, and the byte-bound sizing rule that keeps an append from stranding the loop |
 | `research/unknowncontinuation` | Phase 4E bounded model of continuing a tool loop after an unknown tool outcome (operator release) |
 | `research/toolchoice` (`release_test.go`) | Phase 4E runtime witnesses: release, run fence, gating-owner and before-gate refusals (store format 120) |
 | `research/dynamicspawn` | Phase 4F bounded model of spawning agents from templates admitted at run time. The executor implements it as template admission (`author.Admit`, `author.InvokeTemplate`, `alan/1k/v1`, store formats 122 and 123); witnesses in `author/admission_test.go` |
