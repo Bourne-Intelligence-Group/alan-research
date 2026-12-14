@@ -177,6 +177,7 @@ Assigned by Claude (Opus 5.5) under Jake's delegation, for the research implemen
 - **Only composition v2.** `Create` refuses `TemplateAdmission` without composition v2, and with reconciliation, `UnknownRelease` or `LegacyFormat`. A program that admits templates or names a dynamic invocation is refused (`ErrVersion`) in every other number.
 - **Structural check.** `templateAdmissionGate` (called from `admissionGate`) requires the two admission tables in 122 and 123 and refuses them in every other number.
 - **alan.** 122 and 123 are research only. alan's port (ALN-63) assigned 57–60: template admission on its composition drain line 31, its asset-scoped form 35, and the receipt-conflict promotion of each. alan has no admission log, so it cannot use 122. alan refuses template admission with its dispatch-admission, continuation, request-authority, reconciliation and release lines.
+- **Template validator v2 (ALN-92, 2026-12-14), no new number.** New admissions record `alan-research/template-validator/v2`, which refuses a bundle a literal reader could read differently from what it decodes to (Phase 4K finding K1). Replay checks each admission under the validator it recorded, so 122 and 123 stores with v1 admissions keep their meaning. A reader from before ALN-92 refuses a store holding a v2 admission as corrupt (it accepted only v1), not with `ErrVersion`; research stores are not a compatibility surface, so no number was assigned for that.
 
 ## Phase 4I runtime assignment (2026-12-14, ALN-83 and ALN-84)
 

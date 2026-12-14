@@ -367,10 +367,14 @@ func admitAndRead(t *testing.T, bundle string) (string, []string) {
 	return o.Reason, b.Template.Capabilities
 }
 
-// TestD2DescriptorDifferentialToday checks the same differential against
-// the executor as it is, with no canonicalizer: a bundle whose descriptor
-// repeats Capabilities under another case is admitted with the last value.
-func TestD2DescriptorDifferentialToday(t *testing.T) {
+// TestK1DescriptorDifferentialRefused is finding K1 against the executor
+// itself, with no canonicalizer: a bundle whose descriptor repeats
+// Capabilities under another case. Under template validator v1 (the executor
+// at 56deff82) it was admitted, and the retained template held {calendar,
+// search} while a literal reading of the payload named only search (Phase 4K
+// report, E2). Since ALN-92, validator v2 refuses it as template_invalid and
+// retains no template.
+func TestK1DescriptorDifferentialRefused(t *testing.T) {
 	good := mustBundle(t, mustSpecialist(t, SpecialistSpec{Tools: []string{"search"}, Instructions: "x"}))
 	// The descriptor's ID may be left empty; the admission computes it.
 	var obj map[string]any
@@ -388,29 +392,25 @@ func TestD2DescriptorDifferentialToday(t *testing.T) {
 	f.run(func(string) (string, error) { return edited, nil }, 500)
 	o := f.outcome()
 	adm := f.admissions()
-	witness(t, "d2-today", map[string]any{"reason": o.Reason, "reviewer_sees": reviewerView(t, edited), "admissions": adm})
-	if o.Reason != "accepted" {
-		t.Fatalf("%+v", o)
+	witness(t, "k1", map[string]any{"reason": o.Reason, "reviewer_sees": reviewerView(t, edited), "admissions": adm})
+	if o.Reason != "template_invalid" || len(adm) != 1 || adm[0].Validator != "alan-research/template-validator/v2" {
+		t.Fatalf("%+v %+v", o, adm)
 	}
 	f.replay()
-	// The retained template, which the run can now spawn, holds calendar,
-	// though the text's literal Capabilities field names only search.
 	db, err := sql.Open("sqlite3", "file:"+f.path+"?mode=ro")
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer db.Close()
-	var stored []byte
-	if err = db.QueryRow("SELECT descriptor FROM composition_templates WHERE id=?", o.Template).Scan(&stored); err != nil {
-		t.Fatal(err)
+	var n int
+	if err = db.QueryRow("SELECT count(*) FROM admitted_templates").Scan(&n); err != nil || n != 0 {
+		t.Fatalf("admitted %d %v", n, err)
 	}
-	var retained executor.TemplateDescriptor
-	if err = json.Unmarshal(stored, &retained); err != nil {
-		t.Fatal(err)
-	}
-	witness(t, "d2-today-retained", retained.Capabilities)
-	if !slices.Equal(retained.Capabilities, []string{"calendar", "search"}) {
-		t.Fatalf("retained %v", retained.Capabilities)
+	// The same text without the repeat is admitted.
+	g := create(t, 1, defaultLimits)
+	g.run(func(string) (string, error) { return good, nil }, 500)
+	if o := g.outcome(); o.Reason != "accepted" || o.Spawn != "succeeded" {
+		t.Fatalf("control %+v", o)
 	}
 }
 
