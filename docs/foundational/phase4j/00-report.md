@@ -1,6 +1,6 @@
 # Phase 4J: conditions for durable cross-store settlement, and its retention
 
-Status: research report, bounded models and one store measurement (ALN-85, base `alan-research` at `fc0243d1`). The tagged runtime is frozen for this cycle. Nothing here changes the executor, a store format, a public API or runtime semantics, and nothing here proposes such a change: the brief asks to stop for review first. The code is `research/settlement` (models, replay checker) and `research/crosshost/cost_test.go` (measurement). Failed predictions, model-construction errors and defective variants are part of the result and are kept below.
+Status: research report, bounded models and one store measurement (ALN-85, base `alan-research` at `fc0243d1`; merged as `74718aad`). The review decisions D1–D3 are in the [decision record](01-decisions.md); where they qualify a result below, the result says so. The tagged runtime is frozen for this cycle. Nothing here changes the executor, a store format, a public API or runtime semantics, and nothing here proposes such a change: the brief asks to stop for review first. The code is `research/settlement` (models, replay checker) and `research/crosshost/cost_test.go` (measurement). Failed predictions, model-construction errors and defective variants are part of the result and are kept below.
 
 ## Question
 
@@ -164,7 +164,7 @@ Counterexamples:
 
 So B may forget k only when both (i) and (ii) have ended. The model confirms each half: acknowledgement alone violates (i) (S1), lifetime alone violates (ii) (S2), and an acknowledgement sent before the adoption is durable re-opens (ii) after a crash (stuck). Reclamation therefore turns two things into safety preconditions of the receiver: a bound on message lifetime, or an exclusion that replaces it, and the sender's durable settlement. In the selected design the second was only a liveness property of the sender.
 
-**The bound.** Per-key rows can be bounded by the number of keys that are unacknowledged or whose sends are still possibly in flight. The rows for closed keys can be replaced by one compact exclusion: an acknowledged watermark per sender namespace, or a sender epoch registered at B. Retention becomes O(window) rows plus O(1) per namespace or epoch, and the compact exclusion must itself never be forgotten. Retiring a namespace leaves one row, "every key under this namespace is closed", and needs the sender's acknowledgement that it has settled every key in the namespace. That acknowledgement is reachable only under eventual communication (Q5).
+**The bound.** Per-key rows can be bounded by the number of keys that are unacknowledged or whose sends are still possibly in flight. The rows for closed keys can be replaced by one compact exclusion: an acknowledged watermark per sender namespace, or a sender epoch registered at B. Retention becomes O(window) rows plus O(1) per namespace or epoch, and the compact exclusion must itself never be forgotten. **Qualification (D3):** this bound holds only when the window of outstanding obligations is itself bounded, including under communication failure. Keys that may have reached the receiver cannot be settled during a permanent partition (Q5), so their records cannot be reclaimed, and a sender that keeps opening obligations during a partition grows the window without bound. Unrestricted admission during a permanent partition is therefore not compatible with both bounded retention and eventual settlement. The models had at most three keys and did not exercise this; it is an argument. Fence reclamation is also independent of history compaction: compaction neither suffices for nor authorizes it (D3). Retiring a namespace leaves one row, "every key under this namespace is closed", and needs the sender's acknowledgement that it has settled every key in the namespace. That acknowledgement is reachable only under eventual communication (Q5).
 
 **The compact exclusion inherits Q2.** A watermark or epoch at B is B's state. A restore that rolls it back re-opens every key above the restored value. Bounded retention does not remove the anchor obligation. It concentrates it onto fewer values.
 
@@ -223,11 +223,13 @@ What this phase adds, as bounded model results rather than theorems:
 
 ## Remaining obligations
 
-- The manuscript (Section 6.7) has no Phase 4J paragraph yet. It is held until the review the brief asks for, because the paragraph would state which assumptions are necessary, and that is the claim under review. Until then, the claim ledger records this report as present in documentation only.
+- The manuscript paragraph (Section 6.7, "Conditions and retention for cross-store settlement") was added after review under ALN-86 and carries D1–D3. It awaits review.
 - The sufficiency argument is for K = 3 in the model and prose in general. An unbounded proof, or a cross-check in an independent tool (for example TLA+ with TLC or Apalache), is open.
 - Nothing here is implemented in the runtime, by design. In particular, ALN-83 (adoption) and ALN-84 (first-class fence) remain unauthorized. The findings that bear on them are listed under "Questions for review" below, not proposed as changes.
 
 ## Questions for review
+
+Answered on 2026-12-14 as D1–D3 in the [decision record](01-decisions.md). The questions as asked:
 
 1. Should the adoption contract be first-wins with recorded conflicts (Q4.2), and should a Phase 4E release of a cross-store send be barred from authorizing a semantically equal retry (AD5)?
 2. Is an external anchor in scope for ALAN at all, or should "no receiver rollback" stay a stated hypothesis, as P3 of Phase 4I does?
