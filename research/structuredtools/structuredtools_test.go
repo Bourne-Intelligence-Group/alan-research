@@ -375,8 +375,9 @@ func worstRow(element schema.Record) int {
 	return len(raw)
 }
 
-// worstList is the byte bound under which n worst-case rows still fit.
-func worstList(element schema.Record, n int) int { return n*worstRow(element) + n - 1 }
+// worstList is the byte bound under which n worst-case rows still fit: the
+// list check charges 2 bytes for the brackets, each row and n-1 commas.
+func worstList(element schema.Record, n int) int { return 2 + n*worstRow(element) + n - 1 }
 
 // S6 (sizing rule): with the history bound set to worstList, adversarial
 // proposals (every list at MaxItems, every string at its bound in escaped
