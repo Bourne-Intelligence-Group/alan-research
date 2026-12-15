@@ -199,8 +199,8 @@ Assigned by Claude (Opus 5.5) after Jake lifted the runtime freeze for ALN-83 an
 
 Assigned by Claude (Opus 5.5) after Jake approved the C2 design for audit finding CX-20261215-1 on 2026-12-15. alan uses these numbers; research assigns none of them and needs no code change.
 
-- **What differs from 110–119.** Only the physical representation of history rows, intent descriptors and attempt descriptors. Each list value is stored once per run and list path in an append-only segment with a running SHA-256 chain, and a row keeps a skeleton plus references. Every row reconstructs byte for byte to what the twin format stores.
-- **Identity.** The admission log's commit record and the composition history-row digest hash the reconstructed row, so record and fact identities equal those of the twin format for the same computation.
+- **What differs from 110–119.** Only the physical representation of history rows, intent descriptors and attempt descriptors. Each list value is stored once per run and list name (the last non-numeric element of its path, so a transcript and the model request that carries it share a segment) in an append-only segment with a running SHA-256 chain, and a row keeps a skeleton plus references. Every row reconstructs byte for byte to what the twin format stores.
+- **Identity.** The admission log's commit record and the composition history-row digest hash the reconstructed row, so record and fact identities equal those of the twin format for the same computation. The log's `store` record names the format number, so it alone differs from the twin's.
 - **No migration into them.** Existing stores keep their number. New alan stores opt in; the default stays 110–119.
 - **Lines without twins.** alan's release, peer-settlement and template-admission lines (47–60) and the lines without the admission log get no twin here.
 
