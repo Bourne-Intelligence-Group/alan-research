@@ -40,6 +40,7 @@ Line references are to `main` at `5d7bc6b5` (research) and `origin/main` at `b42
 | 123 | research | 122 + receipt conflict | 122 promoted | `templateAdmissionConflictFormat`; `admissionLines[122].promoted` | Live from ALN-62. |
 | 124 | research | 120 + peer settlement | the release line 120 plus the sender adoption tables (`peer_adoptions`, `peer_adoption_conflicts`, `peer_late_results`) | `peerSettlementFormat` (`internal/executor/peer_settlement.go`); line in `admissionLines` | **Live** from ALN-83 (2026-12-14). Created only by `Provision.PeerSettlement`. See "Phase 4I runtime assignment". |
 | 125 | research | 124 + receipt conflict | 124 promoted | `peerSettlementConflictFormat`; `admissionLines[124].promoted` | Live from ALN-83. |
+| 126–135 | alan | — | alan's list-segment twins of 110–119 (ALN-104, assigned 2026-12-15): the same lines with every list value in history, intents and attempts stored once in append-only, SHA-256-chained segments. 126/127/128 twin 110/111/112, 129/130/131 twin 113/114/115, 132/133 twin 116/117, 134/135 twin 118/119. Markers `alan/<line>/log-v1/segments-v1` | alan's registry | Not used by research. See "List segments (126–135)". |
 
 ## Shared lineage (3–8)
 
@@ -193,6 +194,15 @@ Assigned by Claude (Opus 5.5) after Jake lifted the runtime freeze for ALN-83 an
 - **Structural check.** `peerSettlementGate` (called from `admissionGate`) requires the three adoption tables in 124 and 125 and refuses them in every other number.
 - **The receiver's fence needs no number.** `Store.FenceInput` writes a refused admission to the reserved subject `alan/input-fence` in the existing admission tables, so every format with an input admission table can hold a fence (ALN-84).
 - **alan.** 124 and 125 are research only. alan's port assigned 51–54 from its reserved block: adoption on its release line 47, its asset-scoped form 49, and the receipt-conflict promotion of each. 55–56 stay reserved.
+
+## List segments (126–135), assigned 2026-12-15 (ALN-104)
+
+Assigned by Claude (Opus 5.5) after Jake approved the C2 design for audit finding CX-20261215-1 on 2026-12-15. alan uses these numbers; research assigns none of them and needs no code change.
+
+- **What differs from 110–119.** Only the physical representation of history rows, intent descriptors and attempt descriptors. Each list value is stored once per run and list path in an append-only segment with a running SHA-256 chain, and a row keeps a skeleton plus references. Every row reconstructs byte for byte to what the twin format stores.
+- **Identity.** The admission log's commit record and the composition history-row digest hash the reconstructed row, so record and fact identities equal those of the twin format for the same computation.
+- **No migration into them.** Existing stores keep their number. New alan stores opt in; the default stays 110–119.
+- **Lines without twins.** alan's release, peer-settlement and template-admission lines (47–60) and the lines without the admission log get no twin here.
 
 ## Program semantics strings
 
