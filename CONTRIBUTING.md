@@ -2,6 +2,8 @@
 
 Thank you for looking at the ALAN research. It has one maintainer, so issues are the best place to start.
 
+Everyone taking part is expected to follow the [code of conduct](CODE_OF_CONDUCT.md).
+
 ## What helps most
 
 The project values a precise counterexample over a passing demo. Useful contributions include:
