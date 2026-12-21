@@ -1,6 +1,6 @@
 # Phase 5A: upgrading a running agent
 
-Status: research result with an independent bounded model and executable witnesses (Sprints I121, base `alan-research` `cc10badf`, `alan` `e54e194`, weekly synthesis 2026-12-20). Nothing here changes the executor, a store format, a registry, a public API or runtime behavior. The model is [`research/programevolution`](../../../research/programevolution). The companion records are the [invariant inventory](01-invariants.md), the [decision record](02-decision.md) and the [synthesis](03-synthesis.md). No manuscript paragraph has been written yet. It is held for review, as Phase 4J's was.
+Status: research result with an independent bounded model and executable witnesses (Sprints I121, base `alan-research` `cc10badf`, `alan` `e54e194`, weekly synthesis 2026-12-20). Nothing here changes the executor, a store format, a registry, a public API or runtime behavior. The model is [`research/programevolution`](../../../research/programevolution). The companion records are the [invariant inventory](01-invariants.md), the [decision record](02-decision.md) and the [synthesis](03-synthesis.md). The manuscript carries Theorem 5A.1 as Theorem 6.10 (§6.21), with Counterexample 6 (§7.6), submitted for review (I122). The proposed production design is [04-production-design.md](04-production-design.md).
 
 ## Abstract
 

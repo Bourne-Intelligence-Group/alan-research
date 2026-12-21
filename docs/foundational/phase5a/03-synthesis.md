@@ -79,3 +79,5 @@ Each is retained as an executable test.
 - E: this synthesis.
 
 Not done, and stated as remaining work: a manuscript paragraph and claim-ledger row. They are held for the maintainer's review, following the Phase 4J precedent. Theorem 5A.1 should enter the paper only after that review. The open items in paper §9 are recorded as conjectures and open questions, not pursued.
+
+**Follow-up (I122, 2026-12-21).** The maintainer approved Theorem 5A.1 for the manuscript in principle, with the final text subject to proof and editorial review, and approved a production design for single-store, protocol-preserving upgrades, design only. The manuscript now carries it as Definition 6.9 and Theorem 6.10 (§6.21) and Counterexample 6 (§7.6), with claim-ledger rows, for that review. The design is [04-production-design.md](04-production-design.md). Both are submitted for review. Nothing further proceeds until then.
