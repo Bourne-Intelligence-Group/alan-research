@@ -17,7 +17,6 @@ var (
 	recvReq1  = Instr{Op: Recv, Port: 1, Type: 1}
 	recvReq2  = Instr{Op: Recv, Port: 1, Type: 2}
 	recvNote  = Instr{Op: Recv, Port: 2, Type: 1}
-	recvNote2 = Instr{Op: Recv, Port: 2, Type: 2}
 	reply1    = Instr{Op: Reply, Type: 1}
 	reply2    = Instr{Op: Reply, Type: 2}
 	sendReq1  = Instr{Op: Send, Port: 1, Type: 1}
