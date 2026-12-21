@@ -1,0 +1,25 @@
+{
+ "MaxLen": 6,
+ "Programs": 2620,
+ "Pairs": 130740,
+ "Checks": 6814024,
+ "ResidualHolds": 934968,
+ "SliceAccepts": 581608,
+ "Unsound": 0,
+ "Incomplete": 353360,
+ "StraightLineUnsound": 501988,
+ "Examples": {
+  "incomplete": {
+   "Src": "[reply(t1) req(e1,t1) await(e1,t1) if(e1,+1) reply(t1)]",
+   "Dst": "[req(e1,t1) await(e1,t1) if(e1,+1) reply(t1)]",
+   "PC": 1,
+   "PC2": 1
+  },
+  "straight_line_unsound": {
+   "Src": "[req(e1,t1) await(e1,t1) if(e1,+1) reply(t1)]",
+   "Dst": "[req(e1,t1) await(e1,t1) reply(t1)]",
+   "PC": 0,
+   "PC2": 0
+  }
+ }
+}

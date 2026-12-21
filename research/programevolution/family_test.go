@@ -55,3 +55,38 @@ func TestFamily(t *testing.T) {
 		}
 	}
 }
+
+// TestDerivedFamily is bounded check 1 of the production design (§12): the
+// derived guard must admit upgrades, violate nothing, and never fail the two
+// claims it rests on (derive_not_aligned, derive_obligation_mismatch).
+// PROGEVO_MAXLEN and PROGEVO_DERIVED_OUT work as for TestFamily.
+func TestDerivedFamily(t *testing.T) {
+	rep := RunDerivedFamily(familyLen(t))
+	t.Log("\n" + rep.Text())
+	if out := os.Getenv("PROGEVO_DERIVED_OUT"); out != "" {
+		b, err := json.MarshalIndent(rep, "", " ")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(out, b, 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if rep.Truncated != 0 {
+		t.Fatalf("%d scenarios hit the state limit", rep.Truncated)
+	}
+	byName := map[string]GuardSummary{}
+	for _, g := range rep.Guards {
+		byName[g.Guard] = g
+	}
+	d := byName["derived"]
+	if d.Scenarios == 0 {
+		t.Fatal("derived admits no upgrade: vacuous")
+	}
+	if d.Violating != 0 {
+		t.Errorf("derived: %d violating scenarios: %v %v", d.Violating, d.Kinds, d.Examples)
+	}
+	if rep.Both != rep.DerivedPoints {
+		t.Errorf("derived admits at %d points where minimal does not", rep.DerivedPoints-rep.Both)
+	}
+}

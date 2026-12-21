@@ -51,12 +51,17 @@ const (
 	AwaitTerm
 	// Retry starts a new generation of the peer if the peer failed.
 	Retry
+	// If reads the result value of effect Eff and, when it is 1, skips the
+	// next Skip instructions. Only the static residual-protocol check
+	// (slice.go, I130 check 2) interprets it; the explorer does not.
+	If
 )
 
 // Instr is one instruction.
 type Instr struct {
 	Op              Op
 	Port, Type, Eff uint8
+	Skip            uint8 // If only
 }
 
 func (in Instr) String() string {
@@ -77,6 +82,8 @@ func (in Instr) String() string {
 		return "awaitterm"
 	case Retry:
 		return "retry"
+	case If:
+		return fmt.Sprintf("if(e%d,+%d)", in.Eff, in.Skip)
 	}
 	return "end"
 }
@@ -119,6 +126,12 @@ const (
 	// HostInput derives the new data value from a host value (the commit
 	// count), as a migration that reads a clock or a random source does.
 	HostInput
+	// Derive is the production design's derived transition
+	// (04-production-design.md §2): no state is carried. The destination's
+	// owed replies and data are recomputed by re-executing the destination
+	// over the run's recorded past (the consumed messages, in order). Effect
+	// records belong to the store, not the run's state, so they stay.
+	Derive
 )
 
 // Migration is a retained migration descriptor from one version to the next.
@@ -205,6 +218,12 @@ type Guard struct {
 	// Deterministic refuses a HostInput migration unless its input is
 	// retained (Mode.RetainHost).
 	Deterministic bool
+	// Derived admits only a Derive migration whose destination re-executes
+	// the run's recorded past exactly: the destination's first k
+	// instructions equal, in order, the k instructions the run executed in
+	// its current generation, and the destination PC is k. Other guards
+	// refuse Derive migrations, so the Phase 5A family is unchanged.
+	Derived bool
 }
 
 // protocol is the projection of a program suffix onto peer-visible
@@ -284,7 +303,13 @@ type eff struct {
 	Consumed bool
 }
 
-type traceStep struct{ Ver, PC uint8 }
+type traceStep struct {
+	Ver, PC uint8
+	// Got and Msg record the message a Recv consumed, as the executor's
+	// history row records its selected observation.
+	Got bool
+	Msg msg
+}
 
 type run struct {
 	Ver, Gen, PC, St uint8
@@ -352,7 +377,7 @@ func (s *state) key(mask uint32) string {
 		}
 		b = append(b, byte(len(r.Trace)))
 		for _, t := range r.Trace {
-			b = append(b, t.Ver, t.PC)
+			b = append(b, t.Ver, t.PC, boolByte(t.Got), t.Msg.ID, t.Msg.From, boolByte(t.Msg.Req))
 		}
 	}
 	b = append(b, s.Applied, boolByte(s.Requested), s.Crashes, s.Clock%2, s.NextMsg, s.Latest[0], s.Latest[1], byte(len(s.Admissions)))
@@ -380,6 +405,11 @@ const (
 	VReplayNondet      = "replay_cannot_reproduce"   // INV-R2
 	VReplayMisattrib   = "replay_misattributes_step" // INV-R1
 	VReplayAdmission   = "replay_rejects_admission"  // INV-R3
+	// Diagnostics of the derived-transition check (I130). They are charged
+	// to a Derived guard when it admits an upgrade and the claim it rests on
+	// fails in that state.
+	VDeriveNotAligned  = "derive_not_aligned"         // §4.2: derivation implies (A)
+	VDeriveObligations = "derive_obligation_mismatch" // §4.3: recomputed obligations equal O(σ)
 )
 
 // Finding is one violation with the shortest event path found to it.
@@ -604,6 +634,8 @@ func (x *explorer) step(s *state, i int) []string {
 				continue
 			}
 			r.Inbox = append(r.Inbox[:j:j], r.Inbox[j+1:]...)
+			r.Trace[len(r.Trace)-1].Got = true
+			r.Trace[len(r.Trace)-1].Msg = m
 			if m.Type != in.Type {
 				vs = append(vs, VSchemaConfusion)
 			}
@@ -789,6 +821,12 @@ func (x *explorer) admitted(s *state, g Guard, t Target) bool {
 	}
 	src := x.sc.Subjects[t.Run].Versions[t.From]
 	dst := x.sc.Subjects[t.Run].Versions[t.To]
+	if (t.Mig.Xform == Derive) != g.Derived {
+		return false
+	}
+	if g.Derived && !x.derivable(r, t.Run, dst, int(t.Mig.To)) {
+		return false
+	}
 	if g.AtRecv && (int(r.PC) >= len(src) || src[r.PC].Op != Recv) {
 		return false
 	}
@@ -847,9 +885,88 @@ func (x *explorer) passMask(s *state, step Step) uint32 {
 		}
 		if ok {
 			m |= 1 << gi
+			if g.Derived {
+				x.checkDerived(s, step, uint32(1)<<gi)
+			}
 		}
 	}
 	return m
+}
+
+// past is the sequence of instructions the run executed in its current
+// generation, each under the version that executed it.
+func (x *explorer) past(r *run, idx int) []Instr {
+	var out []Instr
+	for _, t := range r.Trace {
+		p := x.sc.Subjects[idx].Versions[t.Ver]
+		if int(t.PC) < len(p) {
+			out = append(out, p[t.PC])
+		}
+	}
+	return out
+}
+
+// derivable reports whether dst, re-executed over the run's recorded past,
+// reproduces it exactly and stops at to.
+func (x *explorer) derivable(r *run, idx int, dst Program, to int) bool {
+	past := x.past(r, idx)
+	if to != len(past) || to > len(dst) {
+		return false
+	}
+	for k, in := range past {
+		if dst[k] != in {
+			return false
+		}
+	}
+	return true
+}
+
+// derivedOwed recomputes the owed replies by re-executing dst's first to
+// instructions over the recorded consumed messages. It reads only the
+// trace, never r.Owed.
+func derivedOwed(r *run, dst Program, to int) []owed {
+	var out []owed
+	k := 0
+	for _, t := range r.Trace {
+		if k >= to {
+			break
+		}
+		switch in := dst[k]; in.Op {
+		case Recv:
+			if t.Got && t.Msg.Req {
+				out = append(out, owed{To: t.Msg.From, Msg: t.Msg.ID})
+			}
+		case Reply:
+			if len(out) > 0 {
+				out = out[1:]
+			}
+		}
+		k++
+	}
+	return out
+}
+
+// checkDerived tests the two claims a derived transition rests on, in the
+// state where a Derived guard admitted the step: that the derivation gives
+// alignment (A) as Phase 5A's guard defines it, and that the obligations it
+// recomputes are exactly the run's obligations O(σ) (carriage, §4.3).
+func (x *explorer) checkDerived(s *state, step Step, bit uint32) {
+	for _, t := range step {
+		r := &s.Runs[t.Run]
+		dst := x.sc.Subjects[t.Run].Versions[t.To]
+		to := int(t.Mig.To)
+		if prefixSummary(dst, to) != x.traceSummary(r, t.Run) {
+			x.report(VDeriveNotAligned, bit)
+		}
+		got := derivedOwed(r, dst, to)
+		same := len(got) == len(r.Owed)
+		for i := 0; same && i < len(got); i++ {
+			same = got[i] == r.Owed[i]
+		}
+		if !same {
+			x.report(VDeriveObligations, bit)
+		}
+	}
 }
 
 // migrate applies the state part of a transition.
@@ -861,9 +978,21 @@ func (x *explorer) migrate(s *state, t Target) []string {
 		from = r.HalfFrom
 	}
 	r.PC = t.Mig.To
-	dropped := !t.Mig.Carry && len(r.Owed) > 0
+	dropped := t.Mig.Xform != Derive && !t.Mig.Carry && len(r.Owed) > 0
 	if dropped {
 		r.Owed = nil
+	}
+	if t.Mig.Xform == Derive {
+		// Nothing is carried: the state is what the destination computes
+		// from the recorded past.
+		dst := x.sc.Subjects[t.Run].Versions[t.To]
+		r.Owed = derivedOwed(r, dst, int(t.Mig.To))
+		r.Data = 0
+		for _, in := range dst[:min(int(t.Mig.To), len(dst))] {
+			if in.Op == Recv {
+				r.Data++
+			}
+		}
 	}
 	if t.Mig.Xform == HostInput {
 		r.Data += s.Clock % 2
