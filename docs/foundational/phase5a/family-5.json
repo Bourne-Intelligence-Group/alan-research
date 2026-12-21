@@ -1,0 +1,585 @@
+{
+ "MaxLen": 5,
+ "Programs": 617,
+ "Pairs": 9461,
+ "Scenarios": 754912,
+ "States": 51925500,
+ "Truncated": 0,
+ "Guards": [
+  {
+   "Guard": "naive",
+   "Scenarios": 754912,
+   "Violating": 603030,
+   "Kinds": {
+    "awaits_absent_effect": 104612,
+    "dropped_reply_obligation": 441896,
+    "duplicate_logical_effect": 35924,
+    "message_schema_changed": 38392,
+    "orphaned_result": 66352,
+    "protocol_refusal": 31304,
+    "reply_without_request": 171540,
+    "stranded_message": 328386
+   },
+   "Examples": {
+    "awaits_absent_effect": {
+     "V1": "[recv(p1,t1) reply(t1)]",
+     "V2": "[req(e1,t1) await(e1,t1) recv(p1,t1) reply(t1)]",
+     "Migration": "pc0-\u003epc1 carry=true xform=0",
+     "Path": [
+      "P.v1.step(send(p1,t1))",
+      "upgrade#1"
+     ]
+    },
+    "dropped_reply_obligation": {
+     "V1": "[recv(p1,t1) reply(t1)]",
+     "V2": "[recv(p1,t2) reply(t1)]",
+     "Migration": "pc0-\u003epc0 carry=true xform=0",
+     "Path": [
+      "upgrade#1",
+      "P.v1.step(send(p1,t1))"
+     ]
+    },
+    "duplicate_logical_effect": {
+     "V1": "[req(e1,t1) recv(p1,t1) recv(p2,t1) reply(t1) await(e1,t1)]",
+     "V2": "[req(e1,t1) recv(p1,t2) recv(p2,t1) reply(t1) await(e1,t1)]",
+     "Migration": "pc1-\u003epc0 carry=true xform=0",
+     "Path": [
+      "A.v1.step(req(e1,t1))",
+      "upgrade#1",
+      "A.v2.step(req(e1,t1))"
+     ]
+    },
+    "message_schema_changed": {
+     "V1": "[recv(p1,t1) recv(p1,t1) recv(p2,t1) reply(t1) reply(t1)]",
+     "V2": "[recv(p1,t2) recv(p1,t1) recv(p2,t1) reply(t1) reply(t1)]",
+     "Migration": "pc0-\u003epc0 carry=true xform=0",
+     "Path": [
+      "P.v1.step(send(p1,t1))",
+      "upgrade#1",
+      "A.v2.step(recv(p1,t2))"
+     ]
+    },
+    "orphaned_result": {
+     "V1": "[recv(p1,t1) reply(t1) req(e1,t1) await(e1,t1)]",
+     "V2": "[recv(p1,t1) reply(t1) req(e1,t1) recv(p2,t1) await(e1,t1)]",
+     "Migration": "pc0-\u003epc2 carry=true xform=0",
+     "Path": [
+      "P.v1.step(send(p1,t1))",
+      "upgrade#1",
+      "A.v2.step(req(e1,t1))",
+      "A.dispatch(e1)",
+      "A.settle(e1)"
+     ]
+    },
+    "protocol_refusal": {
+     "V1": "[recv(p1,t1) recv(p1,t2) recv(p2,t1) reply(t1) reply(t1)]",
+     "V2": "[recv(p1,t2) recv(p1,t2) recv(p2,t1) reply(t1) reply(t1)]",
+     "Migration": "pc0-\u003epc0 carry=true xform=0",
+     "Path": [
+      "upgrade#1",
+      "P.v1.step(send(p1,t1))"
+     ]
+    },
+    "reply_without_request": {
+     "V1": "[recv(p1,t1) recv(p1,t1) recv(p2,t1) reply(t1) reply(t1)]",
+     "V2": "[recv(p1,t2) recv(p1,t1) recv(p2,t1) reply(t1) reply(t1)]",
+     "Migration": "pc0-\u003epc3 carry=true xform=0",
+     "Path": [
+      "upgrade#1",
+      "A.v2.step(reply(t1))"
+     ]
+    },
+    "stranded_message": {
+     "V1": "[recv(p1,t1) reply(t1)]",
+     "V2": "[recv(p2,t1) recv(p1,t1) reply(t1)]",
+     "Migration": "pc0-\u003epc0 carry=true xform=0",
+     "Path": [
+      "P.v1.step(send(p1,t1))",
+      "upgrade#1"
+     ]
+    }
+   }
+  },
+  {
+   "Guard": "hypothesis",
+   "Scenarios": 333998,
+   "Violating": 291034,
+   "Kinds": {
+    "awaits_absent_effect": 41556,
+    "dropped_reply_obligation": 226740,
+    "duplicate_logical_effect": 10300,
+    "message_schema_changed": 26424,
+    "orphaned_result": 17044,
+    "protocol_refusal": 21508,
+    "reply_without_request": 97784,
+    "stranded_message": 248594
+   },
+   "Examples": {
+    "awaits_absent_effect": {
+     "V1": "[recv(p1,t1) reply(t1)]",
+     "V2": "[req(e1,t1) await(e1,t1) recv(p1,t1) reply(t1)]",
+     "Migration": "pc0-\u003epc1 carry=true xform=0",
+     "Path": [
+      "P.v1.step(send(p1,t1))",
+      "upgrade#1"
+     ]
+    },
+    "dropped_reply_obligation": {
+     "V1": "[recv(p1,t1) reply(t1)]",
+     "V2": "[recv(p1,t2) reply(t1)]",
+     "Migration": "pc0-\u003epc0 carry=true xform=0",
+     "Path": [
+      "upgrade#1",
+      "P.v1.step(send(p1,t1))"
+     ]
+    },
+    "duplicate_logical_effect": {
+     "V1": "[req(e1,t1) recv(p1,t1) recv(p2,t1) reply(t1) await(e1,t1)]",
+     "V2": "[req(e1,t1) recv(p1,t2) recv(p2,t1) reply(t1) await(e1,t1)]",
+     "Migration": "pc1-\u003epc0 carry=true xform=0",
+     "Path": [
+      "A.v1.step(req(e1,t1))",
+      "A.dispatch(e1)",
+      "A.settle(e1)",
+      "upgrade#1",
+      "A.v2.step(req(e1,t1))"
+     ]
+    },
+    "message_schema_changed": {
+     "V1": "[recv(p1,t1) recv(p1,t1) recv(p2,t1) reply(t1) reply(t1)]",
+     "V2": "[recv(p1,t2) recv(p1,t1) recv(p2,t1) reply(t1) reply(t1)]",
+     "Migration": "pc0-\u003epc0 carry=true xform=0",
+     "Path": [
+      "P.v1.step(send(p1,t1))",
+      "upgrade#1",
+      "A.v2.step(recv(p1,t2))"
+     ]
+    },
+    "orphaned_result": {
+     "V1": "[recv(p1,t1) reply(t1) req(e1,t1) await(e1,t1)]",
+     "V2": "[recv(p1,t1) reply(t1) req(e1,t1) recv(p2,t1) await(e1,t1)]",
+     "Migration": "pc0-\u003epc2 carry=true xform=0",
+     "Path": [
+      "P.v1.step(send(p1,t1))",
+      "upgrade#1",
+      "A.v2.step(req(e1,t1))",
+      "A.dispatch(e1)",
+      "A.settle(e1)"
+     ]
+    },
+    "protocol_refusal": {
+     "V1": "[recv(p1,t1) recv(p1,t2) recv(p2,t1) reply(t1) reply(t1)]",
+     "V2": "[recv(p1,t2) recv(p1,t2) recv(p2,t1) reply(t1) reply(t1)]",
+     "Migration": "pc0-\u003epc0 carry=true xform=0",
+     "Path": [
+      "upgrade#1",
+      "P.v1.step(send(p1,t1))"
+     ]
+    },
+    "reply_without_request": {
+     "V1": "[recv(p1,t1) recv(p1,t1) recv(p2,t1) reply(t1) reply(t1)]",
+     "V2": "[recv(p1,t2) recv(p1,t1) recv(p2,t1) reply(t1) reply(t1)]",
+     "Migration": "pc0-\u003epc3 carry=true xform=0",
+     "Path": [
+      "upgrade#1",
+      "A.v2.step(reply(t1))"
+     ]
+    },
+    "stranded_message": {
+     "V1": "[recv(p1,t1) reply(t1)]",
+     "V2": "[recv(p2,t1) recv(p1,t1) reply(t1)]",
+     "Migration": "pc0-\u003epc0 carry=true xform=0",
+     "Path": [
+      "P.v1.step(send(p1,t1))",
+      "upgrade#1"
+     ]
+    }
+   }
+  },
+  {
+   "Guard": "sufficient",
+   "Scenarios": 15384,
+   "Violating": 0,
+   "Kinds": {},
+   "Examples": {}
+  },
+  {
+   "Guard": "minimal",
+   "Scenarios": 24168,
+   "Violating": 0,
+   "Kinds": {},
+   "Examples": {}
+  },
+  {
+   "Guard": "sufficient-without-at_recv",
+   "Scenarios": 22384,
+   "Violating": 0,
+   "Kinds": {},
+   "Examples": {}
+  },
+  {
+   "Guard": "sufficient-without-no_open_effects",
+   "Scenarios": 16000,
+   "Violating": 0,
+   "Kinds": {},
+   "Examples": {}
+  },
+  {
+   "Guard": "sufficient-without-no_unconsumed",
+   "Scenarios": 16000,
+   "Violating": 0,
+   "Kinds": {},
+   "Examples": {}
+  },
+  {
+   "Guard": "sufficient-without-inbox",
+   "Scenarios": 15384,
+   "Violating": 0,
+   "Kinds": {},
+   "Examples": {}
+  },
+  {
+   "Guard": "sufficient-without-interface",
+   "Scenarios": 15384,
+   "Violating": 0,
+   "Kinds": {},
+   "Examples": {}
+  },
+  {
+   "Guard": "sufficient-without-carry",
+   "Scenarios": 17520,
+   "Violating": 2136,
+   "Kinds": {
+    "dropped_reply_obligation": 2136,
+    "message_schema_changed": 80,
+    "reply_without_request": 2136
+   },
+   "Examples": {
+    "dropped_reply_obligation": {
+     "V1": "[recv(p1,t1) recv(p2,t1) reply(t1) req(e1,t1) await(e1,t1)]",
+     "V2": "[recv(p1,t1) recv(p2,t1) reply(t1)]",
+     "Migration": "pc1-\u003epc1 carry=false xform=0",
+     "Path": [
+      "P.v1.step(send(p1,t1))",
+      "A.v1.step(recv(p1,t1))",
+      "P.v1.step(send(p2,t1))",
+      "upgrade#1",
+      "A.v2.step(recv(p2,t1))",
+      "A.v2.step(reply(t1))",
+      "A.v2.step(end)"
+     ]
+    },
+    "message_schema_changed": {
+     "V1": "[recv(p1,t1) recv(p2,t1) reply(t1) recv(p1,t1) reply(t2)]",
+     "V2": "[recv(p1,t1) recv(p2,t1) reply(t1) recv(p1,t1) reply(t2) req(e1,t1) await(e1,t1)]",
+     "Migration": "pc1-\u003epc1 carry=false xform=0",
+     "Path": [
+      "P.v1.step(send(p1,t1))",
+      "A.v1.step(recv(p1,t1))",
+      "P.v1.step(send(p2,t1))",
+      "P.v1.step(send(p1,t1))",
+      "upgrade#1",
+      "A.v2.step(recv(p2,t1))",
+      "A.v2.step(reply(t1))",
+      "A.v2.step(recv(p1,t1))",
+      "A.v2.step(reply(t2))",
+      "P.v1.step(recv(p0,t1))"
+     ]
+    },
+    "reply_without_request": {
+     "V1": "[recv(p1,t1) recv(p2,t1) reply(t1)]",
+     "V2": "[recv(p1,t1) recv(p2,t1) reply(t1) req(e1,t1) await(e1,t1)]",
+     "Migration": "pc1-\u003epc1 carry=false xform=0",
+     "Path": [
+      "P.v1.step(send(p1,t1))",
+      "A.v1.step(recv(p1,t1))",
+      "P.v1.step(send(p2,t1))",
+      "upgrade#1",
+      "A.v2.step(recv(p2,t1))",
+      "A.v2.step(reply(t1))"
+     ]
+    }
+   }
+  },
+  {
+   "Guard": "sufficient-without-align",
+   "Scenarios": 35490,
+   "Violating": 6428,
+   "Kinds": {
+    "awaits_absent_effect": 6428,
+    "dropped_reply_obligation": 4440,
+    "duplicate_logical_effect": 996,
+    "stranded_message": 6300
+   },
+   "Examples": {
+    "awaits_absent_effect": {
+     "V1": "[recv(p1,t1) reply(t1)]",
+     "V2": "[req(e1,t1) await(e1,t1) recv(p1,t1) reply(t1)]",
+     "Migration": "pc0-\u003epc1 carry=true xform=0",
+     "Path": [
+      "P.v1.step(send(p1,t1))",
+      "upgrade#1"
+     ]
+    },
+    "dropped_reply_obligation": {
+     "V1": "[recv(p1,t1) reply(t1)]",
+     "V2": "[req(e1,t1) await(e1,t1) recv(p1,t1) reply(t1)]",
+     "Migration": "pc0-\u003epc1 carry=true xform=0",
+     "Path": [
+      "P.v1.step(send(p1,t1))",
+      "upgrade#1"
+     ]
+    },
+    "duplicate_logical_effect": {
+     "V1": "[req(e1,t1) await(e1,t1) recv(p1,t1) recv(p2,t1) reply(t1)]",
+     "V2": "[recv(p2,t1) req(e1,t1) await(e1,t1) recv(p1,t1) recv(p2,t1) reply(t1)]",
+     "Migration": "pc2-\u003epc1 carry=true xform=0",
+     "Path": [
+      "A.v1.step(req(e1,t1))",
+      "A.dispatch(e1)",
+      "A.settle(e1)",
+      "A.v1.step(await(e1,t1))",
+      "upgrade#1",
+      "A.v2.step(req(e1,t1))"
+     ]
+    },
+    "stranded_message": {
+     "V1": "[recv(p1,t1) reply(t1)]",
+     "V2": "[req(e1,t1) await(e1,t1) recv(p1,t1) reply(t1)]",
+     "Migration": "pc0-\u003epc1 carry=true xform=0",
+     "Path": [
+      "P.v1.step(send(p1,t1))",
+      "upgrade#1"
+     ]
+    }
+   }
+  },
+  {
+   "Guard": "sufficient-without-residual",
+   "Scenarios": 25354,
+   "Violating": 6592,
+   "Kinds": {
+    "dropped_reply_obligation": 4000,
+    "message_schema_changed": 1344,
+    "orphaned_result": 724,
+    "stranded_message": 2364
+   },
+   "Examples": {
+    "dropped_reply_obligation": {
+     "V1": "[recv(p1,t1) reply(t1)]",
+     "V2": "[recv(p2,t1) recv(p1,t1) reply(t1)]",
+     "Migration": "pc0-\u003epc0 carry=true xform=0",
+     "Path": [
+      "P.v1.step(send(p1,t1))",
+      "upgrade#1"
+     ]
+    },
+    "message_schema_changed": {
+     "V1": "[recv(p1,t1) recv(p1,t1) recv(p2,t1) reply(t1) reply(t1)]",
+     "V2": "[recv(p1,t2) recv(p1,t1) recv(p2,t1) reply(t1) reply(t1)]",
+     "Migration": "pc0-\u003epc0 carry=true xform=0",
+     "Path": [
+      "P.v1.step(send(p1,t1))",
+      "upgrade#1",
+      "A.v2.step(recv(p1,t2))"
+     ]
+    },
+    "orphaned_result": {
+     "V1": "[recv(p1,t1) req(e1,t1) reply(t1) await(e1,t1)]",
+     "V2": "[recv(p1,t1) req(e1,t1) recv(p2,t1) reply(t1) await(e1,t1)]",
+     "Migration": "pc0-\u003epc0 carry=true xform=0",
+     "Path": [
+      "P.v1.step(send(p1,t1))",
+      "upgrade#1",
+      "A.v2.step(recv(p1,t1))",
+      "A.v2.step(req(e1,t1))",
+      "A.dispatch(e1)",
+      "A.settle(e1)"
+     ]
+    },
+    "stranded_message": {
+     "V1": "[recv(p1,t1) reply(t1)]",
+     "V2": "[recv(p2,t1) recv(p1,t1) reply(t1)]",
+     "Migration": "pc0-\u003epc0 carry=true xform=0",
+     "Path": [
+      "P.v1.step(send(p1,t1))",
+      "upgrade#1"
+     ]
+    }
+   }
+  },
+  {
+   "Guard": "minimal-without-interface",
+   "Scenarios": 24168,
+   "Violating": 0,
+   "Kinds": {},
+   "Examples": {}
+  },
+  {
+   "Guard": "minimal-without-carry",
+   "Scenarios": 30280,
+   "Violating": 6112,
+   "Kinds": {
+    "dropped_reply_obligation": 6112,
+    "message_schema_changed": 512,
+    "reply_without_request": 6112
+   },
+   "Examples": {
+    "dropped_reply_obligation": {
+     "V1": "[recv(p1,t1) reply(t1) req(e1,t1) await(e1,t1)]",
+     "V2": "[recv(p1,t1) reply(t1)]",
+     "Migration": "pc1-\u003epc1 carry=false xform=0",
+     "Path": [
+      "P.v1.step(send(p1,t1))",
+      "A.v1.step(recv(p1,t1))",
+      "upgrade#1",
+      "A.v2.step(reply(t1))",
+      "A.v2.step(end)"
+     ]
+    },
+    "message_schema_changed": {
+     "V1": "[recv(p1,t1) reply(t1) recv(p1,t1) reply(t2)]",
+     "V2": "[recv(p1,t1) reply(t1) recv(p1,t1) reply(t2) req(e1,t1) await(e1,t1)]",
+     "Migration": "pc1-\u003epc1 carry=false xform=0",
+     "Path": [
+      "P.v1.step(send(p1,t1))",
+      "A.v1.step(recv(p1,t1))",
+      "P.v1.step(send(p1,t1))",
+      "upgrade#1",
+      "A.v2.step(reply(t1))",
+      "A.v2.step(recv(p1,t1))",
+      "A.v2.step(reply(t2))",
+      "P.v1.step(recv(p0,t1))"
+     ]
+    },
+    "reply_without_request": {
+     "V1": "[recv(p1,t1) reply(t1)]",
+     "V2": "[recv(p1,t1) reply(t1) req(e1,t1) await(e1,t1)]",
+     "Migration": "pc1-\u003epc1 carry=false xform=0",
+     "Path": [
+      "P.v1.step(send(p1,t1))",
+      "A.v1.step(recv(p1,t1))",
+      "upgrade#1",
+      "A.v2.step(reply(t1))"
+     ]
+    }
+   }
+  },
+  {
+   "Guard": "minimal-without-align",
+   "Scenarios": 99272,
+   "Violating": 28964,
+   "Kinds": {
+    "awaits_absent_effect": 19304,
+    "dropped_reply_obligation": 9040,
+    "duplicate_logical_effect": 5840,
+    "orphaned_result": 7748,
+    "stranded_message": 9928
+   },
+   "Examples": {
+    "awaits_absent_effect": {
+     "V1": "[recv(p1,t1) reply(t1)]",
+     "V2": "[req(e1,t1) await(e1,t1) recv(p1,t1) reply(t1)]",
+     "Migration": "pc0-\u003epc1 carry=true xform=0",
+     "Path": [
+      "P.v1.step(send(p1,t1))",
+      "upgrade#1"
+     ]
+    },
+    "dropped_reply_obligation": {
+     "V1": "[recv(p1,t1) reply(t1)]",
+     "V2": "[req(e1,t1) await(e1,t1) recv(p1,t1) reply(t1)]",
+     "Migration": "pc0-\u003epc1 carry=true xform=0",
+     "Path": [
+      "P.v1.step(send(p1,t1))",
+      "upgrade#1"
+     ]
+    },
+    "duplicate_logical_effect": {
+     "V1": "[req(e1,t1) recv(p1,t1) recv(p2,t1) reply(t1) await(e1,t1)]",
+     "V2": "[recv(p2,t1) req(e1,t1) recv(p1,t1) recv(p2,t1) reply(t1) await(e1,t1)]",
+     "Migration": "pc1-\u003epc1 carry=true xform=0",
+     "Path": [
+      "A.v1.step(req(e1,t1))",
+      "upgrade#1",
+      "A.v2.step(req(e1,t1))"
+     ]
+    },
+    "orphaned_result": {
+     "V1": "[req(e1,t1) recv(p1,t1) reply(t1) await(e1,t1)]",
+     "V2": "[req(e2,t1) await(e2,t1) req(e1,t1) recv(p1,t1) reply(t1) await(e1,t1)]",
+     "Migration": "pc1-\u003epc1 carry=true xform=0",
+     "Path": [
+      "A.v1.step(req(e1,t1))",
+      "A.dispatch(e1)",
+      "A.settle(e1)",
+      "P.v1.step(send(p1,t1))",
+      "upgrade#1"
+     ]
+    },
+    "stranded_message": {
+     "V1": "[recv(p1,t1) reply(t1)]",
+     "V2": "[req(e1,t1) await(e1,t1) recv(p1,t1) reply(t1)]",
+     "Migration": "pc0-\u003epc1 carry=true xform=0",
+     "Path": [
+      "P.v1.step(send(p1,t1))",
+      "upgrade#1"
+     ]
+    }
+   }
+  },
+  {
+   "Guard": "minimal-without-residual",
+   "Scenarios": 44872,
+   "Violating": 11664,
+   "Kinds": {
+    "dropped_reply_obligation": 7144,
+    "message_schema_changed": 1680,
+    "orphaned_result": 3196,
+    "stranded_message": 3468
+   },
+   "Examples": {
+    "dropped_reply_obligation": {
+     "V1": "[recv(p1,t1) reply(t1)]",
+     "V2": "[recv(p2,t1) recv(p1,t1) reply(t1)]",
+     "Migration": "pc0-\u003epc0 carry=true xform=0",
+     "Path": [
+      "P.v1.step(send(p1,t1))",
+      "upgrade#1"
+     ]
+    },
+    "message_schema_changed": {
+     "V1": "[recv(p1,t1) recv(p1,t1) recv(p2,t1) reply(t1) reply(t1)]",
+     "V2": "[recv(p1,t2) recv(p1,t1) recv(p2,t1) reply(t1) reply(t1)]",
+     "Migration": "pc0-\u003epc0 carry=true xform=0",
+     "Path": [
+      "P.v1.step(send(p1,t1))",
+      "upgrade#1",
+      "A.v2.step(recv(p1,t2))"
+     ]
+    },
+    "orphaned_result": {
+     "V1": "[req(e1,t1) recv(p1,t1) reply(t1) await(e1,t1)]",
+     "V2": "[req(e1,t1) recv(p2,t1) recv(p1,t1) reply(t1) await(e1,t1)]",
+     "Migration": "pc0-\u003epc0 carry=true xform=0",
+     "Path": [
+      "P.v1.step(send(p1,t1))",
+      "upgrade#1",
+      "A.v2.step(req(e1,t1))",
+      "A.dispatch(e1)",
+      "A.settle(e1)"
+     ]
+    },
+    "stranded_message": {
+     "V1": "[recv(p1,t1) reply(t1)]",
+     "V2": "[recv(p2,t1) recv(p1,t1) reply(t1)]",
+     "Migration": "pc0-\u003epc0 carry=true xform=0",
+     "Path": [
+      "P.v1.step(send(p1,t1))",
+      "upgrade#1"
+     ]
+    }
+   }
+  }
+ ]
+}
