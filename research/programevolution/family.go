@@ -305,3 +305,114 @@ func (r FamilyReport) Text() string {
 	}
 	return b.String()
 }
+
+// Guards of the derived-transition check (I130). Derived is the production
+// design's admission rule: re-execution plus the residual protocol.
+// DerivedOnly drops the residual protocol, to show what derivation alone
+// does not establish.
+var (
+	Derived     = Guard{Name: "derived", Derived: true, Residual: true, Deterministic: true}
+	DerivedOnly = Guard{Name: "derived-without-residual", Derived: true, Deterministic: true}
+)
+
+// DerivedReport is the outcome of the derived-transition family.
+type DerivedReport struct {
+	MaxLen    int
+	Programs  int
+	Pairs     int
+	Scenarios int
+	States    int
+	Truncated int
+	Guards    []GuardSummary
+	// Points counts (pair, source position) points. MinimalPoints is the
+	// number at which the Phase 5A minimal guard admits some single-point
+	// upgrade (any destination position, carrying obligations);
+	// DerivedPoints the number at which the derived guard admits one; Both
+	// the number at which both do. Minimal admits alignment up to a
+	// permutation of the past, so DerivedPoints <= MinimalPoints measures
+	// what the stricter production rule refuses.
+	Points, MinimalPoints, DerivedPoints, Both int
+}
+
+// RunDerivedFamily enumerates the same pairs as RunFamily. For each source
+// position it explores every Derive migration (each destination position)
+// under the derived guards, and every carrying Keep migration under Minimal.
+func RunDerivedFamily(maxLen int) DerivedReport {
+	guards := []Guard{Derived, DerivedOnly, Minimal}
+	rep := DerivedReport{MaxLen: maxLen}
+	sums := make([]GuardSummary, len(guards))
+	for i, g := range guards {
+		sums[i] = GuardSummary{Guard: g.Name, Kinds: map[string]int{}, Examples: map[string]Example{}}
+	}
+	progs := Programs(maxLen)
+	rep.Programs = len(progs)
+	for _, v1 := range progs {
+		for _, v2 := range Edits(v1, maxLen+2) {
+			rep.Pairs++
+			for from := 0; from <= len(v1); from++ {
+				rep.Points++
+				var minimalHere, derivedHere bool
+				for to := 0; to <= len(v2); to++ {
+					for _, m := range []Migration{
+						{From: uint8(from), To: uint8(to), Xform: Derive},
+						{From: uint8(from), To: uint8(to), Carry: true},
+					} {
+						sc := &Scenario{
+							Name:       fmt.Sprintf("%s->%s %s", v1, v2, m),
+							Subjects:   [2]Subject{{Name: "A", Versions: []Program{v1, v2}}, {Name: "P", Versions: []Program{Client(v1)}}},
+							Steps:      []Step{{{Run: 0, From: 0, To: 1, Mig: m}}},
+							Guards:     guards,
+							Mode:       FamilyMode,
+							MaxCrashes: 1,
+						}
+						r := Explore(sc, 200000)
+						rep.Scenarios++
+						rep.States += r.States
+						if r.Truncated {
+							rep.Truncated++
+						}
+						if r.Upgrades[0] > 0 {
+							derivedHere = true
+						}
+						if r.Upgrades[2] > 0 {
+							minimalHere = true
+						}
+						for gi := range guards {
+							if r.Upgrades[gi] == 0 {
+								continue
+							}
+							s := &sums[gi]
+							s.Scenarios++
+							if len(r.Findings[gi]) > 0 {
+								s.Violating++
+							}
+							for kind, f := range r.Findings[gi] {
+								s.Kinds[kind]++
+								if e, ok := s.Examples[kind]; !ok || len(f.Path) < len(e.Path) {
+									s.Examples[kind] = Example{V1: v1.String(), V2: v2.String(), Migration: m.String(), Path: f.Path}
+								}
+							}
+						}
+					}
+				}
+				if minimalHere {
+					rep.MinimalPoints++
+				}
+				if derivedHere {
+					rep.DerivedPoints++
+				}
+				if minimalHere && derivedHere {
+					rep.Both++
+				}
+			}
+		}
+	}
+	rep.Guards = sums
+	return rep
+}
+
+// Text renders a derived-family report.
+func (r DerivedReport) Text() string {
+	f := FamilyReport{MaxLen: r.MaxLen, Programs: r.Programs, Pairs: r.Pairs, Scenarios: r.Scenarios, States: r.States, Truncated: r.Truncated, Guards: r.Guards}
+	return f.Text() + fmt.Sprintf("points=%d minimal=%d derived=%d both=%d\n", r.Points, r.MinimalPoints, r.DerivedPoints, r.Both)
+}

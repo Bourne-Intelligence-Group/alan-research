@@ -1,0 +1,91 @@
+{
+ "MaxLen": 5,
+ "Programs": 617,
+ "Pairs": 9461,
+ "Scenarios": 754912,
+ "States": 31950709,
+ "Truncated": 0,
+ "Guards": [
+  {
+   "Guard": "derived",
+   "Scenarios": 15140,
+   "Violating": 0,
+   "Kinds": {},
+   "Examples": {}
+  },
+  {
+   "Guard": "derived-without-residual",
+   "Scenarios": 31154,
+   "Violating": 11198,
+   "Kinds": {
+    "dropped_reply_obligation": 7396,
+    "message_schema_changed": 2212,
+    "orphaned_result": 1914,
+    "protocol_refusal": 4486,
+    "stranded_message": 3476
+   },
+   "Examples": {
+    "dropped_reply_obligation": {
+     "V1": "[recv(p1,t1) reply(t1)]",
+     "V2": "[recv(p1,t2) reply(t1)]",
+     "Migration": "pc0-\u003epc0 carry=false xform=2",
+     "Path": [
+      "upgrade#1",
+      "P.v1.step(send(p1,t1))"
+     ]
+    },
+    "message_schema_changed": {
+     "V1": "[recv(p1,t1) recv(p1,t1) recv(p2,t1) reply(t1) reply(t1)]",
+     "V2": "[recv(p1,t2) recv(p1,t1) recv(p2,t1) reply(t1) reply(t1)]",
+     "Migration": "pc0-\u003epc0 carry=false xform=2",
+     "Path": [
+      "P.v1.step(send(p1,t1))",
+      "upgrade#1",
+      "A.v2.step(recv(p1,t2))"
+     ]
+    },
+    "orphaned_result": {
+     "V1": "[req(e1,t1) recv(p1,t1) reply(t1) await(e1,t1)]",
+     "V2": "[req(e1,t1) recv(p1,t2) reply(t1) await(e1,t1)]",
+     "Migration": "pc0-\u003epc0 carry=false xform=2",
+     "Path": [
+      "upgrade#1",
+      "A.v2.step(req(e1,t1))",
+      "A.dispatch(e1)",
+      "A.settle(e1)",
+      "P.v1.step(send(p1,t1))"
+     ]
+    },
+    "protocol_refusal": {
+     "V1": "[recv(p1,t1) recv(p1,t2) recv(p2,t1) reply(t1) reply(t1)]",
+     "V2": "[recv(p1,t2) recv(p1,t2) recv(p2,t1) reply(t1) reply(t1)]",
+     "Migration": "pc0-\u003epc0 carry=false xform=2",
+     "Path": [
+      "upgrade#1",
+      "P.v1.step(send(p1,t1))"
+     ]
+    },
+    "stranded_message": {
+     "V1": "[recv(p1,t1) reply(t1)]",
+     "V2": "[recv(p2,t1) recv(p1,t1) reply(t1)]",
+     "Migration": "pc0-\u003epc0 carry=false xform=2",
+     "Path": [
+      "P.v1.step(send(p1,t1))",
+      "upgrade#1"
+     ]
+    }
+   }
+  },
+  {
+   "Guard": "minimal",
+   "Scenarios": 15140,
+   "Violating": 0,
+   "Kinds": {},
+   "Examples": {}
+  }
+ ],
+ "Points": 54466,
+ "MinimalPoints": 15140,
+ "DerivedPoints": 15140,
+ "Both": 15140
+}
