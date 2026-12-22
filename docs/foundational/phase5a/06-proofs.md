@@ -1,8 +1,8 @@
 # Phase 5A: the design's two proof sketches, attempted
 
-Status: **research result, for the maintainer's review** (Sprints I142, 2026-12-22). Reviewed by separate AI agents (§7), not by a human expert and not machine-checked.
+Status: **research result** (Sprints I142, 2026-12-22). The maintainer accepted the weaker guarantee and rules D1 to D3 and R1 to R3 for the design on 2026-12-22 (§8). Reviewed by separate AI agents (§7), not by a human expert and not machine-checked.
 
-This record attempts the two arguments the [production design](04-production-design.md) left as sketches: §4.3 (a successful derivation carries every obligation) and §5 (peer-slice identity implies the residual protocol (R)). **Neither holds as written.** Each fails on concrete programs that the compiler accepts. Each has a corrected form that is proved below, under stated hypotheses. Nothing here changes the executor, a format, an API or runtime behavior, and no upgrade is implemented.
+This record attempts the two arguments the [production design](04-production-design.md) left as sketches: §4.3 (a successful derivation carries every obligation) and §5 (peer-slice identity implies the residual protocol (R)). References to the design here mean its version at `ee01fba7`, before the corrected rules were adopted. **Neither holds as written.** Each fails on concrete programs that the compiler accepts. Each has a corrected form that is proved below, under stated hypotheses. Nothing here changes the executor, a format, an API or runtime behavior, and no upgrade is implemented.
 
 Notation follows [the paper](00-paper.md) §7.1. P is the source version, P′ the destination, σ the run's state at the transition, σ′ the derived state. "Reducer" means `Reduce` in `internal/executor/program.go`, read at `c0be3dac`.
 
@@ -204,7 +204,6 @@ The bounded results of Phase 5A are not affected by the last one: that model has
 
 **Disposition: COMPLETE.** Both sketches are falsified as written, and corrected forms are proved under (H1) to (H5).
 
-## 8. Left for the maintainer
+## 8. The maintainer's decision
 
-1. **Which guarantee?** (R°) or literal (R), §3.5. Recommended: (R°). Literal (R) refuses almost every useful upgrade.
-2. **Whether to adopt rules D1 to D3 and R1 to R3**, with a static check for (H2), into the production design. They are recorded there as proposed corrections. No implementation is authorized.
+On 2026-12-22 at 18:23 UTC the maintainer chose (R°) over literal (R) as the design's target (§3.5), with rules D1 to D3 and R1 to R3 added to the [production design](04-production-design.md) (§4.2, §4.3, §4.5 and §5 there; Sprints I145). No implementation is authorized. A static check for (H2) was not part of that decision, so (H2) stays an assumption.
