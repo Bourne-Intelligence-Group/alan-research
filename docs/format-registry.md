@@ -41,6 +41,7 @@ Line references are to `main` at `5d7bc6b5` (research) and `origin/main` at `b42
 | 124 | research | 120 + peer settlement | the release line 120 plus the sender adoption tables (`peer_adoptions`, `peer_adoption_conflicts`, `peer_late_results`) | `peerSettlementFormat` (`internal/executor/peer_settlement.go`); line in `admissionLines` | **Live** from ALN-83 (2026-12-14). Created only by `Provision.PeerSettlement`. See "Phase 4I runtime assignment". |
 | 125 | research | 124 + receipt conflict | 124 promoted | `peerSettlementConflictFormat`; `admissionLines[124].promoted` | Live from ALN-83. |
 | 126–135 | alan | — | alan's list-segment twins of 110–119 (ALN-104, assigned 2026-12-15): the same lines with every list value in history, intents and attempts stored once in append-only, SHA-256-chained segments. 126/127/128 twin 110/111/112, 129/130/131 twin 113/114/115, 132/133 twin 116/117, 134/135 twin 118/119. Markers `alan/<line>/log-v1/segments-v1` | alan's registry | Not used by research. See "List segments (126–135)". |
+| 136–145 | alan | — | alan's admission-order twins of 126–135 (ALN-136, assigned 2026-12-22): the same tables and rows, with receives consuming the eligible pending observation admitted first. 136/137/138 twin 126/127/128, 139/140/141 twin 129/130/131, 142/143 twin 132/133, 144/145 twin 134/135. Markers `alan/<line>/log-v1/segments-v1/admission-order-v1` | alan's registry | Not used by research. See "Admission order (136–145)". |
 
 ## Shared lineage (3–8)
 
@@ -203,6 +204,16 @@ Assigned by Claude (Opus 5.5) after Jake approved the C2 design for audit findin
 - **Identity.** The admission log's commit record and the composition history-row digest hash the reconstructed row, so record and fact identities equal those of the twin format for the same computation. The log's `store` record names the format number, so it alone differs from the twin's.
 - **No migration into them.** Existing stores keep their number. New alan stores opt in; the default stays 110–119.
 - **Lines without twins.** alan's release, peer-settlement and template-admission lines (47–60) and the lines without the admission log get no twin here.
+
+## Admission order (136–145), assigned 2026-12-22 (ALN-136)
+
+Assigned by Claude (Opus 5.6) after Jake authorized fixing [alan #112](https://github.com/Bourne-Intelligence-Group/alan/issues/112) on 2026-12-22. alan uses these numbers; research assigns none of them and needs no code change.
+
+- **What differs from 126–135.** One rule. When several pending observations could satisfy a receive, the one admitted first is consumed, where admission order is the position of the observation's record in the admission log. Every earlier format, research's included, consumes the one whose ID sorts first. alan-protocol 0.1.0 requires admission order (OP-RUN-3, REPLAY-10, INV-14).
+- **Checked, not only chosen.** alan's `Commit` refuses a selection that passes over an earlier eligible observation, and its `Replay` checks every retained selection.
+- **Why new numbers.** The rule decides which history a store computes, so stores that may hold selections in ID order keep their numbers and their rule.
+- **No migration into them.** `Create` makes them by default from alan v0.5. alan v0.4 and earlier reject them.
+- **Research executor.** It still selects in observation-ID order on all of its lines. No manuscript claim depends on which eligible observation is selected first.
 
 ## Program semantics strings
 
