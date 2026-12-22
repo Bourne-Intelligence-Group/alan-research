@@ -191,4 +191,4 @@ What differs here is that ALAN has no such service: the timer lives in the same 
 
 ## 9. Paper and earlier documents
 
-The manuscript makes no claim about timers, so nothing in it is falsified. `03-runtime-boundary.md` did propose timers as `Perform` effects, and now carries a note that points here. A manuscript paragraph is proposed in [01-decision.md](01-decision.md) §4 and held for the maintainer's review, as in Phases 4J and 5A.
+The manuscript makes no claim about timers, so nothing in it is falsified. `03-runtime-boundary.md` did propose timers as `Perform` effects. That proposal is superseded by this record. The file itself is archived evidence and is not edited. A manuscript paragraph is proposed in [01-decision.md](01-decision.md) §4 and held for the maintainer's review, as in Phases 4J and 5A.
