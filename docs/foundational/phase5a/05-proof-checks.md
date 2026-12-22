@@ -2,6 +2,8 @@
 
 Status: **research result, for the maintainer's review** (Sprints I130, 2026-12-21). It runs the two bounded checks proposed in [the production design](04-production-design.md) §12, which the maintainer authorized on 2026-12-21 at 13:16 UTC. Nothing here changes the executor, a store format, a registry, a public API or runtime behavior. The code is in [`research/programevolution`](../../../research/programevolution): `model.go` (derived transitions), `family.go` (`RunDerivedFamily`), `derived_test.go`, `slice.go` and `slice_test.go`.
 
+> **Later result (I142, 2026-12-22).** Both sketches were then found false as written, on programs these families cannot express, and derivation needs a fourth reachability rule (merged event order). The results below stand within their stated families. See [06-proofs.md](06-proofs.md).
+
 **Budget, fixed before the runs.**
 
 - Check 1: the Phase 5A family at length 5.

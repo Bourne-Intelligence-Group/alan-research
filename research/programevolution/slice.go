@@ -74,20 +74,25 @@ func skeleton(p Program, pc int) string {
 }
 
 func skel(p Program, from, end int, read, next map[uint8]bool) string {
+	return skelWith(p, from, end, read, next, peerVisible)
+}
+
+// skelWith is skel with the slice's root instructions as a parameter.
+func skelWith(p Program, from, end int, read, next map[uint8]bool, root func(Instr) bool) string {
 	var items []string
 	for i := from; i < end; {
 		in := p[i]
 		switch {
 		case in.Op == If:
 			stop := min(i+1+int(in.Skip), end)
-			body := skel(p, i+1, stop, read, next)
+			body := skelWith(p, i+1, stop, read, next, root)
 			if body != "" {
 				items = append(items, in.String()[:strings.Index(in.String(), ",")]+"){"+body+"}")
 				next[in.Eff] = true
 			}
 			i = stop
 			continue
-		case peerVisible(in):
+		case root(in):
 			items = append(items, in.String())
 		case (in.Op == Req || in.Op == Await) && read[in.Eff]:
 			items = append(items, in.String())
@@ -179,17 +184,21 @@ func BranchPrograms(maxLen int) []Program {
 // BranchEdits returns the well-formed single edits of p (substitute, insert
 // or delete one instruction), up to maxLen instructions.
 func BranchEdits(p Program, maxLen int) []Program {
+	return editsWith(p, maxLen, BranchAlphabet, BranchWellFormed)
+}
+
+func editsWith(p Program, maxLen int, alphabet []Instr, wellFormed func(Program) bool) []Program {
 	seen := map[string]bool{p.String(): true}
 	var out []Program
 	add := func(q Program) {
-		if len(q) == 0 || len(q) > maxLen || seen[q.String()] || !BranchWellFormed(q) {
+		if len(q) == 0 || len(q) > maxLen || seen[q.String()] || !wellFormed(q) {
 			return
 		}
 		seen[q.String()] = true
 		out = append(out, q)
 	}
 	for i := range p {
-		for _, in := range BranchAlphabet {
+		for _, in := range alphabet {
 			q := append(Program(nil), p...)
 			q[i] = in
 			add(q)
@@ -197,7 +206,7 @@ func BranchEdits(p Program, maxLen int) []Program {
 		add(append(append(Program(nil), p[:i]...), p[i+1:]...))
 	}
 	for i := 0; i <= len(p); i++ {
-		for _, in := range BranchAlphabet {
+		for _, in := range alphabet {
 			add(append(append(append(Program(nil), p[:i]...), in), p[i:]...))
 		}
 	}
