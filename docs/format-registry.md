@@ -42,6 +42,7 @@ Line references are to `main` at `5d7bc6b5` (research) and `origin/main` at `b42
 | 125 | research | 124 + receipt conflict | 124 promoted | `peerSettlementConflictFormat`; `admissionLines[124].promoted` | Live from ALN-83. |
 | 126–135 | alan | — | alan's list-segment twins of 110–119 (ALN-104, assigned 2026-12-15): the same lines with every list value in history, intents and attempts stored once in append-only, SHA-256-chained segments. 126/127/128 twin 110/111/112, 129/130/131 twin 113/114/115, 132/133 twin 116/117, 134/135 twin 118/119. Markers `alan/<line>/log-v1/segments-v1` | alan's registry | Not used by research. See "List segments (126–135)". |
 | 136–145 | alan | — | alan's admission-order twins of 126–135 (ALN-136, assigned 2026-12-22): the same tables and rows, with receives consuming the eligible pending observation admitted first. 136/137/138 twin 126/127/128, 139/140/141 twin 129/130/131, 142/143 twin 132/133, 144/145 twin 134/135. Markers `alan/<line>/log-v1/segments-v1/admission-order-v1` | alan's registry | Not used by research. See "Admission order (136–145)". |
+| 146–157 | alan | — | alan's release and peer settlement lines with the admission log, list segments and admission order (ALN-137, assigned 2026-12-22): 146–149 release (bodies 47–50), 150–153 peer settlement without release and 154–157 with it (bodies 51–54 plus `peer_routes`). In each group: unscoped, its receipt-conflict promotion, asset-scoped, its promotion | alan's registry | Not used by research. |
 
 ## Shared lineage (3–8)
 
@@ -212,9 +213,21 @@ Assigned by Claude (Opus 5.6) after Jake authorized fixing [alan #112](https://g
 - **What differs from 126–135.** One rule. When several pending observations could satisfy a receive, the one admitted first is consumed, where admission order is the position of the observation's record in the admission log. Every earlier format, research's included, consumes the one whose ID sorts first. alan-protocol 0.1.0 requires admission order (OP-RUN-3, REPLAY-10, INV-14).
 - **Checked, not only chosen.** alan's `Commit` refuses a selection that passes over an earlier eligible observation, and its `Replay` checks every retained selection.
 - **Refusal reason (alan ALN-140).** An input under an obligation the target's program does not declare is refused as `schema_invalid`, where every earlier format says `route_denied` (alan-protocol OP-ADMIT-1).
+- **Admissions and attempts (alan ALN-137, before any release made these numbers; approved by Jake on 2026-12-22).** The log also covers every input admission, refusals and fences included, and an admission may carry the sender's attempt epoch. The record tag is `alan/admission-record/v2`. A store that a development build made earlier keeps the tag `alan/admission-record/v1` and its original coverage, and refuses an attempt.
 - **Why new numbers.** The rule decides which history a store computes, so stores that may hold selections in ID order keep their numbers and their rule.
 - **No migration into them.** `Create` makes them by default from alan v0.5. alan v0.4 and earlier reject them.
 - **Research executor.** It still selects in observation-ID order on all of its lines. No manuscript claim depends on which eligible observation is selected first.
+
+## Settlement (146–157), assigned 2026-12-22 (ALN-137)
+
+Assigned by Claude (Opus 5.6) after Jake approved the design for [alan #113](https://github.com/Bourne-Intelligence-Group/alan/issues/113), found by the alan-protocol 0.1.0 conformance harness. alan's registry records the same block.
+
+- **What differs from 47–54.** These stores have an admission log, list segments and admission order, and the log covers dispatch epochs, releases, adoptions, conflicting statements, late results and peer routes.
+- **Two independent options.** 146–149 permit a release only, 150–153 an adoption only, 154–157 both. In 47–54, and in research 124/125, adoption implies release.
+- **Adoption checks more.** 150–157 adopt a peer's statement only if its key, issuer, subject, obligation, attempt and payload match the call and a route fixed at creation (alan-protocol EFF-25 and EFF-29). Research 124/125 check the key and the payload.
+- **One direction.** A store with a route to a peer refuses to fence that peer's calls. Bidirectional settlement needs a protocol extension.
+- **No migration.** 47–54 keep their numbers, tables and rules.
+- **Research executor.** Unchanged; it keeps 120/121 and 124/125.
 
 ## Program semantics strings
 
