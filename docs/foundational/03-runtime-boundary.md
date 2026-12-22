@@ -45,7 +45,7 @@ The following operation families describe obligations, not a final API or a clai
 | Observe | Subject and observation capability; correlated status/failure notification | Failure suspicion is not proof of physical death |
 | Lifecycle | Subject, expected generation/revision, authorized action, operation ID; committed outcome | All conflicting operations are ordered at the subject's authority boundary |
 
-Timer requests, random values, environmental reads, and model calls can be typed `Perform` effects. A durable timer stores its identity and deadline; replay observes a recorded firing rather than waiting again. Requesting a deadline does not imply punctual delivery during outages.
+Timer requests, random values, environmental reads, and model calls can be typed `Perform` effects. A durable timer stores its identity and deadline; replay observes a recorded firing rather than waiting again. Requesting a deadline does not imply punctual delivery during outages. *(Phase 5B, 2026-12-22: a timer that is an ordinary effect is lost if the process dies while it is in flight. See [the Phase 5B record](phase5b/00-paper.md).)*
 
 A capability is an unforgeable or authenticated authorization reference, implemented by an unspecified trusted mechanism. It includes target scope, permitted operations, delegation constraints, and any generation or revocation binding. Passing a capability can change communication topology. A send-only capability does not confer cancellation, transfer, state inspection, or arbitrary capability minting.
 
