@@ -99,6 +99,8 @@ Determinism (Δ) holds because the derivation is the existing reducer applied to
 
 ### 4.3 Carriage follows from the derivation (proof sketch)
 
+> **Correction (I142, 2026-12-22): this argument is false as written.** [06-proofs.md](06-proofs.md) §2 gives counterexamples from compiled programs and a corrected claim with proof. Proposed rules: re-execute each emit at its recorded sequence number (D1), match observations and intents as one merged sequence (D2), and refuse when an open intent the source could still await is no longer named by σ′ (D3).
+
 *Claim.* If the derivation succeeds, every obligation in O(σ) is an obligation of σ′ (Phase 5A §7.1, (C)).
 
 *Sketch.* Take O(σ)'s parts in turn. Unconsumed observations: the set is "admitted to x minus consumed", and the derivation consumes exactly the same observations, so the set is the same. Reply obligations: a request is owed a reply when it was consumed and no reply was sent. The derivation consumed the same requests and sent the same replies, with equal payloads. So the same requests are owed, and the addressing data in σ′ is what P′ itself bound from the same request. Open intents: the same intents were emitted with the same identity, so a later receive in P′ matches the result exactly when it would in a fresh P′ run that emitted them. Terminal and lifecycle awaits are observations and intents, covered above. Open cursors are P′'s own, built from the same observations.
@@ -123,6 +125,8 @@ Theorem 5A.1 (Theorem 6.10 in the manuscript) is unchanged. Its conditions are s
 **Permissive divergence, a separate research question.** Could an effect's past input differ between versions and the recorded result still count? A capability-specific equivalence relation could justify it, for example when two prompts are declared equivalent for a given model. So could an explicit effect contract that says which input differences preserve the meaning of a result. This is recorded as an open question. It is not part of the production scope, and nothing here investigates it.
 
 ## 5. The guard, part 2: the residual protocol (R)
+
+> **Correction (I142, 2026-12-22): this argument is false as written.** The slice omits instructions that can stop the run, the terminal outcome, competing awaits and the ports' schemas. [06-proofs.md](06-proofs.md) §3 gives counterexamples, a corrected check (R1 to R3) and a proof that it implies a weaker condition (R°). (R) itself is now stated on the joint sequence of peer-visible events, not per peer. Statements elsewhere in this document that every admitted upgrade satisfies the theorem's hypotheses, or that "same environmental responses" is discharged by the slice, should be read with that correction.
 
 (R) requires that each peer's projection of x's continuations is the same under P from σ and under P′ from σ′. This is a property of the future, so re-execution cannot check it.
 
@@ -316,7 +320,7 @@ This revision asks for no new decision. It does adopt one rule that the decision
 
 ## 15. Remaining obligations
 
-- Proof sketches §4.3 and §5 are not proved. They have bounded evidence only, within the scopes listed in §12.
+- Proof sketches §4.3 and §5 are false as written. Corrected forms are proved in [06-proofs.md](06-proofs.md), under hypotheses listed there. The maintainer has not yet decided whether to adopt the corrected rules.
 - The reachability argument for the executor ([05](05-proof-checks.md) §2) is an argument from the code. It is not model-checked, and no model covers gap 2.
 - Permuted alignment, developer-written migrations, effect-input divergence, envelope changes, composition members and protocol-changing upgrades are out of scope.
 - The admission-log record kind and the transition record need format numbers in both repositories' registries before any code uses them.

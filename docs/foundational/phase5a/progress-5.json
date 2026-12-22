@@ -1,0 +1,39 @@
+{
+ "MaxLen": 5,
+ "Programs": 4077,
+ "Checks": 2436218,
+ "Accepts": 871214,
+ "Diverges": 261822,
+ "Behind": 3636,
+ "Waits": 218198,
+ "CorrectedAccepts": 505625,
+ "CorrectedDiverges": 0,
+ "CorrectedBehind": 0,
+ "CorrectedWaits": 145652,
+ "Examples": {
+  "corrected_waits": {
+   "Src": "[req(e1,t1)]",
+   "Dst": "[req(e1,t1) await(e1,t1)]",
+   "PC": 0,
+   "PC2": 0
+  },
+  "design_behind": {
+   "Src": "[req(e1,t1) fail await(e1,t1) if(e1,+1) fail]",
+   "Dst": "[req(e1,t1) fail await(e1,t1) fail]",
+   "PC": 1,
+   "PC2": 2
+  },
+  "design_diverges": {
+   "Src": "[reply(t1)]",
+   "Dst": "[fail]",
+   "PC": 1,
+   "PC2": 0
+  },
+  "design_waits": {
+   "Src": "[req(e1,t1)]",
+   "Dst": "[req(e1,t1) await(e1,t1)]",
+   "PC": 0,
+   "PC2": 0
+  }
+ }
+}
