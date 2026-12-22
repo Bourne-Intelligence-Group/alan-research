@@ -211,6 +211,7 @@ Assigned by Claude (Opus 5.6) after Jake authorized fixing [alan #112](https://g
 
 - **What differs from 126–135.** One rule. When several pending observations could satisfy a receive, the one admitted first is consumed, where admission order is the position of the observation's record in the admission log. Every earlier format, research's included, consumes the one whose ID sorts first. alan-protocol 0.1.0 requires admission order (OP-RUN-3, REPLAY-10, INV-14).
 - **Checked, not only chosen.** alan's `Commit` refuses a selection that passes over an earlier eligible observation, and its `Replay` checks every retained selection.
+- **Refusal reason (alan ALN-140).** An input under an obligation the target's program does not declare is refused as `schema_invalid`, where every earlier format says `route_denied` (alan-protocol OP-ADMIT-1).
 - **Why new numbers.** The rule decides which history a store computes, so stores that may hold selections in ID order keep their numbers and their rule.
 - **No migration into them.** `Create` makes them by default from alan v0.5. alan v0.4 and earlier reject them.
 - **Research executor.** It still selects in observation-ID order on all of its lines. No manuscript claim depends on which eligible observation is selected first.
