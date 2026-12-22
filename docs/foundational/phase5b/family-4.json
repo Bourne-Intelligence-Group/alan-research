@@ -1,0 +1,659 @@
+{
+ "MaxLen": 4,
+ "Programs": 434,
+ "Policies": [
+  {
+   "Policy": "full",
+   "Scenarios": 1302,
+   "Violating": 0,
+   "States": 2837492,
+   "Kinds": {},
+   "Examples": {},
+   "Timeouts": 1293,
+   "Consumed": 1259,
+   "Withdrew": 315,
+   "Refused": 42,
+   "EarlyInRealTime": {
+    "glitch": 431
+   },
+   "MaxEarly": 2,
+   "MaxRetained": 14,
+   "Replayed": 1177107,
+   "ReplayErrors": null,
+   "Forged": {
+    "deadline moved": 4650484,
+    "fired early": 1368058,
+    "firing deleted": 933853,
+    "withdrawal flipped": 1368058
+   },
+   "ForgedAccepted": null
+  },
+  {
+   "Policy": "H0a timer-as-effect",
+   "Scenarios": 1302,
+   "Violating": 1293,
+   "States": 11407539,
+   "Kinds": {
+    "accepted_after_deadline": 959,
+    "deadline_moved": 1293,
+    "fired_before_its_deadline": 832,
+    "late_on_a_good_clock": 1293,
+    "never_fires": 1293
+   },
+   "Examples": {
+    "accepted_after_deadline": {
+     "Program": "[recv/D]",
+     "Clock": "steady",
+     "Path": [
+      "tick",
+      "tick",
+      "admit-reply(to wait0)",
+      "step"
+     ]
+    },
+    "deadline_moved": {
+     "Program": "[sleep]",
+     "Clock": "steady",
+     "Path": [
+      "tick",
+      "dispatch-timer"
+     ]
+    },
+    "fired_before_its_deadline": {
+     "Program": "[sleep]",
+     "Clock": "back",
+     "Path": [
+      "clock-fault",
+      "dispatch-timer",
+      "tick",
+      "tick",
+      "fire(wait0)"
+     ]
+    },
+    "late_on_a_good_clock": {
+     "Program": "[sleep]",
+     "Clock": "steady",
+     "Path": [
+      "tick",
+      "tick",
+      "tick",
+      "tick"
+     ]
+    },
+    "never_fires": {
+     "Program": "[sleep]",
+     "Clock": "steady",
+     "Path": [
+      "dispatch-timer",
+      "crash"
+     ]
+    }
+   },
+   "Timeouts": 1293,
+   "Consumed": 1259,
+   "Withdrew": 315,
+   "Refused": 42,
+   "EarlyInRealTime": {
+    "glitch": 431
+   },
+   "MaxEarly": 2,
+   "MaxRetained": 0,
+   "Replayed": 0,
+   "ReplayErrors": null,
+   "Forged": {},
+   "ForgedAccepted": null
+  },
+  {
+   "Policy": "H0b clock-at-step",
+   "Scenarios": 1302,
+   "Violating": 1293,
+   "States": 2172434,
+   "Kinds": {
+    "accepted_after_deadline": 959,
+    "timeout_without_evidence": 1293
+   },
+   "Examples": {
+    "accepted_after_deadline": {
+     "Program": "[recv/D]",
+     "Clock": "steady",
+     "Path": [
+      "tick",
+      "tick",
+      "admit-reply(to wait0)",
+      "step"
+     ]
+    },
+    "timeout_without_evidence": {
+     "Program": "[sleep]",
+     "Clock": "steady",
+     "Path": [
+      "tick",
+      "tick",
+      "step"
+     ]
+    }
+   },
+   "Timeouts": 1293,
+   "Consumed": 1259,
+   "Withdrew": 315,
+   "Refused": 42,
+   "EarlyInRealTime": {},
+   "MaxEarly": 0,
+   "MaxRetained": 0,
+   "Replayed": 0,
+   "ReplayErrors": null,
+   "Forged": {},
+   "ForgedAccepted": null
+  },
+  {
+   "Policy": "R1 armed-later",
+   "Scenarios": 1302,
+   "Violating": 1293,
+   "States": 8810381,
+   "Kinds": {
+    "accepted_after_deadline": 959,
+    "deadline_moved": 1293,
+    "fired_before_its_deadline": 832,
+    "late_on_a_good_clock": 1293
+   },
+   "Examples": {
+    "accepted_after_deadline": {
+     "Program": "[recv/D]",
+     "Clock": "steady",
+     "Path": [
+      "tick",
+      "tick",
+      "admit-reply(to wait0)",
+      "step"
+     ]
+    },
+    "deadline_moved": {
+     "Program": "[sleep]",
+     "Clock": "steady",
+     "Path": [
+      "tick",
+      "arm"
+     ]
+    },
+    "fired_before_its_deadline": {
+     "Program": "[sleep]",
+     "Clock": "back",
+     "Path": [
+      "clock-fault",
+      "arm",
+      "tick",
+      "tick",
+      "fire(wait0)"
+     ]
+    },
+    "late_on_a_good_clock": {
+     "Program": "[sleep]",
+     "Clock": "steady",
+     "Path": [
+      "tick",
+      "tick",
+      "tick",
+      "tick"
+     ]
+    }
+   },
+   "Timeouts": 1293,
+   "Consumed": 1259,
+   "Withdrew": 315,
+   "Refused": 42,
+   "EarlyInRealTime": {
+    "glitch": 431
+   },
+   "MaxEarly": 2,
+   "MaxRetained": 0,
+   "Replayed": 0,
+   "ReplayErrors": null,
+   "Forged": {},
+   "ForgedAccepted": null
+  },
+  {
+   "Policy": "R1 armed-per-open",
+   "Scenarios": 1302,
+   "Violating": 1293,
+   "States": 4458406,
+   "Kinds": {
+    "accepted_after_deadline": 959,
+    "deadline_moved": 1293,
+    "fired_before_its_deadline": 832,
+    "late_on_a_good_clock": 1293
+   },
+   "Examples": {
+    "accepted_after_deadline": {
+     "Program": "[recv/D]",
+     "Clock": "steady",
+     "Path": [
+      "tick",
+      "tick",
+      "crash",
+      "open",
+      "admit-reply(to wait0)",
+      "step"
+     ]
+    },
+    "deadline_moved": {
+     "Program": "[sleep]",
+     "Clock": "steady",
+     "Path": [
+      "tick",
+      "crash",
+      "open"
+     ]
+    },
+    "fired_before_its_deadline": {
+     "Program": "[sleep]",
+     "Clock": "back",
+     "Path": [
+      "clock-fault",
+      "crash",
+      "open",
+      "tick",
+      "tick",
+      "fire(wait0)"
+     ]
+    },
+    "late_on_a_good_clock": {
+     "Program": "[sleep]",
+     "Clock": "steady",
+     "Path": [
+      "tick",
+      "tick",
+      "tick",
+      "tick",
+      "crash",
+      "open"
+     ]
+    }
+   },
+   "Timeouts": 1293,
+   "Consumed": 1259,
+   "Withdrew": 315,
+   "Refused": 42,
+   "EarlyInRealTime": {
+    "glitch": 431
+   },
+   "MaxEarly": 2,
+   "MaxRetained": 0,
+   "Replayed": 0,
+   "ReplayErrors": null,
+   "Forged": {},
+   "ForgedAccepted": null
+  },
+  {
+   "Policy": "R3 any-firing",
+   "Scenarios": 1302,
+   "Violating": 0,
+   "States": 2837492,
+   "Kinds": {},
+   "Examples": {},
+   "Timeouts": 1293,
+   "Consumed": 1259,
+   "Withdrew": 315,
+   "Refused": 42,
+   "EarlyInRealTime": {
+    "glitch": 431
+   },
+   "MaxEarly": 2,
+   "MaxRetained": 0,
+   "Replayed": 0,
+   "ReplayErrors": null,
+   "Forged": {},
+   "ForgedAccepted": null
+  },
+  {
+   "Policy": "R4 firing-first",
+   "Scenarios": 1302,
+   "Violating": 0,
+   "States": 2837492,
+   "Kinds": {},
+   "Examples": {},
+   "Timeouts": 1293,
+   "Consumed": 1259,
+   "Withdrew": 315,
+   "Refused": 42,
+   "EarlyInRealTime": {
+    "glitch": 431
+   },
+   "MaxEarly": 2,
+   "MaxRetained": 0,
+   "Replayed": 0,
+   "ReplayErrors": null,
+   "Forged": {},
+   "ForgedAccepted": null
+  },
+  {
+   "Policy": "R5 no-due-first",
+   "Scenarios": 1302,
+   "Violating": 959,
+   "States": 3081337,
+   "Kinds": {
+    "accepted_after_deadline": 959
+   },
+   "Examples": {
+    "accepted_after_deadline": {
+     "Program": "[recv/D]",
+     "Clock": "steady",
+     "Path": [
+      "tick",
+      "tick",
+      "admit-reply(to wait0)",
+      "step"
+     ]
+    }
+   },
+   "Timeouts": 1293,
+   "Consumed": 1259,
+   "Withdrew": 315,
+   "Refused": 42,
+   "EarlyInRealTime": {
+    "glitch": 431
+   },
+   "MaxEarly": 2,
+   "MaxRetained": 0,
+   "Replayed": 0,
+   "ReplayErrors": null,
+   "Forged": {},
+   "ForgedAccepted": null
+  },
+  {
+   "Policy": "R6 any-reply",
+   "Scenarios": 1302,
+   "Violating": 414,
+   "States": 3091757,
+   "Kinds": {
+    "reply_to_another_question": 414
+   },
+   "Examples": {
+    "reply_to_another_question": {
+     "Program": "[recv/D recv]",
+     "Clock": "steady",
+     "Path": [
+      "tick",
+      "tick",
+      "fire(wait0)",
+      "admit-reply(to wait0)",
+      "step",
+      "step"
+     ]
+    }
+   },
+   "Timeouts": 1293,
+   "Consumed": 1259,
+   "Withdrew": 315,
+   "Refused": 42,
+   "EarlyInRealTime": {
+    "glitch": 431
+   },
+   "MaxEarly": 2,
+   "MaxRetained": 0,
+   "Replayed": 0,
+   "ReplayErrors": null,
+   "Forged": {},
+   "ForgedAccepted": null
+  },
+  {
+   "Policy": "R7 timeout-settles",
+   "Scenarios": 1302,
+   "Violating": 315,
+   "States": 2710337,
+   "Kinds": {
+    "invented_outcome": 315
+   },
+   "Examples": {
+    "invented_outcome": {
+     "Program": "[req await/D]",
+     "Clock": "steady",
+     "Path": [
+      "step",
+      "tick",
+      "dispatch(call0)",
+      "tick",
+      "fire(wait1)",
+      "world-applies(call0)"
+     ]
+    }
+   },
+   "Timeouts": 1293,
+   "Consumed": 1259,
+   "Withdrew": 315,
+   "Refused": 42,
+   "EarlyInRealTime": {
+    "glitch": 431
+   },
+   "MaxEarly": 2,
+   "MaxRetained": 0,
+   "Replayed": 0,
+   "ReplayErrors": null,
+   "Forged": {},
+   "ForgedAccepted": null
+  },
+  {
+   "Policy": "R8 no-withdraw",
+   "Scenarios": 1302,
+   "Violating": 315,
+   "States": 2823223,
+   "Kinds": {
+    "sent_after_timeout": 315
+   },
+   "Examples": {
+    "sent_after_timeout": {
+     "Program": "[req await/D]",
+     "Clock": "steady",
+     "Path": [
+      "step",
+      "tick",
+      "tick",
+      "fire(wait1)",
+      "dispatch(call0)"
+     ]
+    }
+   },
+   "Timeouts": 1293,
+   "Consumed": 1259,
+   "Withdrew": 0,
+   "Refused": 42,
+   "EarlyInRealTime": {
+    "glitch": 431
+   },
+   "MaxEarly": 2,
+   "MaxRetained": 0,
+   "Replayed": 0,
+   "ReplayErrors": null,
+   "Forged": {},
+   "ForgedAccepted": null
+  },
+  {
+   "Policy": "R9 no-fence",
+   "Scenarios": 1302,
+   "Violating": 42,
+   "States": 2877304,
+   "Kinds": {
+    "applied_twice": 42
+   },
+   "Examples": {
+    "applied_twice": {
+     "Program": "[req await/D retry]",
+     "Clock": "steady",
+     "Path": [
+      "step",
+      "tick",
+      "dispatch(call0)",
+      "tick",
+      "world-applies(call0)",
+      "fire(wait1)",
+      "step",
+      "step",
+      "dispatch(call1)",
+      "world-applies(call1)"
+     ]
+    }
+   },
+   "Timeouts": 1293,
+   "Consumed": 1259,
+   "Withdrew": 315,
+   "Refused": 0,
+   "EarlyInRealTime": {
+    "glitch": 431
+   },
+   "MaxEarly": 2,
+   "MaxRetained": 0,
+   "Replayed": 0,
+   "ReplayErrors": null,
+   "Forged": {},
+   "ForgedAccepted": null
+  },
+  {
+   "Policy": "R10 high-water clock",
+   "Scenarios": 1302,
+   "Violating": 401,
+   "States": 5634864,
+   "Kinds": {
+    "late_on_a_good_clock": 401
+   },
+   "Examples": {
+    "late_on_a_good_clock": {
+     "Program": "[recv sleep]",
+     "Clock": "glitch",
+     "Path": [
+      "tick",
+      "tick",
+      "clock-fault",
+      "admit-reply(to wait0)",
+      "clock-fault",
+      "step",
+      "tick",
+      "tick"
+     ]
+    }
+   },
+   "Timeouts": 1293,
+   "Consumed": 1259,
+   "Withdrew": 315,
+   "Refused": 42,
+   "EarlyInRealTime": {
+    "glitch": 431
+   },
+   "MaxEarly": 2,
+   "MaxRetained": 0,
+   "Replayed": 0,
+   "ReplayErrors": null,
+   "Forged": {},
+   "ForgedAccepted": null
+  },
+  {
+   "Policy": "R11 no-disarm",
+   "Scenarios": 1302,
+   "Violating": 0,
+   "States": 3695193,
+   "Kinds": {},
+   "Examples": {},
+   "Timeouts": 1293,
+   "Consumed": 1259,
+   "Withdrew": 315,
+   "Refused": 42,
+   "EarlyInRealTime": {
+    "glitch": 431
+   },
+   "MaxEarly": 2,
+   "MaxRetained": 0,
+   "Replayed": 0,
+   "ReplayErrors": null,
+   "Forged": {},
+   "ForgedAccepted": null
+  },
+  {
+   "Policy": "R3+R11",
+   "Scenarios": 1302,
+   "Violating": 593,
+   "States": 3906646,
+   "Kinds": {
+    "applied_twice": 6,
+    "stale_firing_consumed": 593
+   },
+   "Examples": {
+    "applied_twice": {
+     "Program": "[recv/D req await/D retry]",
+     "Clock": "steady",
+     "Path": [
+      "tick",
+      "admit-reply(to wait0)",
+      "tick",
+      "fire(wait0)",
+      "step",
+      "step",
+      "dispatch(call0)",
+      "world-applies(call0)",
+      "step",
+      "step",
+      "dispatch(call1)",
+      "world-applies(call1)"
+     ]
+    },
+    "stale_firing_consumed": {
+     "Program": "[recv/D sleep]",
+     "Clock": "steady",
+     "Path": [
+      "tick",
+      "admit-reply(to wait0)",
+      "tick",
+      "fire(wait0)",
+      "step",
+      "step"
+     ]
+    }
+   },
+   "Timeouts": 1293,
+   "Consumed": 1259,
+   "Withdrew": 315,
+   "Refused": 42,
+   "EarlyInRealTime": {
+    "glitch": 431
+   },
+   "MaxEarly": 2,
+   "MaxRetained": 0,
+   "Replayed": 0,
+   "ReplayErrors": null,
+   "Forged": {},
+   "ForgedAccepted": null
+  },
+  {
+   "Policy": "R4+R11",
+   "Scenarios": 1302,
+   "Violating": 959,
+   "States": 3120907,
+   "Kinds": {
+    "log_order_inverted": 959
+   },
+   "Examples": {
+    "log_order_inverted": {
+     "Program": "[recv/D]",
+     "Clock": "steady",
+     "Path": [
+      "tick",
+      "admit-reply(to wait0)",
+      "tick",
+      "fire(wait0)",
+      "step"
+     ]
+    }
+   },
+   "Timeouts": 1293,
+   "Consumed": 1259,
+   "Withdrew": 315,
+   "Refused": 42,
+   "EarlyInRealTime": {
+    "glitch": 431
+   },
+   "MaxEarly": 2,
+   "MaxRetained": 0,
+   "Replayed": 0,
+   "ReplayErrors": null,
+   "Forged": {},
+   "ForgedAccepted": null
+  }
+ ]
+}
