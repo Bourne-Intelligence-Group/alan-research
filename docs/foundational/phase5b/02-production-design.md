@@ -1,6 +1,6 @@
 # Phase 5B production design: sleeps and message deadlines (stage 1)
 
-Status: **proposed design, for the maintainer's review** (Sprints I144, 2026-12-22). Nothing here is implemented. Nothing here assigns a format number, a semantics string, a registry entry or a public API; names below are proposals. Base: `alan` `87127ade`, `alan-research` `d206eee7`, and the Phase 5B [paper](00-paper.md) and [decision record](01-decision.md).
+Status: **approved by the maintainer on 2026-12-22, 18:29 UTC, together with building it before the v0.5.0 tag** (design I144, build I146). Decisions are in §12. This document assigns no format number, semantics string or registry entry; names below are the design's and may change in the build. Base: `alan` `87127ade`, `alan-research` `d206eee7`, and the Phase 5B [paper](00-paper.md) and [decision record](01-decision.md).
 
 **What the maintainer decided (2026-12-22 18:20 UTC).** D3 of the decision record: a production design for stage 1, `Sleep` and `ReceiveWithin`, with no code. D1: a deadline is a cutoff. A reply counts only if the store admits it before the deadline by its own clock.
 
@@ -8,7 +8,7 @@ Status: **proposed design, for the maintainer's review** (Sprints I144, 2026-12-
 
 **Out of scope.** Deadlines on effects (`AwaitWithin`, rules R7 to R9), any implementation, the manuscript paragraph (still held), and a protocol extension.
 
-**How this was checked.** By reading `alan` at the base commit; paths below are in `internal/executor` unless they say otherwise. Two points differ from the paper's rules as modeled, and §10 argues why each keeps the theorem. Those arguments have not been tested in the model.
+**How this was checked.** By reading `alan` at the base commit; paths below are in `internal/executor` unless they say otherwise. Two points differ from the paper's rules as modeled. §10 argues why each keeps the theorem, and a bounded check of both found no violation.
 
 ## 1. The design in brief
 
@@ -218,7 +218,7 @@ Replay reads no clock. Beyond what it checks today:
 | R6 | A late answer to the first question does not end the second wait. The compiler refuses the unmatched form |
 | Replay | Each check of §6 rejects a store edited to break it with its log digests recomputed, so that the check itself is tested and not only the log |
 
-**Against the model.** The 1,302 scenarios of the Phase 5B family contain effects, which stage 1 does not cover. Its programs with only messages and sleeps should be run through the runtime with the test clock and compared with the model's outcomes. The model is independent of the executor. It should first be extended with the two differences of §10 and with a loop, which it does not cover today.
+**Against the model.** The 1,302 scenarios of the Phase 5B family contain effects, which stage 1 does not cover. Its programs with only messages and sleeps should be run through the runtime with the test clock and compared with the model's outcomes. The model is independent of the executor, and it now covers the two differences of §10 and loops ([`stage1.go`](../../../research/durabletimers/stage1.go)).
 
 The repository's full check list, including `-race`, applies as for any change.
 
@@ -242,7 +242,11 @@ R7 to R9 concern effects. Stage 1 never puts a deadline on an effect, so a firin
 1. **Fewer readings.** Theorem 5B.1 assumes a reading on every commit made while a timed wait is undecided. This design retains one only for admissions to the waiting run. The proof of part 3 uses the reading of the firing and that of the observation that decided the wait, and both are retained. In stage 1 nothing else can decide a wait. Stage 2 also needs readings on dispatches.
 2. **One transaction for two entries.** The model commits a due firing and the late reply separately. Here they share a transaction and keep the same order in the log. A crash between them is no longer possible, so the histories are a subset of the model's.
 
-The theorem itself is a prose proof and has not been independently reviewed.
+**Bounded check.** Every program of up to five messages and sleeps with at least one deadline (358 programs, 1,074 scenarios, 1,548,288 states), with the clock faults, crash and downtime of the original family, under this design: no violation. Without R6, 636 scenarios take a reply to another question. A replay written separately, which sees only the readings this design retains, accepted all 726,150 valid logs and rejected every forgery tried (about 9.5 million: moved deadlines, early or deleted firings, added or dropped readings, a late reply moved ahead of its firing). An instruction is one commit in this model, so an unrolled loop is an ordinary member of the family; matching by instruction instead of position fails (`TestLoopNeedsPositions`). To reproduce, from `research/durabletimers` (about 6 s): `DURTIMER_STAGE1_MAXLEN=5 go test -run 'Stage1|Loop' -v .`
+
+One forgery is accepted by design: moving a late reply that does *not* answer the wait ahead of the firing. It cannot decide the wait, so the outcome is the same (§6).
+
+The check is bounded, with one run and one crash. The theorem itself is a prose proof and has not been independently reviewed.
 
 ## 11. Limits
 
@@ -251,7 +255,9 @@ The theorem itself is a prose proof and has not been independently reviewed.
 - `ToolLoop` approvals get no timeout from this design. They already name their turn and tool, so they fit it well, and an option for it is the natural next step after stage 1.
 - An agent that uses sub-agents runs in a composition store and cannot use timed waits in stage 1.
 
-## 12. Decisions for the maintainer
+## 12. Decisions
+
+**Taken by the maintainer on 2026-12-22 at 18:29 UTC: P1(a) and P2(a) as recommended, and P3(b): build now, without waiting for the tag.** The maintainer had said that the release is not urgent. The options are kept as they were put.
 
 **P1. Which stores get timers first?**
 - *(a) The ordinary line only (recommended).* Four format numbers. It covers single agents and fixed groups of agents, which is where approvals and reminders are. Sub-agents, release and peer settlement follow when someone needs them.
@@ -265,8 +271,6 @@ The theorem itself is a prose proof and has not been independently reviewed.
 - *(a) After the v0.5.0 tag (recommended).* The formats are new and opt-in, so nothing in v0.5.0 has to change to make room for them.
 - *(b) Before the tag.* It would add a feature with new store formats to a release that is nearly ready.
 
-Approving this design does not start the implementation. That needs its own authorization.
-
 ## 13. Disposition
 
-**COMPLETE** for the design requested on 2026-12-22. **AWAITING_AUTHORIZATION** for P1 to P3, any implementation, stage 2, a protocol extension and the manuscript paragraph.
+**COMPLETE** for the design requested on 2026-12-22. The build is I146. **AWAITING_AUTHORIZATION** for stage 2, a protocol extension and the manuscript paragraph.

@@ -102,6 +102,15 @@ type Policy struct {
 	NoFence     bool // drops R9
 	HighWater   bool // drops R10: readings are clamped to the highest one so far
 	NoDisarm    bool // drops R11 for a wait that is already decided
+	// Stage1 is not a dropped rule. It is how the production design of stage 1
+	// keeps R5: a reply admitted when the timer is due adds the firing first,
+	// in the same commit, and only the commits that need a reading retain one
+	// (stage1.go).
+	Stage1 bool
+	// LoopBody, when set, reads the program as an unrolled loop with a body of
+	// that many instructions and identifies a question by its instruction
+	// instead of its history position, as a match on the port alone does.
+	LoopBody uint8
 }
 
 // Policies is the set the report evaluates. AnyFiring and FiringFirst can only
@@ -311,7 +320,7 @@ func (m *machine) eligible(s *state, o obs, exact bool) bool {
 	}
 	switch o.Kind {
 	case obsReply:
-		return in.Op == Recv && (o.For == s.PC || m.pol.AnyReply && !exact)
+		return in.Op == Recv && (o.For == s.PC || !exact && (m.pol.AnyReply || m.pol.LoopBody > 0 && o.For%m.pol.LoopBody == s.PC%m.pol.LoopBody))
 	case obsFiring:
 		return in.Timed && (o.For == s.PC || m.pol.AnyFiring && !exact)
 	case obsResult:
@@ -365,7 +374,11 @@ func (m *machine) enter(s *state, pc uint8, r int8) {
 func (m *machine) initial() state {
 	s := state{Up: true}
 	m.enter(&s, 0, m.commit(&s))
-	m.emit(Entry{Kind: "create", Reading: m.reading(&s), Deadline: s.Deadline})
+	e := Entry{Kind: "create", Reading: m.reading(&s), Deadline: s.Deadline}
+	if m.pol.Stage1 && e.Deadline == 0 {
+		e.Reading = noReading
+	}
+	m.emit(e)
 	return s
 }
 
@@ -391,6 +404,9 @@ func (m *machine) moves(s *state) []move {
 	}
 	if m.due(s) {
 		out = append(out, move{mFire, s.PC})
+		if m.pol.Stage1 {
+			return m.replies(s, out) // a reply brings the firing with it
+		}
 		if !m.pol.NoDueFirst {
 			return out // R5: nothing else commits at this reading
 		}
@@ -402,11 +418,7 @@ func (m *machine) moves(s *state) []move {
 			out = append(out, move{K: mArm})
 		}
 	}
-	for w := range m.p {
-		if s.Asked[w] && !s.Answered[w] {
-			out = append(out, move{mReply, uint8(w)})
-		}
-	}
+	out = m.replies(s, out)
 	for i := uint8(0); i < s.NCalls; i++ {
 		switch c := s.Calls[i]; {
 		case c.St == callRequested:
@@ -418,6 +430,15 @@ func (m *machine) moves(s *state) []move {
 	if int(s.PC) < len(m.p) {
 		if in, wait := m.waiting(s); !wait || m.decided(s) || m.pol.ClockBranch && in.Timed && m.reading(s) >= s.Deadline {
 			out = append(out, move{K: mStep})
+		}
+	}
+	return out
+}
+
+func (m *machine) replies(s *state, out []move) []move {
+	for w := range m.p {
+		if s.Asked[w] && !s.Answered[w] {
+			out = append(out, move{mReply, uint8(w)})
 		}
 	}
 	return out
@@ -480,7 +501,11 @@ func (m *machine) apply(s *state, mv move) (vs []string) {
 	case mOpen:
 		s.Up = true
 		r := m.commit(s)
-		m.emit(Entry{Kind: "open", Reading: r})
+		if m.pol.Stage1 {
+			m.emit(Entry{Kind: "open", Reading: noReading})
+		} else {
+			m.emit(Entry{Kind: "open", Reading: r})
+		}
 		if m.pol.ArmVolatile && s.Timer == timerArmed && !s.Fired[s.PC] {
 			s.Deadline = r + Duration
 			if s.Deadline != s.TrueDl {
@@ -506,11 +531,17 @@ func (m *machine) apply(s *state, mv move) (vs []string) {
 		withdrew := m.timeOutCall(s)
 		m.emit(Entry{Kind: "fire", Arg: mv.Arg, Reading: r, Withdrawn: withdrew})
 	case mReply:
+		if m.pol.Stage1 && m.due(s) {
+			vs = m.apply(s, move{mFire, s.PC})
+		}
 		r := m.commit(s)
 		s.Answered[mv.Arg] = true
 		o := obs{Kind: obsReply, For: mv.Arg}
 		o.Late = m.late(s, o, r)
 		s.admit(o)
+		if in, ok := m.waiting(s); m.pol.Stage1 && (!ok || !in.Timed || s.Fired[s.PC]) {
+			r = noReading
+		}
 		m.emit(Entry{Kind: "reply", Arg: mv.Arg, Reading: r})
 	case mDispatch:
 		r := m.commit(s)
@@ -614,6 +645,9 @@ func (m *machine) step(s *state) (vs []string) {
 	}
 	m.enter(s, s.PC+1, r)
 	e.Deadline = s.Deadline
+	if m.pol.Stage1 && e.Deadline == 0 {
+		e.Reading = noReading
+	}
 	m.emit(e)
 	return vs
 }
