@@ -193,7 +193,7 @@ Replay reads no clock. Beyond what it checks today:
 
 - **A new number is needed.** The new tables, log records and record tag change what a reader must check, and an older reader must not continue such a store.
 - **Which lines.** The ordinary line only: the timed forms of 136 and 142 (unscoped and asset-scoped) and of their receipt-conflict promotions 139 and 143. That is four numbers. Composition, reconciliation drain, release and peer settlement stores have no timed form in stage 1 (decision P1).
-- **Assignment.** Numbers are taken from both registries when the implementation starts. This document names none. The registries list 158 as the next free number, and the approved plan for protocol stores (ALN-139) also expects to take numbers from there.
+- **Assignment.** 162–165, taken from both registries when the implementation started: 162 and its promotion 163 unscoped, 164 and 165 asset-scoped. 158–161 are reserved for the protocol stores of ALN-139.
 - **Chosen by the programs.** `Create` makes a timed store exactly when a provisioned program has the new semantics. Programs are fixed at creation on this line. There is no option to set and no change for any other store. A timed program together with composition, reconciliation, release, peer settlement, `WithoutAdmissionLog` or `WithoutListSegments` is refused with `ErrVersion`.
 - **No migration** into or out of these numbers. An existing store cannot gain timers, because its programs cannot change.
 - **Public API.** Additions only: the author steps of §2, `NextDeadline`, the inspection fields and the event. They will show in the two API golden files.
@@ -218,7 +218,7 @@ Replay reads no clock. Beyond what it checks today:
 | R6 | A late answer to the first question does not end the second wait. The compiler refuses the unmatched form |
 | Replay | Each check of §6 rejects a store edited to break it with its log digests recomputed, so that the check itself is tested and not only the log |
 
-**Against the model.** The 1,302 scenarios of the Phase 5B family contain effects, which stage 1 does not cover. Its programs with only messages and sleeps should be run through the runtime with the test clock and compared with the model's outcomes. The model is independent of the executor, and it now covers the two differences of §10 and loops ([`stage1.go`](../../../research/durabletimers/stage1.go)).
+**Against the model.** The 1,302 scenarios of the Phase 5B family contain effects, which stage 1 does not cover. Its programs with only messages and sleeps should be run through the runtime with the test clock and compared with the model's outcomes. *As built (I146):* the two are separate modules, so alan's test instead compares 150 seeded schedules with a small reference written from the rules in the test itself (`TestTimersAgainstReference`). It has the model's moves for messages, sleeps, clock changes and restarts, but it was written by the implementation's author, so it is a weaker check than a run against the model. The model is independent of the executor, and it now covers the two differences of §10 and loops ([`stage1.go`](../../../research/durabletimers/stage1.go)).
 
 The repository's full check list, including `-race`, applies as for any change.
 
