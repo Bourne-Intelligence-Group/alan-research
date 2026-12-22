@@ -175,12 +175,16 @@ func (o *outcome) replay(m *machine, path []move) {
 	log := LogOf(m.p, m.pol, m.clock, path)
 	o.replayed++
 	o.longest = max(o.longest, len(log))
-	if err := Replay(m.p, log); err != nil && len(o.replayErrors) < 3 {
+	check, forgeries := Replay, Forgeries
+	if m.pol.Stage1 {
+		check, forgeries = ReplayStage1, stage1Forgeries
+	}
+	if err := check(m.p, log); err != nil && len(o.replayErrors) < 3 {
 		o.replayErrors = append(o.replayErrors, fmt.Sprintf("%v %v: %v", m.p, path, err))
 	}
-	for _, f := range Forgeries(log) {
+	for _, f := range forgeries(log) {
 		o.forged[f.Name]++
-		if Replay(m.p, f.Log) == nil && len(o.forgedAccepted) < 3 {
+		if check(m.p, f.Log) == nil && len(o.forgedAccepted) < 3 {
 			o.forgedAccepted = append(o.forgedAccepted, fmt.Sprintf("%s: %v %v", f.Name, m.p, path))
 		}
 	}
@@ -189,7 +193,10 @@ func (o *outcome) replay(m *machine, path []move) {
 // RunFamily explores every program up to maxLen under every policy and clock
 // mode, and replays the full rule set's logs.
 func RunFamily(maxLen int, policies []Policy) Report {
-	programs := Programs(maxLen)
+	return runPrograms(Programs(maxLen), maxLen, policies)
+}
+
+func runPrograms(programs []Program, maxLen int, policies []Policy) Report {
 	rep := Report{MaxLen: maxLen, Programs: len(programs)}
 	type job struct {
 		pol, prog int
@@ -210,7 +217,7 @@ func RunFamily(maxLen int, policies []Policy) Report {
 			defer wg.Done()
 			for j := range jobs {
 				pol := policies[j.pol]
-				full := pol == Policy{Name: pol.Name}
+				full := pol == Policy{Name: pol.Name, Stage1: pol.Stage1}
 				results <- done{j, Explore(programs[j.prog], pol, j.clock, full)}
 			}
 		}()

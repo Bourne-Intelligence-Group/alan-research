@@ -43,6 +43,8 @@ Line references are to `main` at `5d7bc6b5` (research) and `origin/main` at `b42
 | 126–135 | alan | — | alan's list-segment twins of 110–119 (ALN-104, assigned 2026-12-15): the same lines with every list value in history, intents and attempts stored once in append-only, SHA-256-chained segments. 126/127/128 twin 110/111/112, 129/130/131 twin 113/114/115, 132/133 twin 116/117, 134/135 twin 118/119. Markers `alan/<line>/log-v1/segments-v1` | alan's registry | Not used by research. See "List segments (126–135)". |
 | 136–145 | alan | — | alan's admission-order twins of 126–135 (ALN-136, assigned 2026-12-22): the same tables and rows, with receives consuming the eligible pending observation admitted first. 136/137/138 twin 126/127/128, 139/140/141 twin 129/130/131, 142/143 twin 132/133, 144/145 twin 134/135. Markers `alan/<line>/log-v1/segments-v1/admission-order-v1` | alan's registry | Not used by research. See "Admission order (136–145)". |
 | 146–157 | alan | — | alan's release and peer settlement lines with the admission log, list segments and admission order (ALN-137, assigned 2026-12-22): 146–149 release (bodies 47–50), 150–153 peer settlement without release and 154–157 with it (bodies 51–54 plus `peer_routes`). In each group: unscoped, its receipt-conflict promotion, asset-scoped, its promotion | alan's registry | Not used by research. |
+| 158–161 | alan | — | **Reserved** for alan's protocol stores (ALN-139), reserved 2026-12-22 | alan's registry | Not used by research. |
+| 162–165 | alan | — | alan's timed waits on its ordinary line (ALN-146, assigned 2026-12-22): 162 is 136 plus retained deadlines, timeouts and clock readings, 163 its receipt-conflict promotion, 164/165 asset-scoped 162/163. Markers `alan/<line>/log-v1/segments-v1/admission-order-v1/timers-v1` | alan's registry | Not used by research. See "Timed waits (162–165)". |
 
 ## Shared lineage (3–8)
 
@@ -229,6 +231,15 @@ Assigned by Claude (Opus 5.6) after Jake approved the design for [alan #113](htt
 - **No migration.** 47–54 keep their numbers, tables and rules.
 - **Research executor.** Unchanged; it keeps 120/121 and 124/125.
 
+## Timed waits (162–165), assigned 2026-12-22 (ALN-146)
+
+Assigned by Claude (Opus 5.6) after Jake approved the [Phase 5B production design](foundational/phase5b/02-production-design.md) on 2026-12-22. alan's registry records the same block.
+
+- **What they add.** The tables `timed_waits` and `observation_readings`, a `wait` record in the admission log, a clock reading in the observation records, and an observation of kind `timer`. The record tag is `alan/admission-record/v3`. Every other rule is that of 136, 139, 142 and 143.
+- **Chosen by the program.** `Create` makes 162 or 164 exactly when a provisioned program has the semantics `alan/1m/v1`.
+- **No migration** into or out of them. alan v0.4 and earlier reject them.
+- **Research executor.** Unchanged. Only the independent model in `research/durabletimers` covers these rules here.
+
 ## Program semantics strings
 
 A retained program names its semantics in `Program.Semantics`. These strings are a registry like the format numbers: never reuse one or change what it accepts.
@@ -243,3 +254,4 @@ A retained program names its semantics in `Program.Semantics`. These strings are
 | `alan/1j/v1` | `alan/1h/v1` plus the `alan/1i/v1` generation-following rules; supervision declarations are optional (`alan/author/v5`) | Assigned 2026-12-11 for alan (ALN-66). Not implemented in this repository. [Contract](foundational/phase4g/00-contract.md) |
 | `alan/1k/v1` | `alan/1i/v1` plus template admission: an admission request carrying a template bundle, an admission receive, and dynamic invocations whose target is a runtime value naming an admitted template (`alan/author/v6`). Valid only in format 122/123 | Assigned 2026-12-12 for this repository (ALN-62). alan's port (ALN-63) needs its own string if it adds these rules to `alan/1j/v1`. [Contract](foundational/phase4f/00-contract.md) |
 | `alan/1l/v1` | `alan/1j/v1` plus the `alan/1k/v1` template-admission rules; supervision declarations are optional (`alan/author/v7`). Valid only in alan's formats 57–60 | Assigned 2026-12-12 for alan (ALN-63). Not implemented in this repository. [Contract](foundational/phase4f/00-contract.md) |
+| `alan/1m/v1` | `alan/1j/v1` plus timed waits: a receive with a duration and a timeout branch, a receive that requires payload field values, and an instruction that stores a token naming its step (`alan/author/v8`). Valid only in alan's formats 162–165 | Assigned 2026-12-22 for alan (ALN-146). Not implemented in this repository. [Design](foundational/phase5b/02-production-design.md) |
