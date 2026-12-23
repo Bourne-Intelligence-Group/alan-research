@@ -31,7 +31,7 @@ Keyed{Window: 24 * time.Hour, Lifetime: 5 * time.Minute, Scope: "stripe:acct_1",
 ## 3. Decisions for the maintainer
 
 **D1. Should ALAN resend at all?**
-- *(a) By itself, for declared capabilities (recommended), design first.* It removes the most common reason for a person to step in, a lost answer from a provider with keys. The guarantee then rests on the declaration, the network and the clock.
+- *(a) By itself, for declared capabilities (recommended), design first.* A run could then recover from a lost answer without a person, where the provider has keys. The guarantee then rests on the declaration, the network and the clock.
 - *(b) Only when a person asks for it.* The same rules and records, and nothing goes out unattended. It keeps today's sentence almost word for word, but a run still waits for a person.
 - *(c) No.* The study stands, and the rule stays as it is.
 
@@ -47,7 +47,7 @@ Keyed{Window: 24 * time.Hour, Lifetime: 5 * time.Minute, Scope: "stripe:acct_1",
 
 | Finding | Class | Reconsider when |
 | --- | --- | --- |
-| `alan`'s docs advise passing `Request.Key` as an idempotency key. An author's adapter that does so with Go's default client can have its request repeated silently and misread the answer to the repeat (paper §3). A sentence in `docs/first-agent.md` and `docs/tool-loop.md` would cover it | P2 | The next documentation change in `alan` |
+| `alan`'s docs advise passing `Request.Key` as an idempotency key. An author's adapter that does so with Go's default client can have its request repeated silently and misread the answer to the repeat (paper §3). A sentence in `docs/first-agent.md` and `docs/tool-loop.md` would cover it | P2 (ALN-152) | The next documentation change in `alan` |
 | The raw idempotent profile resends with no window and no record. Loopback fixtures only | P3 | The profile is ever pointed at a real endpoint |
 
 ## 6. Disposition
