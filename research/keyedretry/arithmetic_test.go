@@ -68,3 +68,21 @@ func TestArithmetic(t *testing.T) {
 		t.Error("vacuous")
 	}
 }
+
+// TestObserveOutsideTheRange: a jump past the last usable reading is retained,
+// so that the way back is a regression, also when the clock comes back above
+// the earlier mark. (Verification of the independent review, N1.)
+func TestObserveOutsideTheRange(t *testing.T) {
+	const send = 1_766_498_400_000
+	mark, regressions := int64(send+5_000), 0
+	for _, reading := range []int64{MaxReading + 1, 1<<63 - 1, send + 6_000, -5, -9, 3} {
+		var back bool
+		if mark, back = Observe(mark, reading); back {
+			regressions++
+		}
+	}
+	// Back from the far future, and below 1970 once. -9 after -5 is no news.
+	if mark != 3 || regressions != 2 {
+		t.Errorf("mark %d, %d regressions", mark, regressions)
+	}
+}

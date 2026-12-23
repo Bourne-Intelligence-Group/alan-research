@@ -26,6 +26,18 @@ The maintainer required an independent review of the revised design and model be
 
 The findings below P1 were fixed because each needed only a few words before anything is built.
 
+## Verification of the fixes
+
+A second fresh agent of the same kind checked commit `2a193252` against the list above, once. **It found F1 to F13 closed**, and that `TestHostPause` is not vacuous. It found three new points in the corrected text:
+
+| # | Class | Finding | Change |
+| --- | --- | --- | --- |
+| N1 | P1 | A reading after the year 9999 did not move the mark. If the clock then came back too low but above the old mark, a step that the store had seen went unrecorded, and a duplicate could follow | §4.4: such a reading counts as the nearest limit. `TestObserveOutsideTheRange` runs the trace |
+| N2 | P2 | §8 would have rejected a call that was refused before any send | §8 |
+| N3 | P3 | A pause between the check and the call was not named | §4.2, §10 |
+
+**These last three changes have been tested as stated, but not reviewed again.** The budget was one review and one verification.
+
 ## The reviewer's own model
 
 About 170 lines, three sends, two owners, one clock step of +2, −2 or −4 ticks, host pauses, and another call that reads the clock. No waits, mismatches or effect IDs. It stopped at 5 million states, so the rows marked "capped" are not exhaustive. The program was not kept in the repository.

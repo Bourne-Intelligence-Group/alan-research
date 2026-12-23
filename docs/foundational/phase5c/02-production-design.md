@@ -157,7 +157,7 @@ The adapter's scope is compared just before. `Prepare` is **not** called again: 
 - **`admitDispatch`**, as for every call. A cancelled or retired run stops there.
 - **The clock again, in a transaction of its own.** The call is not made if `Lifetime` has passed since the send's reading, if the new reading is below *the mark*, or if the store is no longer in the send's era. The check must not look only at the send's own reading: another call may have seen the clock go back in between, and after a long pause the clock can be past this send's reading again. The send stays recorded, and it counts. This covers a host that slept between the commit and the call. Otherwise the call's timeout is the smaller of `ExternalTimeout` and what is left of `Lifetime`.
 
-These help to keep A3 true, but cannot ensure it: bytes that have left the host may still be delayed. A resend also takes the owner's hold and the late-answer path that a first send has (`hold` and `late`), because the release rule depends on them.
+These help to keep A3 true, but cannot ensure it: bytes that have left the host may still be delayed, and the host can still sleep between this check and the call. Go's timers may stand still while a machine is suspended, so the timeout does not cover that. `Lifetime` has to. A resend also takes the owner's hold and the late-answer path that a first send has (`hold` and `late`), because the release rule depends on them.
 
 ### 4.3 The clock mark (K10)
 
@@ -165,7 +165,7 @@ These help to keep A3 true, but cannot ensure it: bytes that have left the host 
 
 - **The mark.** The store retains the highest reading it has taken. It takes one at the start of every `Run`, in every commit of a send or an answer, in the check before a call, and wherever a wait deadline already reads the clock.
 - **Readings are taken inside a transaction**, under the store's lock, so that their order is the order of the log.
-- **A regression** is any reading below the mark, one before 1970 included. There is no tolerance, because the size of the visible step says nothing about the real one.
+- **A regression** is any reading below the mark. There is no tolerance, because the size of the visible step says nothing about the real one.
 - **What happens then.** The store commits the regression, whatever else that transaction refuses, with its log record before any record that carries the lower reading. It starts a new *era* with the lower reading as its mark. Every call that was first sent in an earlier era is never sent again. It can still settle by a late answer, or be released.
 - **Waiting is not enough.** The obvious rule, to refuse until the clock has passed the mark again, still allows a duplicate: the clock passes the mark, but more time has gone by than it shows. The model finds this (§10).
 - **A first send is allowed in the new era.** It depends on no earlier reading, because its window starts with it. Without this, a clock that once jumped far ahead would block a store for ever.
@@ -187,7 +187,7 @@ A margin in `Window` helps against the second and third as long as the error is 
 
 All values are whole milliseconds in 64-bit signed integers. The functions are written out in [`arithmetic.go`](../../../research/keyedretry/arithmetic.go) and compared with exact integers at the limits and at 200,000 random points.
 
-- **Limits first.** Declared durations are from 1 ms to 3,650 days. A reading outside the years 1970 to 9999 is refused: nothing is sent, and `Run` reports an error for it. One before 1970 is also a regression, with 0 as the new mark. One after 9999 does not move the mark. Within these limits no sum below can overflow.
+- **Limits first.** Declared durations are from 1 ms to 3,650 days. A reading outside the years 1970 to 9999 is refused: nothing is sent, and `Run` reports an error for it. For the mark, the era and any row that keeps it, such a reading counts as the nearest limit, and §4.3 applies to it like to any other. So a clock that jumps past the year 9999 and comes back is a regression. Within these limits no sum below can overflow.
 - **The window is tested by subtraction:** *now ≥ first* and *now − first < Window − Lifetime*. `Create` has ensured that the right side is positive.
 - **The pause before send n + 1** is `Pause` doubled n − 1 times. It is doubled in a loop that stops at `Window`, and never by a shift or a power.
 - **A due time outside the window** is not a due time. The call is then reported as closed and `NextDeadline` leaves it out.
@@ -287,7 +287,7 @@ Under K1 to K11 and A1 to A7 this cannot happen, and in the model it does not. *
 
 ## 8. Replay
 
-Replay reads no clock and sends nothing.
+Replay reads no clock and sends nothing. The rows below are about allowed attempts. An attempt that was refused before any send, by a grant, its source or the fence, has a `result` record but no send and no class, and is checked as today.
 
 | Check | Rule |
 | --- | --- |
@@ -357,6 +357,7 @@ The log check accepted every log of the revised rules and rejected 711 logs in w
 - **The reading is taken before the commit.** `Lifetime` has to include the commit itself. A3 is worded from the commit in the paper, so in this design it reads "arrives within L of its *reading*". The proof of Theorem 5C.1 uses only the reading's real time.
 - **Several calls** are independent because each has its own key. That needs the provider to keep keys apart, and says nothing about the order in which their effects happen. The clock mark is shared, and the model has one call.
 - **A key mismatch** cannot occur in the model while the bytes stay the same. The log check for it was tested on a constructed log.
+- **A pause between the check before a call and the call itself.** The model takes them as one step.
 - **Effect IDs**, the fit of class and disposition, and an adapter that sends after its context has ended are not in the model.
 - **The transactions of §4 and §5** were read against the code. They are not executable yet.
 
@@ -389,8 +390,8 @@ Each check of §8 needs a store edited to break it, with its digests recomputed,
 - A `key_mismatch` with invalid text, an oversized body, or the disposition `unknown` is retained and stops resending.
 - Stores of every existing format read back byte for byte with the new fields in the code.
 - A send edited in behind a stored error, a mismatch or a regression: `Replay` rejects each.
-- Each kind of contradiction, across a crash and a reopen: retained, reported once, shown by `status` every time, and other runs go on.
-- Declarations and readings at both ends of their limits.
+- Each kind of contradiction, across a crash and a reopen: retained, reported by the `Run` that retains it, shown by `status` every time, and other runs go on.
+- Declarations and readings at both ends of their limits, and a clock that jumps past the year 9999 and back.
 - `Create` with each point of the contract missing, and a fixture contract with a real address.
 - The due time in `NextDeadline`, the runner's choice and the transaction agree in every state of §4.2.
 - `alantest` moves its clock to the next send, so an author can test a lost answer in milliseconds.

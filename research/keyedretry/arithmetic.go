@@ -11,6 +11,14 @@ const (
 // ValidReading says whether a clock reading may be used at all.
 func ValidReading(r int64) bool { return r >= 0 && r <= MaxReading }
 
+// Observe takes a reading against the mark (K10). A reading that may not be used
+// counts as the nearest limit. It returns the new mark and whether the clock
+// was seen to run backwards.
+func Observe(mark, reading int64) (int64, bool) {
+	r := min(max(reading, 0), MaxReading)
+	return r, r < mark
+}
+
 // ValidSpans says whether a declaration may be used.
 func ValidSpans(window, lifetime, pause int64) bool {
 	return lifetime > 0 && lifetime < window && window <= MaxSpan && pause > 0 && pause <= MaxSpan
