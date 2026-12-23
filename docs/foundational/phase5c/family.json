@@ -1,0 +1,2018 @@
+[
+ {
+  "policy": "full",
+  "bounds_with_a_violation": 0,
+  "runs": [
+   {
+    "policy": "full",
+    "world": "",
+    "w": 2,
+    "l": 0,
+    "states": 17360,
+    "resent": 16991,
+    "applied_settled_by_resend": 1256,
+    "failed_settled_by_resend": 1256,
+    "failed_settled_by_refusal": 25,
+    "released_after_resend": 2384,
+    "states_that_cannot_settle": 8429,
+    "answer_lost_and_can_settle": 4,
+    "answer_lost_and_cannot_settle": 6
+   },
+   {
+    "policy": "full",
+    "world": "",
+    "w": 3,
+    "l": 1,
+    "states": 53609,
+    "resent": 52745,
+    "applied_settled_by_resend": 3898,
+    "failed_settled_by_resend": 3898,
+    "failed_settled_by_refusal": 35,
+    "released_after_resend": 7201,
+    "states_that_cannot_settle": 25943,
+    "answer_lost_and_can_settle": 6,
+    "answer_lost_and_cannot_settle": 20
+   },
+   {
+    "policy": "full",
+    "world": "",
+    "w": 4,
+    "l": 1,
+    "states": 98242,
+    "resent": 97249,
+    "applied_settled_by_resend": 7276,
+    "failed_settled_by_resend": 7276,
+    "failed_settled_by_refusal": 40,
+    "released_after_resend": 13154,
+    "states_that_cannot_settle": 48229,
+    "answer_lost_and_can_settle": 10,
+    "answer_lost_and_cannot_settle": 20
+   },
+   {
+    "policy": "full",
+    "world": "",
+    "w": 4,
+    "l": 2,
+    "states": 104923,
+    "resent": 103393,
+    "applied_settled_by_resend": 7712,
+    "failed_settled_by_resend": 7712,
+    "failed_settled_by_refusal": 45,
+    "released_after_resend": 14038,
+    "states_that_cannot_settle": 51032,
+    "answer_lost_and_can_settle": 6,
+    "answer_lost_and_cannot_settle": 42
+   }
+  ]
+ },
+ {
+  "policy": "never resend (today)",
+  "bounds_with_a_violation": 0,
+  "runs": [
+   {
+    "policy": "never resend (today)",
+    "world": "",
+    "w": 2,
+    "l": 0,
+    "states": 369,
+    "resent": 0,
+    "applied_settled_by_resend": 0,
+    "failed_settled_by_resend": 0,
+    "failed_settled_by_refusal": 25,
+    "released_after_resend": 0,
+    "states_that_cannot_settle": 148,
+    "answer_lost_and_can_settle": 0,
+    "answer_lost_and_cannot_settle": 10
+   },
+   {
+    "policy": "never resend (today)",
+    "world": "",
+    "w": 3,
+    "l": 1,
+    "states": 864,
+    "resent": 0,
+    "applied_settled_by_resend": 0,
+    "failed_settled_by_resend": 0,
+    "failed_settled_by_refusal": 35,
+    "released_after_resend": 0,
+    "states_that_cannot_settle": 353,
+    "answer_lost_and_can_settle": 0,
+    "answer_lost_and_cannot_settle": 26
+   },
+   {
+    "policy": "never resend (today)",
+    "world": "",
+    "w": 4,
+    "l": 1,
+    "states": 993,
+    "resent": 0,
+    "applied_settled_by_resend": 0,
+    "failed_settled_by_resend": 0,
+    "failed_settled_by_refusal": 40,
+    "released_after_resend": 0,
+    "states_that_cannot_settle": 406,
+    "answer_lost_and_can_settle": 0,
+    "answer_lost_and_cannot_settle": 30
+   },
+   {
+    "policy": "never resend (today)",
+    "world": "",
+    "w": 4,
+    "l": 2,
+    "states": 1530,
+    "resent": 0,
+    "applied_settled_by_resend": 0,
+    "failed_settled_by_resend": 0,
+    "failed_settled_by_refusal": 45,
+    "released_after_resend": 0,
+    "states_that_cannot_settle": 630,
+    "answer_lost_and_can_settle": 0,
+    "answer_lost_and_cannot_settle": 48
+   }
+  ]
+ },
+ {
+  "policy": "K1 unrecorded resend",
+  "bounds_with_a_violation": 4,
+  "shortest": {
+   "send_without_record": "resend 2 > leave 2",
+   "sent_after_release": "crash > open > resend 2 > release > leave 2"
+  },
+  "runs": [
+   {
+    "policy": "K1 unrecorded resend",
+    "world": "",
+    "w": 2,
+    "l": 0,
+    "states": 4046,
+    "violations": {
+     "send_without_record": 234,
+     "sent_after_release": 147
+    },
+    "log_accepted": {
+     "send_without_record": 234,
+     "sent_after_release": 147
+    },
+    "resent": 3677,
+    "applied_settled_by_resend": 0,
+    "failed_settled_by_resend": 0,
+    "failed_settled_by_refusal": 135,
+    "released_after_resend": 1680,
+    "states_that_cannot_settle": 1723,
+    "answer_lost_and_can_settle": 0,
+    "answer_lost_and_cannot_settle": 10
+   },
+   {
+    "policy": "K1 unrecorded resend",
+    "world": "",
+    "w": 3,
+    "l": 1,
+    "states": 10370,
+    "violations": {
+     "send_without_record": 816,
+     "sent_after_release": 517
+    },
+    "log_accepted": {
+     "send_without_record": 816,
+     "sent_after_release": 517
+    },
+    "resent": 9506,
+    "applied_settled_by_resend": 0,
+    "failed_settled_by_resend": 0,
+    "failed_settled_by_refusal": 195,
+    "released_after_resend": 4389,
+    "states_that_cannot_settle": 4458,
+    "answer_lost_and_can_settle": 0,
+    "answer_lost_and_cannot_settle": 26
+   },
+   {
+    "policy": "K1 unrecorded resend",
+    "world": "",
+    "w": 4,
+    "l": 1,
+    "states": 19652,
+    "violations": {
+     "send_without_record": 1487,
+     "sent_after_release": 957
+    },
+    "log_accepted": {
+     "send_without_record": 1487,
+     "sent_after_release": 957
+    },
+    "resent": 18659,
+    "applied_settled_by_resend": 0,
+    "failed_settled_by_resend": 0,
+    "failed_settled_by_refusal": 345,
+    "released_after_resend": 8646,
+    "states_that_cannot_settle": 8479,
+    "answer_lost_and_can_settle": 0,
+    "answer_lost_and_cannot_settle": 30
+   },
+   {
+    "policy": "K1 unrecorded resend",
+    "world": "",
+    "w": 4,
+    "l": 2,
+    "states": 18890,
+    "violations": {
+     "send_without_record": 1595,
+     "sent_after_release": 1012
+    },
+    "log_accepted": {
+     "send_without_record": 1595,
+     "sent_after_release": 1012
+    },
+    "resent": 17360,
+    "applied_settled_by_resend": 0,
+    "failed_settled_by_resend": 0,
+    "failed_settled_by_refusal": 255,
+    "released_after_resend": 8043,
+    "states_that_cannot_settle": 8150,
+    "answer_lost_and_can_settle": 0,
+    "answer_lost_and_cannot_settle": 48
+   }
+  ]
+ },
+ {
+  "policy": "K2 fresh key",
+  "bounds_with_a_violation": 4,
+  "shortest": {
+   "applied_twice": "resend 2 > leave 1 > arrive 1: executes > leave 2 > arrive 2: executes > finish: applied > finish: applied",
+   "invented_outcome": "resend 2 > leave 1 > arrive 1: executes > leave 2 > arrive 2: executes > finish: applied > finish: failed for good > answer 2 failed"
+  },
+  "runs": [
+   {
+    "policy": "K2 fresh key",
+    "world": "",
+    "w": 2,
+    "l": 0,
+    "states": 75590,
+    "violations": {
+     "applied_twice": 36110,
+     "invented_outcome": 9535
+    },
+    "resent": 75221,
+    "applied_settled_by_resend": 5531,
+    "failed_settled_by_resend": 5531,
+    "failed_settled_by_refusal": 25,
+    "released_after_resend": 14378,
+    "states_that_cannot_settle": 35531,
+    "answer_lost_and_can_settle": 0,
+    "answer_lost_and_cannot_settle": 10
+   },
+   {
+    "policy": "K2 fresh key",
+    "world": "",
+    "w": 3,
+    "l": 1,
+    "states": 524678,
+    "violations": {
+     "applied_twice": 314378,
+     "invented_outcome": 83433
+    },
+    "resent": 523814,
+    "applied_settled_by_resend": 42291,
+    "failed_settled_by_resend": 42291,
+    "failed_settled_by_refusal": 35,
+    "released_after_resend": 100791,
+    "states_that_cannot_settle": 241863,
+    "answer_lost_and_can_settle": 0,
+    "answer_lost_and_cannot_settle": 26
+   },
+   {
+    "policy": "K2 fresh key",
+    "world": "",
+    "w": 4,
+    "l": 1,
+    "states": 1090722,
+    "violations": {
+     "applied_twice": 665626,
+     "invented_outcome": 176467
+    },
+    "resent": 1089729,
+    "applied_settled_by_resend": 88232,
+    "failed_settled_by_resend": 88232,
+    "failed_settled_by_refusal": 40,
+    "released_after_resend": 209236,
+    "states_that_cannot_settle": 503857,
+    "answer_lost_and_can_settle": 0,
+    "answer_lost_and_cannot_settle": 30
+   },
+   {
+    "policy": "K2 fresh key",
+    "world": "",
+    "w": 4,
+    "l": 2,
+    "states": 1839344,
+    "violations": {
+     "applied_twice": 1209332,
+     "invented_outcome": 321846
+    },
+    "resent": 1837814,
+    "applied_settled_by_resend": 154632,
+    "failed_settled_by_resend": 154632,
+    "failed_settled_by_refusal": 45,
+    "released_after_resend": 355082,
+    "states_that_cannot_settle": 840074,
+    "answer_lost_and_can_settle": 0,
+    "answer_lost_and_cannot_settle": 48
+   }
+  ]
+ },
+ {
+  "policy": "K3 changed bytes",
+  "bounds_with_a_violation": 4,
+  "shortest": {
+   "applied_other_request": "resend 2 > leave 2 > arrive 2: executes > finish: applied"
+  },
+  "runs": [
+   {
+    "policy": "K3 changed bytes",
+    "world": "",
+    "w": 2,
+    "l": 0,
+    "states": 13456,
+    "violations": {
+     "applied_other_request": 2158
+    },
+    "resent": 13087,
+    "applied_settled_by_resend": 450,
+    "failed_settled_by_resend": 1256,
+    "failed_settled_by_refusal": 25,
+    "released_after_resend": 1864,
+    "states_that_cannot_settle": 6539,
+    "answer_lost_and_can_settle": 4,
+    "answer_lost_and_cannot_settle": 6
+   },
+   {
+    "policy": "K3 changed bytes",
+    "world": "",
+    "w": 3,
+    "l": 1,
+    "states": 40944,
+    "violations": {
+     "applied_other_request": 6688
+    },
+    "resent": 40080,
+    "applied_settled_by_resend": 1361,
+    "failed_settled_by_resend": 3898,
+    "failed_settled_by_refusal": 35,
+    "released_after_resend": 5601,
+    "states_that_cannot_settle": 19823,
+    "answer_lost_and_can_settle": 6,
+    "answer_lost_and_cannot_settle": 20
+   },
+   {
+    "policy": "K3 changed bytes",
+    "world": "",
+    "w": 4,
+    "l": 1,
+    "states": 75870,
+    "violations": {
+     "applied_other_request": 12200
+    },
+    "resent": 74877,
+    "applied_settled_by_resend": 2717,
+    "failed_settled_by_resend": 7276,
+    "failed_settled_by_refusal": 40,
+    "released_after_resend": 10264,
+    "states_that_cannot_settle": 37296,
+    "answer_lost_and_can_settle": 10,
+    "answer_lost_and_cannot_settle": 20
+   },
+   {
+    "policy": "K3 changed bytes",
+    "world": "",
+    "w": 4,
+    "l": 2,
+    "states": 79494,
+    "violations": {
+     "applied_other_request": 13366
+    },
+    "resent": 77964,
+    "applied_settled_by_resend": 2620,
+    "failed_settled_by_resend": 7712,
+    "failed_settled_by_refusal": 45,
+    "released_after_resend": 10846,
+    "states_that_cannot_settle": 38726,
+    "answer_lost_and_can_settle": 6,
+    "answer_lost_and_cannot_settle": 42
+   }
+  ]
+ },
+ {
+  "policy": "K4 no window (H0a)",
+  "bounds_with_a_violation": 4,
+  "shortest": {
+   "applied_twice": "leave 1 > arrive 1: executes > tick > tick > resend 2 > leave 2 > finish: applied > arrive 2: executes > finish: applied",
+   "invented_outcome": "leave 1 > arrive 1: executes > tick > tick > resend 2 > leave 2 > finish: applied > arrive 2: executes > finish: failed for good > answer 2 failed"
+  },
+  "runs": [
+   {
+    "policy": "K4 no window (H0a)",
+    "world": "",
+    "w": 2,
+    "l": 0,
+    "states": 53331,
+    "violations": {
+     "applied_twice": 4118,
+     "invented_outcome": 2773
+    },
+    "resent": 52962,
+    "applied_settled_by_resend": 3974,
+    "failed_settled_by_resend": 3836,
+    "failed_settled_by_refusal": 25,
+    "released_after_resend": 6566,
+    "states_that_cannot_settle": 23120,
+    "answer_lost_and_can_settle": 10,
+    "answer_lost_and_cannot_settle": 0
+   },
+   {
+    "policy": "K4 no window (H0a)",
+    "world": "",
+    "w": 3,
+    "l": 1,
+    "states": 251153,
+    "violations": {
+     "applied_twice": 18582,
+     "invented_outcome": 12397
+    },
+    "resent": 250289,
+    "applied_settled_by_resend": 18564,
+    "failed_settled_by_resend": 17874,
+    "failed_settled_by_refusal": 35,
+    "released_after_resend": 30484,
+    "states_that_cannot_settle": 109070,
+    "answer_lost_and_can_settle": 26,
+    "answer_lost_and_cannot_settle": 0
+   },
+   {
+    "policy": "K4 no window (H0a)",
+    "world": "",
+    "w": 4,
+    "l": 1,
+    "states": 329251,
+    "violations": {
+     "applied_twice": 20422,
+     "invented_outcome": 13573
+    },
+    "resent": 328258,
+    "applied_settled_by_resend": 24644,
+    "failed_settled_by_resend": 23954,
+    "failed_settled_by_refusal": 40,
+    "released_after_resend": 40451,
+    "states_that_cannot_settle": 146200,
+    "answer_lost_and_can_settle": 30,
+    "answer_lost_and_cannot_settle": 0
+   },
+   {
+    "policy": "K4 no window (H0a)",
+    "world": "",
+    "w": 4,
+    "l": 2,
+    "states": 732400,
+    "violations": {
+     "applied_twice": 52632,
+     "invented_outcome": 34907
+    },
+    "resent": 730870,
+    "applied_settled_by_resend": 53724,
+    "failed_settled_by_resend": 51654,
+    "failed_settled_by_refusal": 45,
+    "released_after_resend": 88233,
+    "states_that_cannot_settle": 318848,
+    "answer_lost_and_can_settle": 48,
+    "answer_lost_and_cannot_settle": 0
+   }
+  ]
+ },
+ {
+  "policy": "K4 window from latest send (H0b)",
+  "bounds_with_a_violation": 4,
+  "shortest": {
+   "applied_twice": "leave 1 > arrive 1: executes > tick > resend 2 > tick > resend 3 > leave 3 > finish: applied > arrive 3: executes > finish: applied",
+   "invented_outcome": "leave 1 > arrive 1: executes > tick > resend 2 > tick > resend 3 > leave 3 > finish: applied > arrive 3: executes > finish: failed for good > answer 3 failed"
+  },
+  "runs": [
+   {
+    "policy": "K4 window from latest send (H0b)",
+    "world": "",
+    "w": 2,
+    "l": 0,
+    "states": 20790,
+    "violations": {
+     "applied_twice": 288,
+     "invented_outcome": 198
+    },
+    "resent": 20421,
+    "applied_settled_by_resend": 1541,
+    "failed_settled_by_resend": 1541,
+    "failed_settled_by_refusal": 25,
+    "released_after_resend": 2774,
+    "states_that_cannot_settle": 9937,
+    "answer_lost_and_can_settle": 4,
+    "answer_lost_and_cannot_settle": 6
+   },
+   {
+    "policy": "K4 window from latest send (H0b)",
+    "world": "",
+    "w": 3,
+    "l": 1,
+    "states": 64973,
+    "violations": {
+     "applied_twice": 384,
+     "invented_outcome": 264
+    },
+    "resent": 64109,
+    "applied_settled_by_resend": 4784,
+    "failed_settled_by_resend": 4784,
+    "failed_settled_by_refusal": 35,
+    "released_after_resend": 8563,
+    "states_that_cannot_settle": 31229,
+    "answer_lost_and_can_settle": 6,
+    "answer_lost_and_cannot_settle": 20
+   },
+   {
+    "policy": "K4 window from latest send (H0b)",
+    "world": "",
+    "w": 4,
+    "l": 1,
+    "states": 128469,
+    "violations": {
+     "applied_twice": 1440,
+     "invented_outcome": 990
+    },
+    "resent": 127476,
+    "applied_settled_by_resend": 9703,
+    "failed_settled_by_resend": 9703,
+    "failed_settled_by_refusal": 40,
+    "released_after_resend": 16766,
+    "states_that_cannot_settle": 62185,
+    "answer_lost_and_can_settle": 10,
+    "answer_lost_and_cannot_settle": 20
+   },
+   {
+    "policy": "K4 window from latest send (H0b)",
+    "world": "",
+    "w": 4,
+    "l": 2,
+    "states": 130385,
+    "violations": {
+     "applied_twice": 480,
+     "invented_outcome": 330
+    },
+    "resent": 128855,
+    "applied_settled_by_resend": 9638,
+    "failed_settled_by_resend": 9638,
+    "failed_settled_by_refusal": 45,
+    "released_after_resend": 17116,
+    "states_that_cannot_settle": 63100,
+    "answer_lost_and_can_settle": 6,
+    "answer_lost_and_cannot_settle": 42
+   }
+  ]
+ },
+ {
+  "policy": "K4 lifetime ignored",
+  "bounds_with_a_violation": 3,
+  "shortest": {
+   "applied_twice": "leave 1 > arrive 1: executes > tick > tick > resend 2 > tick > leave 2 > finish: applied > arrive 2: executes > finish: applied",
+   "invented_outcome": "leave 1 > arrive 1: executes > tick > tick > resend 2 > tick > leave 2 > finish: applied > arrive 2: executes > finish: failed for good > answer 2 failed"
+  },
+  "runs": [
+   {
+    "policy": "K4 lifetime ignored",
+    "world": "",
+    "w": 2,
+    "l": 0,
+    "states": 17360,
+    "resent": 16991,
+    "applied_settled_by_resend": 1256,
+    "failed_settled_by_resend": 1256,
+    "failed_settled_by_refusal": 25,
+    "released_after_resend": 2384,
+    "states_that_cannot_settle": 8429,
+    "answer_lost_and_can_settle": 4,
+    "answer_lost_and_cannot_settle": 6
+   },
+   {
+    "policy": "K4 lifetime ignored",
+    "world": "",
+    "w": 3,
+    "l": 1,
+    "states": 91960,
+    "violations": {
+     "applied_twice": 1986,
+     "invented_outcome": 1395
+    },
+    "resent": 91096,
+    "applied_settled_by_resend": 6868,
+    "failed_settled_by_resend": 6776,
+    "failed_settled_by_refusal": 35,
+    "released_after_resend": 11979,
+    "states_that_cannot_settle": 43498,
+    "answer_lost_and_can_settle": 10,
+    "answer_lost_and_cannot_settle": 16
+   },
+   {
+    "policy": "K4 lifetime ignored",
+    "world": "",
+    "w": 4,
+    "l": 1,
+    "states": 146362,
+    "violations": {
+     "applied_twice": 2370,
+     "invented_outcome": 1659
+    },
+    "resent": 145369,
+    "applied_settled_by_resend": 11036,
+    "failed_settled_by_resend": 10944,
+    "failed_settled_by_refusal": 40,
+    "released_after_resend": 19132,
+    "states_that_cannot_settle": 70382,
+    "answer_lost_and_can_settle": 14,
+    "answer_lost_and_cannot_settle": 16
+   },
+   {
+    "policy": "K4 lifetime ignored",
+    "world": "",
+    "w": 4,
+    "l": 2,
+    "states": 285807,
+    "violations": {
+     "applied_twice": 8746,
+     "invented_outcome": 6173
+    },
+    "resent": 284277,
+    "applied_settled_by_resend": 21531,
+    "failed_settled_by_resend": 21094,
+    "failed_settled_by_refusal": 45,
+    "released_after_resend": 36262,
+    "states_that_cannot_settle": 133715,
+    "answer_lost_and_can_settle": 18,
+    "answer_lost_and_cannot_settle": 30
+   }
+  ]
+ },
+ {
+  "policy": "K4 one tick late",
+  "bounds_with_a_violation": 4,
+  "shortest": {
+   "applied_twice": "leave 1 > arrive 1: executes > tick > tick > resend 2 > leave 2 > finish: applied > arrive 2: executes > finish: applied",
+   "invented_outcome": "leave 1 > arrive 1: executes > tick > tick > resend 2 > leave 2 > finish: applied > arrive 2: executes > finish: failed for good > answer 2 failed"
+  },
+  "runs": [
+   {
+    "policy": "K4 one tick late",
+    "world": "",
+    "w": 2,
+    "l": 0,
+    "states": 30904,
+    "violations": {
+     "applied_twice": 1524,
+     "invented_outcome": 1061
+    },
+    "resent": 30535,
+    "applied_settled_by_resend": 2352,
+    "failed_settled_by_resend": 2283,
+    "failed_settled_by_refusal": 25,
+    "released_after_resend": 3941,
+    "states_that_cannot_settle": 14146,
+    "answer_lost_and_can_settle": 6,
+    "answer_lost_and_cannot_settle": 4
+   },
+   {
+    "policy": "K4 one tick late",
+    "world": "",
+    "w": 3,
+    "l": 1,
+    "states": 91960,
+    "violations": {
+     "applied_twice": 1986,
+     "invented_outcome": 1395
+    },
+    "resent": 91096,
+    "applied_settled_by_resend": 6868,
+    "failed_settled_by_resend": 6776,
+    "failed_settled_by_refusal": 35,
+    "released_after_resend": 11979,
+    "states_that_cannot_settle": 43498,
+    "answer_lost_and_can_settle": 10,
+    "answer_lost_and_cannot_settle": 16
+   },
+   {
+    "policy": "K4 one tick late",
+    "world": "",
+    "w": 4,
+    "l": 1,
+    "states": 146362,
+    "violations": {
+     "applied_twice": 2370,
+     "invented_outcome": 1659
+    },
+    "resent": 145369,
+    "applied_settled_by_resend": 11036,
+    "failed_settled_by_resend": 10944,
+    "failed_settled_by_refusal": 40,
+    "released_after_resend": 19132,
+    "states_that_cannot_settle": 70382,
+    "answer_lost_and_can_settle": 14,
+    "answer_lost_and_cannot_settle": 16
+   },
+   {
+    "policy": "K4 one tick late",
+    "world": "",
+    "w": 4,
+    "l": 2,
+    "states": 189211,
+    "violations": {
+     "applied_twice": 2448,
+     "invented_outcome": 1729
+    },
+    "resent": 187681,
+    "applied_settled_by_resend": 14034,
+    "failed_settled_by_resend": 13919,
+    "failed_settled_by_refusal": 45,
+    "released_after_resend": 24661,
+    "states_that_cannot_settle": 90412,
+    "answer_lost_and_can_settle": 12,
+    "answer_lost_and_cannot_settle": 36
+   }
+  ]
+ },
+ {
+  "policy": "K5 any refusal settles",
+  "bounds_with_a_violation": 4,
+  "shortest": {
+   "invented_outcome": "resend 2 > leave 1 > arrive 1: refused before execution > answer 1 refused > leave 2 > arrive 2: executes > finish: applied"
+  },
+  "runs": [
+   {
+    "policy": "K5 any refusal settles",
+    "world": "",
+    "w": 2,
+    "l": 0,
+    "states": 20466,
+    "violations": {
+     "invented_outcome": 3406
+    },
+    "resent": 20097,
+    "applied_settled_by_resend": 1256,
+    "failed_settled_by_resend": 4096,
+    "failed_settled_by_refusal": 3648,
+    "released_after_resend": 2384,
+    "states_that_cannot_settle": 6893,
+    "answer_lost_and_can_settle": 4,
+    "answer_lost_and_cannot_settle": 6
+   },
+   {
+    "policy": "K5 any refusal settles",
+    "world": "",
+    "w": 3,
+    "l": 1,
+    "states": 61564,
+    "violations": {
+     "invented_outcome": 10193
+    },
+    "resent": 60700,
+    "applied_settled_by_resend": 3898,
+    "failed_settled_by_resend": 11831,
+    "failed_settled_by_refusal": 9989,
+    "released_after_resend": 7201,
+    "states_that_cannot_settle": 21524,
+    "answer_lost_and_can_settle": 6,
+    "answer_lost_and_cannot_settle": 20
+   },
+   {
+    "policy": "K5 any refusal settles",
+    "world": "",
+    "w": 4,
+    "l": 1,
+    "states": 114458,
+    "violations": {
+     "invented_outcome": 20185
+    },
+    "resent": 113465,
+    "applied_settled_by_resend": 7276,
+    "failed_settled_by_resend": 22730,
+    "failed_settled_by_refusal": 19445,
+    "released_after_resend": 13154,
+    "states_that_cannot_settle": 39647,
+    "answer_lost_and_can_settle": 10,
+    "answer_lost_and_cannot_settle": 20
+   },
+   {
+    "policy": "K5 any refusal settles",
+    "world": "",
+    "w": 4,
+    "l": 2,
+    "states": 119514,
+    "violations": {
+     "invented_outcome": 19688
+    },
+    "resent": 117984,
+    "applied_settled_by_resend": 7712,
+    "failed_settled_by_resend": 22628,
+    "failed_settled_by_refusal": 18688,
+    "released_after_resend": 14038,
+    "states_that_cannot_settle": 42631,
+    "answer_lost_and_can_settle": 6,
+    "answer_lost_and_cannot_settle": 42
+   }
+  ]
+ },
+ {
+  "policy": "K6 stored error settles",
+  "bounds_with_a_violation": 4,
+  "shortest": {
+   "invented_outcome": "leave 1 > arrive 1: executes > finish: applied, stored an error > answer 1 stored-error"
+  },
+  "runs": [
+   {
+    "policy": "K6 stored error settles",
+    "world": "",
+    "w": 2,
+    "l": 0,
+    "states": 17508,
+    "violations": {
+     "invented_outcome": 1222
+    },
+    "resent": 17124,
+    "applied_settled_by_resend": 1256,
+    "failed_settled_by_resend": 2512,
+    "failed_settled_by_refusal": 25,
+    "released_after_resend": 2384,
+    "states_that_cannot_settle": 5877,
+    "answer_lost_and_can_settle": 4,
+    "answer_lost_and_cannot_settle": 6
+   },
+   {
+    "policy": "K6 stored error settles",
+    "world": "",
+    "w": 3,
+    "l": 1,
+    "states": 54053,
+    "violations": {
+     "invented_outcome": 3970
+    },
+    "resent": 53150,
+    "applied_settled_by_resend": 3898,
+    "failed_settled_by_resend": 7796,
+    "failed_settled_by_refusal": 35,
+    "released_after_resend": 7201,
+    "states_that_cannot_settle": 17771,
+    "answer_lost_and_can_settle": 6,
+    "answer_lost_and_cannot_settle": 20
+   },
+   {
+    "policy": "K6 stored error settles",
+    "world": "",
+    "w": 4,
+    "l": 1,
+    "states": 99024,
+    "violations": {
+     "invented_outcome": 7277
+    },
+    "resent": 97986,
+    "applied_settled_by_resend": 7276,
+    "failed_settled_by_resend": 14552,
+    "failed_settled_by_refusal": 40,
+    "released_after_resend": 13154,
+    "states_that_cannot_settle": 33263,
+    "answer_lost_and_can_settle": 10,
+    "answer_lost_and_cannot_settle": 20
+   },
+   {
+    "policy": "K6 stored error settles",
+    "world": "",
+    "w": 4,
+    "l": 2,
+    "states": 105769,
+    "violations": {
+     "invented_outcome": 7858
+    },
+    "resent": 104167,
+    "applied_settled_by_resend": 7712,
+    "failed_settled_by_resend": 15424,
+    "failed_settled_by_refusal": 45,
+    "released_after_resend": 14038,
+    "states_that_cannot_settle": 34896,
+    "answer_lost_and_can_settle": 6,
+    "answer_lost_and_cannot_settle": 42
+   }
+  ]
+ },
+ {
+  "policy": "K5+K6 (H0c)",
+  "bounds_with_a_violation": 4,
+  "shortest": {
+   "invented_outcome": "leave 1 > arrive 1: executes > finish: applied, stored an error > answer 1 stored-error"
+  },
+  "runs": [
+   {
+    "policy": "K5+K6 (H0c)",
+    "world": "",
+    "w": 2,
+    "l": 0,
+    "states": 20350,
+    "violations": {
+     "invented_outcome": 4221
+    },
+    "resent": 19966,
+    "applied_settled_by_resend": 1256,
+    "failed_settled_by_resend": 5352,
+    "failed_settled_by_refusal": 3648,
+    "released_after_resend": 2384,
+    "states_that_cannot_settle": 4784,
+    "answer_lost_and_can_settle": 4,
+    "answer_lost_and_cannot_settle": 6
+   },
+   {
+    "policy": "K5+K6 (H0c)",
+    "world": "",
+    "w": 3,
+    "l": 1,
+    "states": 60878,
+    "violations": {
+     "invented_outcome": 12783
+    },
+    "resent": 59975,
+    "applied_settled_by_resend": 3898,
+    "failed_settled_by_resend": 15729,
+    "failed_settled_by_refusal": 9989,
+    "released_after_resend": 7201,
+    "states_that_cannot_settle": 14549,
+    "answer_lost_and_can_settle": 6,
+    "answer_lost_and_cannot_settle": 20
+   },
+   {
+    "policy": "K5+K6 (H0c)",
+    "world": "",
+    "w": 4,
+    "l": 1,
+    "states": 113384,
+    "violations": {
+     "invented_outcome": 24950
+    },
+    "resent": 112346,
+    "applied_settled_by_resend": 7276,
+    "failed_settled_by_resend": 30006,
+    "failed_settled_by_refusal": 19445,
+    "released_after_resend": 13154,
+    "states_that_cannot_settle": 27166,
+    "answer_lost_and_can_settle": 10,
+    "answer_lost_and_cannot_settle": 20
+   },
+   {
+    "policy": "K5+K6 (H0c)",
+    "world": "",
+    "w": 4,
+    "l": 2,
+    "states": 117966,
+    "violations": {
+     "invented_outcome": 24780
+    },
+    "resent": 116364,
+    "applied_settled_by_resend": 7712,
+    "failed_settled_by_resend": 30340,
+    "failed_settled_by_refusal": 18688,
+    "released_after_resend": 14038,
+    "states_that_cannot_settle": 28689,
+    "answer_lost_and_can_settle": 6,
+    "answer_lost_and_cannot_settle": 42
+   }
+  ]
+ },
+ {
+  "policy": "K7 resend after release",
+  "bounds_with_a_violation": 4,
+  "shortest": {
+   "sent_after_release": "crash > open > release > resend 2 > leave 2"
+  },
+  "runs": [
+   {
+    "policy": "K7 resend after release",
+    "world": "",
+    "w": 2,
+    "l": 0,
+    "states": 19081,
+    "violations": {
+     "sent_after_release": 362
+    },
+    "resent": 18712,
+    "applied_settled_by_resend": 1256,
+    "failed_settled_by_resend": 1256,
+    "failed_settled_by_refusal": 25,
+    "released_after_resend": 4105,
+    "states_that_cannot_settle": 8429,
+    "answer_lost_and_can_settle": 4,
+    "answer_lost_and_cannot_settle": 6
+   },
+   {
+    "policy": "K7 resend after release",
+    "world": "",
+    "w": 3,
+    "l": 1,
+    "states": 58394,
+    "violations": {
+     "sent_after_release": 1344
+    },
+    "resent": 57530,
+    "applied_settled_by_resend": 3898,
+    "failed_settled_by_resend": 3898,
+    "failed_settled_by_refusal": 35,
+    "released_after_resend": 11986,
+    "states_that_cannot_settle": 25943,
+    "answer_lost_and_can_settle": 6,
+    "answer_lost_and_cannot_settle": 20
+   },
+   {
+    "policy": "K7 resend after release",
+    "world": "",
+    "w": 4,
+    "l": 1,
+    "states": 107667,
+    "violations": {
+     "sent_after_release": 2389
+    },
+    "resent": 106674,
+    "applied_settled_by_resend": 7276,
+    "failed_settled_by_resend": 7276,
+    "failed_settled_by_refusal": 40,
+    "released_after_resend": 22579,
+    "states_that_cannot_settle": 48229,
+    "answer_lost_and_can_settle": 10,
+    "answer_lost_and_cannot_settle": 20
+   },
+   {
+    "policy": "K7 resend after release",
+    "world": "",
+    "w": 4,
+    "l": 2,
+    "states": 113912,
+    "violations": {
+     "sent_after_release": 2701
+    },
+    "resent": 112382,
+    "applied_settled_by_resend": 7712,
+    "failed_settled_by_resend": 7712,
+    "failed_settled_by_refusal": 45,
+    "released_after_resend": 23027,
+    "states_that_cannot_settle": 51032,
+    "answer_lost_and_can_settle": 6,
+    "answer_lost_and_cannot_settle": 42
+   }
+  ]
+ },
+ {
+  "policy": "K7 resend after settlement",
+  "bounds_with_a_violation": 4,
+  "shortest": {
+   "invented_outcome": "leave 1 > arrive 1: refused before execution > answer 1 refused > resend 2 > leave 2 > arrive 2: executes > finish: applied"
+  },
+  "runs": [
+   {
+    "policy": "K7 resend after settlement",
+    "world": "",
+    "w": 2,
+    "l": 0,
+    "states": 21930,
+    "violations": {
+     "invented_outcome": 1078
+    },
+    "resent": 21561,
+    "applied_settled_by_resend": 1777,
+    "failed_settled_by_resend": 1777,
+    "failed_settled_by_refusal": 2075,
+    "released_after_resend": 2384,
+    "states_that_cannot_settle": 8429,
+    "answer_lost_and_can_settle": 4,
+    "answer_lost_and_cannot_settle": 6
+   },
+   {
+    "policy": "K7 resend after settlement",
+    "world": "",
+    "w": 3,
+    "l": 1,
+    "states": 65552,
+    "violations": {
+     "invented_outcome": 3058
+    },
+    "resent": 64688,
+    "applied_settled_by_resend": 5227,
+    "failed_settled_by_resend": 5227,
+    "failed_settled_by_refusal": 5388,
+    "released_after_resend": 7201,
+    "states_that_cannot_settle": 25943,
+    "answer_lost_and_can_settle": 6,
+    "answer_lost_and_cannot_settle": 20
+   },
+   {
+    "policy": "K7 resend after settlement",
+    "world": "",
+    "w": 4,
+    "l": 1,
+    "states": 122521,
+    "violations": {
+     "invented_outcome": 6144
+    },
+    "resent": 121528,
+    "applied_settled_by_resend": 10095,
+    "failed_settled_by_resend": 10095,
+    "failed_settled_by_refusal": 10661,
+    "released_after_resend": 13154,
+    "states_that_cannot_settle": 48229,
+    "answer_lost_and_can_settle": 10,
+    "answer_lost_and_cannot_settle": 20
+   },
+   {
+    "policy": "K7 resend after settlement",
+    "world": "",
+    "w": 4,
+    "l": 2,
+    "states": 124268,
+    "violations": {
+     "invented_outcome": 5872
+    },
+    "resent": 122738,
+    "applied_settled_by_resend": 9621,
+    "failed_settled_by_resend": 9621,
+    "failed_settled_by_refusal": 9952,
+    "released_after_resend": 14038,
+    "states_that_cannot_settle": 51032,
+    "answer_lost_and_can_settle": 6,
+    "answer_lost_and_cannot_settle": 42
+   }
+  ]
+ },
+ {
+  "policy": "K8 release by first send",
+  "bounds_with_a_violation": 4,
+  "shortest": {
+   "sent_after_release": "crash > open > resend 2 > release > leave 2"
+  },
+  "runs": [
+   {
+    "policy": "K8 release by first send",
+    "world": "",
+    "w": 2,
+    "l": 0,
+    "states": 20917,
+    "violations": {
+     "sent_after_release": 420
+    },
+    "resent": 20548,
+    "applied_settled_by_resend": 1256,
+    "failed_settled_by_resend": 1256,
+    "failed_settled_by_refusal": 25,
+    "released_after_resend": 5941,
+    "states_that_cannot_settle": 8429,
+    "answer_lost_and_can_settle": 4,
+    "answer_lost_and_cannot_settle": 6
+   },
+   {
+    "policy": "K8 release by first send",
+    "world": "",
+    "w": 3,
+    "l": 1,
+    "states": 64803,
+    "violations": {
+     "sent_after_release": 1631
+    },
+    "resent": 63939,
+    "applied_settled_by_resend": 3898,
+    "failed_settled_by_resend": 3898,
+    "failed_settled_by_refusal": 35,
+    "released_after_resend": 18395,
+    "states_that_cannot_settle": 25943,
+    "answer_lost_and_can_settle": 6,
+    "answer_lost_and_cannot_settle": 20
+   },
+   {
+    "policy": "K8 release by first send",
+    "world": "",
+    "w": 4,
+    "l": 1,
+    "states": 118770,
+    "violations": {
+     "sent_after_release": 2749
+    },
+    "resent": 117777,
+    "applied_settled_by_resend": 7276,
+    "failed_settled_by_resend": 7276,
+    "failed_settled_by_refusal": 40,
+    "released_after_resend": 33682,
+    "states_that_cannot_settle": 48229,
+    "answer_lost_and_can_settle": 10,
+    "answer_lost_and_cannot_settle": 20
+   },
+   {
+    "policy": "K8 release by first send",
+    "world": "",
+    "w": 4,
+    "l": 2,
+    "states": 126974,
+    "violations": {
+     "sent_after_release": 3342
+    },
+    "resent": 125444,
+    "applied_settled_by_resend": 7712,
+    "failed_settled_by_resend": 7712,
+    "failed_settled_by_refusal": 45,
+    "released_after_resend": 36089,
+    "states_that_cannot_settle": 51032,
+    "answer_lost_and_can_settle": 6,
+    "answer_lost_and_cannot_settle": 42
+   }
+  ]
+ },
+ {
+  "policy": "K9 other scope",
+  "bounds_with_a_violation": 4,
+  "shortest": {
+   "applied_twice": "resend 2 > leave 1 > arrive 1: executes > leave 2 > arrive 2: executes > finish: applied > finish: applied",
+   "invented_outcome": "resend 2 > leave 1 > arrive 1: executes > leave 2 > arrive 2: executes > finish: applied > finish: failed for good > answer 2 failed"
+  },
+  "runs": [
+   {
+    "policy": "K9 other scope",
+    "world": "",
+    "w": 2,
+    "l": 0,
+    "states": 75590,
+    "violations": {
+     "applied_twice": 36110,
+     "invented_outcome": 9535
+    },
+    "resent": 75221,
+    "applied_settled_by_resend": 5531,
+    "failed_settled_by_resend": 5531,
+    "failed_settled_by_refusal": 25,
+    "released_after_resend": 14378,
+    "states_that_cannot_settle": 35531,
+    "answer_lost_and_can_settle": 0,
+    "answer_lost_and_cannot_settle": 10
+   },
+   {
+    "policy": "K9 other scope",
+    "world": "",
+    "w": 3,
+    "l": 1,
+    "states": 524678,
+    "violations": {
+     "applied_twice": 314378,
+     "invented_outcome": 83433
+    },
+    "resent": 523814,
+    "applied_settled_by_resend": 42291,
+    "failed_settled_by_resend": 42291,
+    "failed_settled_by_refusal": 35,
+    "released_after_resend": 100791,
+    "states_that_cannot_settle": 241863,
+    "answer_lost_and_can_settle": 0,
+    "answer_lost_and_cannot_settle": 26
+   },
+   {
+    "policy": "K9 other scope",
+    "world": "",
+    "w": 4,
+    "l": 1,
+    "states": 1090722,
+    "violations": {
+     "applied_twice": 665626,
+     "invented_outcome": 176467
+    },
+    "resent": 1089729,
+    "applied_settled_by_resend": 88232,
+    "failed_settled_by_resend": 88232,
+    "failed_settled_by_refusal": 40,
+    "released_after_resend": 209236,
+    "states_that_cannot_settle": 503857,
+    "answer_lost_and_can_settle": 0,
+    "answer_lost_and_cannot_settle": 30
+   },
+   {
+    "policy": "K9 other scope",
+    "world": "",
+    "w": 4,
+    "l": 2,
+    "states": 1839344,
+    "violations": {
+     "applied_twice": 1209332,
+     "invented_outcome": 321846
+    },
+    "resent": 1837814,
+    "applied_settled_by_resend": 154632,
+    "failed_settled_by_resend": 154632,
+    "failed_settled_by_refusal": 45,
+    "released_after_resend": 355082,
+    "states_that_cannot_settle": 840074,
+    "answer_lost_and_can_settle": 0,
+    "answer_lost_and_cannot_settle": 48
+   }
+  ]
+ },
+ {
+  "policy": "full",
+  "world": "A1 key and effect not atomic",
+  "bounds_with_a_violation": 4,
+  "shortest": {
+   "applied_twice": "resend 2 > leave 1 > arrive 1: executes > leave 2 > finish: applied, key lost > arrive 2: executes > finish: applied",
+   "invented_outcome": "resend 2 > leave 1 > arrive 1: executes > leave 2 > finish: applied, key lost > arrive 2: executes > finish: failed for good > answer 2 failed"
+  },
+  "runs": [
+   {
+    "policy": "full",
+    "world": "A1 key and effect not atomic",
+    "w": 2,
+    "l": 0,
+    "states": 21264,
+    "violations": {
+     "applied_twice": 4035,
+     "invented_outcome": 599
+    },
+    "log_accepted": {
+     "applied_twice": 4035,
+     "invented_outcome": 599
+    },
+    "resent": 20850,
+    "applied_settled_by_resend": 1256,
+    "failed_settled_by_resend": 1256,
+    "failed_settled_by_refusal": 25,
+    "released_after_resend": 3262,
+    "states_that_cannot_settle": 11435,
+    "answer_lost_and_can_settle": 4,
+    "answer_lost_and_cannot_settle": 6
+   },
+   {
+    "policy": "full",
+    "world": "A1 key and effect not atomic",
+    "w": 3,
+    "l": 1,
+    "states": 64759,
+    "violations": {
+     "applied_twice": 12876,
+     "invented_outcome": 1903
+    },
+    "log_accepted": {
+     "applied_twice": 12876,
+     "invented_outcome": 1903
+    },
+    "resent": 63832,
+    "applied_settled_by_resend": 3898,
+    "failed_settled_by_resend": 3898,
+    "failed_settled_by_refusal": 35,
+    "released_after_resend": 9741,
+    "states_that_cannot_settle": 34525,
+    "answer_lost_and_can_settle": 6,
+    "answer_lost_and_cannot_settle": 20
+   },
+   {
+    "policy": "full",
+    "world": "A1 key and effect not atomic",
+    "w": 4,
+    "l": 1,
+    "states": 118026,
+    "violations": {
+     "applied_twice": 23136,
+     "invented_outcome": 3467
+    },
+    "log_accepted": {
+     "applied_twice": 23136,
+     "invented_outcome": 3467
+    },
+    "resent": 116961,
+    "applied_settled_by_resend": 7276,
+    "failed_settled_by_resend": 7276,
+    "failed_settled_by_refusal": 40,
+    "released_after_resend": 17610,
+    "states_that_cannot_settle": 63525,
+    "answer_lost_and_can_settle": 10,
+    "answer_lost_and_cannot_settle": 20
+   },
+   {
+    "policy": "full",
+    "world": "A1 key and effect not atomic",
+    "w": 4,
+    "l": 2,
+    "states": 126115,
+    "violations": {
+     "applied_twice": 25641,
+     "invented_outcome": 3771
+    },
+    "log_accepted": {
+     "applied_twice": 25641,
+     "invented_outcome": 3771
+    },
+    "resent": 124504,
+    "applied_settled_by_resend": 7712,
+    "failed_settled_by_resend": 7712,
+    "failed_settled_by_refusal": 45,
+    "released_after_resend": 18900,
+    "states_that_cannot_settle": 67326,
+    "answer_lost_and_can_settle": 6,
+    "answer_lost_and_cannot_settle": 42
+   }
+  ]
+ },
+ {
+  "policy": "full",
+  "world": "A2 key forgotten early",
+  "bounds_with_a_violation": 4,
+  "shortest": {
+   "applied_twice": "resend 2 > leave 1 > arrive 1: executes > leave 2 > finish: applied > arrive 2: executes > finish: applied",
+   "invented_outcome": "resend 2 > leave 1 > arrive 1: executes > leave 2 > finish: applied > arrive 2: executes > finish: failed for good > answer 2 failed"
+  },
+  "runs": [
+   {
+    "policy": "full",
+    "world": "A2 key forgotten early",
+    "w": 2,
+    "l": 0,
+    "states": 31057,
+    "violations": {
+     "applied_twice": 6350,
+     "invented_outcome": 4699
+    },
+    "log_accepted": {
+     "applied_twice": 6350,
+     "invented_outcome": 4699
+    },
+    "resent": 30688,
+    "applied_settled_by_resend": 2771,
+    "failed_settled_by_resend": 2302,
+    "failed_settled_by_refusal": 25,
+    "released_after_resend": 3064,
+    "states_that_cannot_settle": 12733,
+    "answer_lost_and_can_settle": 4,
+    "answer_lost_and_cannot_settle": 6
+   },
+   {
+    "policy": "full",
+    "world": "A2 key forgotten early",
+    "w": 3,
+    "l": 1,
+    "states": 99390,
+    "violations": {
+     "applied_twice": 21592,
+     "invented_outcome": 15949
+    },
+    "log_accepted": {
+     "applied_twice": 21592,
+     "invented_outcome": 15949
+    },
+    "resent": 98526,
+    "applied_settled_by_resend": 9508,
+    "failed_settled_by_resend": 7683,
+    "failed_settled_by_refusal": 35,
+    "released_after_resend": 9359,
+    "states_that_cannot_settle": 39987,
+    "answer_lost_and_can_settle": 6,
+    "answer_lost_and_cannot_settle": 20
+   },
+   {
+    "policy": "full",
+    "world": "A2 key forgotten early",
+    "w": 4,
+    "l": 1,
+    "states": 176567,
+    "violations": {
+     "applied_twice": 36400,
+     "invented_outcome": 26979
+    },
+    "log_accepted": {
+     "applied_twice": 36400,
+     "invented_outcome": 26979
+    },
+    "resent": 175574,
+    "applied_settled_by_resend": 15949,
+    "failed_settled_by_resend": 13256,
+    "failed_settled_by_refusal": 40,
+    "released_after_resend": 16980,
+    "states_that_cannot_settle": 72857,
+    "answer_lost_and_can_settle": 10,
+    "answer_lost_and_cannot_settle": 20
+   },
+   {
+    "policy": "full",
+    "world": "A2 key forgotten early",
+    "w": 4,
+    "l": 2,
+    "states": 197189,
+    "violations": {
+     "applied_twice": 43638,
+     "invented_outcome": 32173
+    },
+    "log_accepted": {
+     "applied_twice": 43638,
+     "invented_outcome": 32173
+    },
+    "resent": 195659,
+    "applied_settled_by_resend": 19307,
+    "failed_settled_by_resend": 15496,
+    "failed_settled_by_refusal": 45,
+    "released_after_resend": 18334,
+    "states_that_cannot_settle": 79300,
+    "answer_lost_and_can_settle": 6,
+    "answer_lost_and_cannot_settle": 42
+   }
+  ]
+ },
+ {
+  "policy": "full",
+  "world": "A3 no bound on lateness",
+  "bounds_with_a_violation": 4,
+  "shortest": {
+   "applied_twice": "resend 2 > leave 1 > arrive 1: executes > tick > tick > leave 2 > finish: applied > arrive 2: executes > finish: applied",
+   "invented_outcome": "resend 2 > leave 1 > arrive 1: executes > tick > tick > leave 2 > finish: applied > arrive 2: executes > finish: failed for good > answer 2 failed"
+  },
+  "runs": [
+   {
+    "policy": "full",
+    "world": "A3 no bound on lateness",
+    "w": 2,
+    "l": 0,
+    "states": 157693,
+    "violations": {
+     "applied_twice": 15762,
+     "invented_outcome": 10268
+    },
+    "log_accepted": {
+     "applied_twice": 15762,
+     "invented_outcome": 10268
+    },
+    "resent": 156718,
+    "applied_settled_by_resend": 13460,
+    "failed_settled_by_resend": 11906,
+    "failed_settled_by_refusal": 25,
+    "released_after_resend": 19446,
+    "states_that_cannot_settle": 63635,
+    "answer_lost_and_can_settle": 6,
+    "answer_lost_and_cannot_settle": 24
+   },
+   {
+    "policy": "full",
+    "world": "A3 no bound on lateness",
+    "w": 3,
+    "l": 1,
+    "states": 297025,
+    "violations": {
+     "applied_twice": 26998,
+     "invented_outcome": 17595
+    },
+    "log_accepted": {
+     "applied_twice": 26998,
+     "invented_outcome": 17595
+    },
+    "resent": 295261,
+    "applied_settled_by_resend": 25318,
+    "failed_settled_by_resend": 22610,
+    "failed_settled_by_refusal": 35,
+    "released_after_resend": 36996,
+    "states_that_cannot_settle": 121121,
+    "answer_lost_and_can_settle": 6,
+    "answer_lost_and_cannot_settle": 50
+   },
+   {
+    "policy": "full",
+    "world": "A3 no bound on lateness",
+    "w": 4,
+    "l": 1,
+    "states": 651057,
+    "violations": {
+     "applied_twice": 46740,
+     "invented_outcome": 30453
+    },
+    "log_accepted": {
+     "applied_twice": 46740,
+     "invented_outcome": 30453
+    },
+    "resent": 648813,
+    "applied_settled_by_resend": 53255,
+    "failed_settled_by_resend": 48687,
+    "failed_settled_by_refusal": 40,
+    "released_after_resend": 82324,
+    "states_that_cannot_settle": 271032,
+    "answer_lost_and_can_settle": 12,
+    "answer_lost_and_cannot_settle": 60
+   },
+   {
+    "policy": "full",
+    "world": "A3 no bound on lateness",
+    "w": 4,
+    "l": 2,
+    "states": 479456,
+    "violations": {
+     "applied_twice": 41266,
+     "invented_outcome": 26904
+    },
+    "log_accepted": {
+     "applied_twice": 41266,
+     "invented_outcome": 26904
+    },
+    "resent": 476675,
+    "applied_settled_by_resend": 40874,
+    "failed_settled_by_resend": 36694,
+    "failed_settled_by_refusal": 45,
+    "released_after_resend": 60030,
+    "states_that_cannot_settle": 196491,
+    "answer_lost_and_can_settle": 6,
+    "answer_lost_and_cannot_settle": 84
+   }
+  ]
+ },
+ {
+  "policy": "full",
+  "world": "A4 clock steps",
+  "bounds_with_a_violation": 4,
+  "shortest": {
+   "applied_twice": "clock -2 > leave 1 > arrive 1: executes > tick > tick > resend 2 > leave 2 > finish: applied > arrive 2: executes > finish: applied",
+   "invented_outcome": "clock -2 > leave 1 > arrive 1: executes > tick > tick > resend 2 > leave 2 > finish: applied > arrive 2: executes > finish: failed for good > answer 2 failed"
+  },
+  "runs": [
+   {
+    "policy": "full",
+    "world": "A4 clock steps",
+    "w": 2,
+    "l": 0,
+    "states": 332274,
+    "violations": {
+     "applied_twice": 10050,
+     "invented_outcome": 6960
+    },
+    "log_accepted": {
+     "applied_twice": 10050,
+     "invented_outcome": 6960
+    },
+    "resent": 328953,
+    "applied_settled_by_resend": 24849,
+    "failed_settled_by_resend": 24504,
+    "failed_settled_by_refusal": 225,
+    "released_after_resend": 43317,
+    "states_that_cannot_settle": 154170,
+    "answer_lost_and_can_settle": 48,
+    "answer_lost_and_cannot_settle": 42
+   },
+   {
+    "policy": "full",
+    "world": "A4 clock steps",
+    "w": 3,
+    "l": 1,
+    "states": 1044858,
+    "violations": {
+     "applied_twice": 22596,
+     "invented_outcome": 15975
+    },
+    "log_accepted": {
+     "applied_twice": 22596,
+     "invented_outcome": 15975
+    },
+    "resent": 1037082,
+    "applied_settled_by_resend": 78252,
+    "failed_settled_by_resend": 77217,
+    "failed_settled_by_refusal": 315,
+    "released_after_resend": 135024,
+    "states_that_cannot_settle": 488955,
+    "answer_lost_and_can_settle": 84,
+    "answer_lost_and_cannot_settle": 150
+   },
+   {
+    "policy": "full",
+    "world": "A4 clock steps",
+    "w": 4,
+    "l": 1,
+    "states": 1788054,
+    "violations": {
+     "applied_twice": 25764,
+     "invented_outcome": 18153
+    },
+    "log_accepted": {
+     "applied_twice": 25764,
+     "invented_outcome": 18153
+    },
+    "resent": 1779117,
+    "applied_settled_by_resend": 135180,
+    "failed_settled_by_resend": 134145,
+    "failed_settled_by_refusal": 360,
+    "released_after_resend": 233616,
+    "states_that_cannot_settle": 852000,
+    "answer_lost_and_can_settle": 114,
+    "answer_lost_and_cannot_settle": 156
+   },
+   {
+    "policy": "full",
+    "world": "A4 clock steps",
+    "w": 4,
+    "l": 2,
+    "states": 2054790,
+    "violations": {
+     "applied_twice": 28110,
+     "invented_outcome": 20049
+    },
+    "log_accepted": {
+     "applied_twice": 28110,
+     "invented_outcome": 20049
+    },
+    "resent": 2041020,
+    "applied_settled_by_resend": 152916,
+    "failed_settled_by_resend": 151605,
+    "failed_settled_by_refusal": 405,
+    "released_after_resend": 266475,
+    "states_that_cannot_settle": 972924,
+    "answer_lost_and_can_settle": 108,
+    "answer_lost_and_cannot_settle": 324
+   }
+  ]
+ },
+ {
+  "policy": "full",
+  "world": "A5 stored answer untrue",
+  "bounds_with_a_violation": 4,
+  "shortest": {
+   "invented_outcome": "leave 1 > arrive 1: executes > finish: says applied, is not > answer 1 applied"
+  },
+  "runs": [
+   {
+    "policy": "full",
+    "world": "A5 stored answer untrue",
+    "w": 2,
+    "l": 0,
+    "states": 22198,
+    "violations": {
+     "invented_outcome": 2444
+    },
+    "log_accepted": {
+     "invented_outcome": 2444
+    },
+    "resent": 21739,
+    "applied_settled_by_resend": 1256,
+    "failed_settled_by_resend": 1256,
+    "failed_settled_by_refusal": 25,
+    "released_after_resend": 3254,
+    "states_that_cannot_settle": 12357,
+    "answer_lost_and_can_settle": 4,
+    "answer_lost_and_cannot_settle": 16
+   },
+   {
+    "policy": "full",
+    "world": "A5 stored answer untrue",
+    "w": 3,
+    "l": 1,
+    "states": 68921,
+    "violations": {
+     "invented_outcome": 7940
+    },
+    "log_accepted": {
+     "invented_outcome": 7940
+    },
+    "resent": 67823,
+    "applied_settled_by_resend": 3898,
+    "failed_settled_by_resend": 3898,
+    "failed_settled_by_refusal": 35,
+    "released_after_resend": 9913,
+    "states_that_cannot_settle": 38439,
+    "answer_lost_and_can_settle": 6,
+    "answer_lost_and_cannot_settle": 46
+   },
+   {
+    "policy": "full",
+    "world": "A5 stored answer untrue",
+    "w": 4,
+    "l": 1,
+    "states": 126664,
+    "violations": {
+     "invented_outcome": 14554
+    },
+    "log_accepted": {
+     "invented_outcome": 14554
+    },
+    "resent": 125401,
+    "applied_settled_by_resend": 7276,
+    "failed_settled_by_resend": 7276,
+    "failed_settled_by_refusal": 40,
+    "released_after_resend": 18148,
+    "states_that_cannot_settle": 71537,
+    "answer_lost_and_can_settle": 10,
+    "answer_lost_and_cannot_settle": 50
+   },
+   {
+    "policy": "full",
+    "world": "A5 stored answer untrue",
+    "w": 4,
+    "l": 2,
+    "states": 135153,
+    "violations": {
+     "invented_outcome": 15716
+    },
+    "log_accepted": {
+     "invented_outcome": 15716
+    },
+    "resent": 133191,
+    "applied_settled_by_resend": 7712,
+    "failed_settled_by_resend": 7712,
+    "failed_settled_by_refusal": 45,
+    "released_after_resend": 19400,
+    "states_that_cannot_settle": 75708,
+    "answer_lost_and_can_settle": 6,
+    "answer_lost_and_cannot_settle": 90
+   }
+  ]
+ },
+ {
+  "policy": "full",
+  "world": "A6 concurrent request executes",
+  "bounds_with_a_violation": 4,
+  "shortest": {
+   "applied_twice": "resend 2 > leave 1 > arrive 1: executes > leave 2 > arrive 2: executed beside another > finish: applied",
+   "invented_outcome": "resend 2 > leave 1 > arrive 1: executes > leave 2 > arrive 2: executed beside another > finish: failed for good > answer 1 failed"
+  },
+  "runs": [
+   {
+    "policy": "full",
+    "world": "A6 concurrent request executes",
+    "w": 2,
+    "l": 0,
+    "states": 23858,
+    "violations": {
+     "applied_twice": 4979,
+     "invented_outcome": 575
+    },
+    "log_accepted": {
+     "applied_twice": 4979,
+     "invented_outcome": 575
+    },
+    "resent": 23489,
+    "applied_settled_by_resend": 3470,
+    "failed_settled_by_resend": 1256,
+    "failed_settled_by_refusal": 25,
+    "released_after_resend": 3064,
+    "states_that_cannot_settle": 9957,
+    "answer_lost_and_can_settle": 4,
+    "answer_lost_and_cannot_settle": 6
+   },
+   {
+    "policy": "full",
+    "world": "A6 concurrent request executes",
+    "w": 3,
+    "l": 1,
+    "states": 74883,
+    "violations": {
+     "applied_twice": 16659,
+     "invented_outcome": 2075
+    },
+    "log_accepted": {
+     "applied_twice": 16659,
+     "invented_outcome": 2075
+    },
+    "resent": 74019,
+    "applied_settled_by_resend": 10723,
+    "failed_settled_by_resend": 3898,
+    "failed_settled_by_refusal": 35,
+    "released_after_resend": 9429,
+    "states_that_cannot_settle": 31117,
+    "answer_lost_and_can_settle": 6,
+    "answer_lost_and_cannot_settle": 20
+   },
+   {
+    "policy": "full",
+    "world": "A6 concurrent request executes",
+    "w": 4,
+    "l": 1,
+    "states": 137038,
+    "violations": {
+     "applied_twice": 29919,
+     "invented_outcome": 3483
+    },
+    "log_accepted": {
+     "applied_twice": 29919,
+     "invented_outcome": 3483
+    },
+    "resent": 136045,
+    "applied_settled_by_resend": 20485,
+    "failed_settled_by_resend": 7276,
+    "failed_settled_by_refusal": 40,
+    "released_after_resend": 17120,
+    "states_that_cannot_settle": 57348,
+    "answer_lost_and_can_settle": 10,
+    "answer_lost_and_cannot_settle": 20
+   },
+   {
+    "policy": "full",
+    "world": "A6 concurrent request executes",
+    "w": 4,
+    "l": 2,
+    "states": 147089,
+    "violations": {
+     "applied_twice": 33325,
+     "invented_outcome": 4178
+    },
+    "log_accepted": {
+     "applied_twice": 33325,
+     "invented_outcome": 4178
+    },
+    "resent": 145559,
+    "applied_settled_by_resend": 21038,
+    "failed_settled_by_resend": 7712,
+    "failed_settled_by_refusal": 45,
+    "released_after_resend": 18474,
+    "states_that_cannot_settle": 61400,
+    "answer_lost_and_can_settle": 6,
+    "answer_lost_and_cannot_settle": 42
+   }
+  ]
+ },
+ {
+  "policy": "full",
+  "world": "A7 a send arrives twice",
+  "bounds_with_a_violation": 4,
+  "shortest": {
+   "invented_outcome": "leave 1 > arrive 1: refused before execution > arrive 1: executes > answer 1 refused > finish: applied"
+  },
+  "runs": [
+   {
+    "policy": "full",
+    "world": "A7 a send arrives twice",
+    "w": 2,
+    "l": 0,
+    "states": 41776,
+    "violations": {
+     "invented_outcome": 50
+    },
+    "log_accepted": {
+     "invented_outcome": 50
+    },
+    "resent": 40902,
+    "applied_settled_by_resend": 3069,
+    "failed_settled_by_resend": 3069,
+    "failed_settled_by_refusal": 130,
+    "released_after_resend": 5403,
+    "states_that_cannot_settle": 19631,
+    "answer_lost_and_can_settle": 10,
+    "answer_lost_and_cannot_settle": 12
+   },
+   {
+    "policy": "full",
+    "world": "A7 a send arrives twice",
+    "w": 3,
+    "l": 1,
+    "states": 139008,
+    "violations": {
+     "invented_outcome": 130
+    },
+    "log_accepted": {
+     "invented_outcome": 130
+    },
+    "resent": 136901,
+    "applied_settled_by_resend": 10252,
+    "failed_settled_by_resend": 10252,
+    "failed_settled_by_refusal": 275,
+    "released_after_resend": 17362,
+    "states_that_cannot_settle": 65077,
+    "answer_lost_and_can_settle": 18,
+    "answer_lost_and_cannot_settle": 40
+   },
+   {
+    "policy": "full",
+    "world": "A7 a send arrives twice",
+    "w": 4,
+    "l": 1,
+    "states": 239934,
+    "violations": {
+     "invented_outcome": 150
+    },
+    "log_accepted": {
+     "invented_outcome": 150
+    },
+    "resent": 237538,
+    "applied_settled_by_resend": 18071,
+    "failed_settled_by_resend": 18071,
+    "failed_settled_by_refusal": 315,
+    "released_after_resend": 30033,
+    "states_that_cannot_settle": 114093,
+    "answer_lost_and_can_settle": 26,
+    "answer_lost_and_cannot_settle": 40
+   },
+   {
+    "policy": "full",
+    "world": "A7 a send arrives twice",
+    "w": 4,
+    "l": 2,
+    "states": 279196,
+    "violations": {
+     "invented_outcome": 240
+    },
+    "log_accepted": {
+     "invented_outcome": 240
+    },
+    "resent": 275410,
+    "applied_settled_by_resend": 20783,
+    "failed_settled_by_resend": 20783,
+    "failed_settled_by_refusal": 465,
+    "released_after_resend": 34641,
+    "states_that_cannot_settle": 131664,
+    "answer_lost_and_can_settle": 18,
+    "answer_lost_and_cannot_settle": 90
+   }
+  ]
+ }
+]
