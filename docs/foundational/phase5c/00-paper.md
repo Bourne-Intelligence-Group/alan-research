@@ -217,7 +217,7 @@ The model agrees: no violation with A3 and A4 both dropped, in 10,961,917 states
 - **A restored backup breaks it.** A store rolled back to before a send may assign the same key to a different request. That is hypothesis (W).
 - **At most once applied is not "done".** A provider can accept an email once and never deliver it.
 - **Effects that are harmless to repeat without a key** were not studied. They are not a special case of this result. A late first copy of "set the price to 5" can overwrite a later "set the price to 7", and a repeated model call is paid for twice.
-- **Wait deadlines (Phase 5B stage 2)** are not modeled together with resends. The two look compatible: a resend is a further attempt of the same call, and K7 extends to a wait that has timed out.
+- **Wait deadlines (Phase 5B stage 2)** are not modeled together with resends here. The [design](02-production-design.md) §10 does that. The two look compatible: a resend is a further attempt of the same call, and K7 extends to a wait that has timed out.
 - **Composition stores**, budgets and the cost of a repeated call were not studied.
 - **The provider's promise is taken from its documentation.** No provider was tested.
 

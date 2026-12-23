@@ -38,6 +38,13 @@ type Policy struct {
 	// deadline, the provider refuses to execute after it and keeps the key
 	// until then, and the host checks no window.
 	Deadline bool
+
+	// Waits adds the run's side (02-production-design.md): its wait for the
+	// call can time out once and be taken up again, it reads a settled result,
+	// and it can then ask for the same thing once more under a new key.
+	Waits          bool
+	SendTimedOut   bool // drops K7 for a wait that has timed out
+	FenceOnRefusal bool // a refused resend lifts the fence on asking again
 }
 
 // World says which assumptions are dropped. The zero World keeps all of them.
@@ -135,7 +142,22 @@ type state struct {
 	released                bool
 	releaseEpoch            int8
 	releaseAfter            uint8
+
+	// Used only with Policy.Waits.
+	wait                    waitState
+	timeoutAfter, waitAfter uint8 // sends recorded before each
+	resendRefused           bool
+	read                    Class // the result that the run has read
+	askedAgain              bool  // the same action went out as a new call
 }
+
+type waitState uint8
+
+const (
+	waiting waitState = iota
+	timedOut
+	waitingAgain
+)
 
 // Violations.
 const (
@@ -144,6 +166,8 @@ const (
 	VAfter      = "sent_after_release"
 	VBytes      = "applied_other_request"
 	VUnrecorded = "send_without_record"
+	VUnwaited   = "resent_after_timeout"
+	VUnaware    = "applied_again_unaware"
 )
 
 type step struct {
@@ -211,7 +235,8 @@ func (m machine) windowOpen(s *state) bool {
 func (m machine) mayResend(s *state) bool {
 	return !m.NoResend && s.up && s.n < maxSends &&
 		(s.result == NoAnswer || m.SendSettled) &&
-		(!s.released || m.SendAfterEnd) && m.windowOpen(s)
+		(!s.released || m.SendAfterEnd) && m.windowOpen(s) &&
+		(s.wait != timedOut || m.SendTimedOut)
 }
 
 func (m machine) steps(s state) []step {
@@ -276,9 +301,16 @@ func (m machine) steps(s state) []step {
 		}
 		t.sends[t.n] = x
 		t.n++
-		add(t, "", "resend %d", t.n)
+		bad := ""
+		if s.wait == timedOut {
+			bad = VUnwaited
+		}
+		add(t, bad, "resend %d", t.n)
 	}
-	if s.up && s.result == NoAnswer && !s.released {
+	if m.Waits && s.up {
+		m.run(s, add)
+	}
+	if s.up && s.result == NoAnswer && !s.released && s.wait != timedOut {
 		last := s.sends[0].epoch
 		if !m.FirstEpoch {
 			for i := range s.n {
@@ -313,6 +345,9 @@ func (m machine) steps(s state) []step {
 		if x.answer != NoAnswer && s.up && x.epoch == s.epoch {
 			t := s
 			t.sends[i].answer = NoAnswer
+			if m.FenceOnRefusal && x.answer == Refused && t.recordedSends() > 1 {
+				t.resendRefused = true
+			}
 			m.account(&t, i, x.answer)
 			add(t, "", "answer %d %s", i+1, x.answer)
 		}
@@ -323,6 +358,31 @@ func (m machine) steps(s state) []step {
 		}
 	}
 	return out
+}
+
+// run is what the program can do when its wait can time out. A timeout may come
+// at any moment, which covers every deadline.
+func (m machine) run(s state, add func(state, string, string, ...any)) {
+	if s.wait == waiting && s.result == NoAnswer && !s.released {
+		t := s
+		t.wait, t.timeoutAfter = timedOut, s.recordedSends()
+		add(t, "", "wait times out")
+	}
+	if s.wait == timedOut {
+		t := s
+		t.wait, t.waitAfter = waitingAgain, s.recordedSends()
+		add(t, "", "waits again")
+	}
+	if s.wait != timedOut && s.result != NoAnswer && s.read == NoAnswer {
+		t := s
+		t.read = s.result
+		add(t, "", "reads %s", s.result)
+	}
+	if !s.askedAgain && (s.read != NoAnswer || s.resendRefused) {
+		t := s
+		t.askedAgain = true
+		add(t, "", "asks again")
+	}
 }
 
 // arrive is the provider receiving one request.
@@ -458,6 +518,8 @@ func outcomeViolation(s *state) string {
 		return VTwice
 	case s.result == Applied && s.applied == 0, s.result == Failed && s.applied > 0:
 		return VInvented
+	case s.askedAgain && s.read != Applied && s.applied > 0:
+		return VUnaware
 	}
 	return ""
 }

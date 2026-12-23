@@ -4,7 +4,7 @@ import "fmt"
 
 // Entry is one line of the retained log. The check sees nothing else.
 type Entry struct {
-	Kind string // contract, send, settle or release
+	Kind string // contract, send, settle, release, timeout or wait
 
 	W, L     int8 // contract
 	Deadline bool // contract: the provider enforces the window
@@ -29,6 +29,12 @@ func (m machine) log(s *state) []Entry {
 		}
 		out = append(out, Entry{Kind: "send", N: i, Key: x.key, Bytes: x.bytes, Scope: x.scope, Reading: x.reading, OwnerEpoch: x.epoch})
 		n++
+		if s.wait != waiting && s.timeoutAfter == n {
+			out = append(out, Entry{Kind: "timeout"})
+		}
+		if s.wait == waitingAgain && s.waitAfter == n {
+			out = append(out, Entry{Kind: "wait"})
+		}
 		if s.result != NoAnswer && s.resultAfter == n {
 			out = append(out, settle)
 		}
@@ -47,13 +53,16 @@ func Check(log []Entry) error {
 	}
 	w, l := int(log[0].W), int(log[0].L)
 	var sends []Entry
-	ended := ""
+	ended, waits := "", true
 	for at, e := range log[1:] {
-		if ended != "" {
+		if ended != "" && !(ended == "settlement" && e.Kind == "wait") {
 			return fmt.Errorf("entry %d follows a %s", at+1, ended)
 		}
 		switch e.Kind {
 		case "send":
+			if !waits {
+				return fmt.Errorf("send %d after the wait timed out", e.N)
+			}
 			if int(e.N) != len(sends) {
 				return fmt.Errorf("send %d is numbered %d", len(sends), e.N)
 			}
@@ -86,10 +95,18 @@ func Check(log []Entry) error {
 			}
 			ended = "settlement"
 		case "release":
+			if !waits {
+				return fmt.Errorf("released while nothing waits")
+			}
 			if len(sends) == 0 || e.OwnerEpoch <= sends[len(sends)-1].OwnerEpoch {
 				return fmt.Errorf("released by the owner of the latest send")
 			}
 			ended = "release"
+		case "timeout", "wait":
+			if waits == (e.Kind == "wait") {
+				return fmt.Errorf("misplaced %s", e.Kind)
+			}
+			waits = !waits
 		default:
 			return fmt.Errorf("unknown entry %q", e.Kind)
 		}

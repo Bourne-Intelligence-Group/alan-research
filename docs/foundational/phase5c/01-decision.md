@@ -1,6 +1,6 @@
 # Phase 5C: decision record
 
-Status: proposal. No format, API, runtime or manuscript change is made or authorized here.
+Status: proposal. No format, API, runtime or manuscript change is made or authorized here. On 2026-12-23 at 13:35 UTC the maintainer chose D1(a) as a design only, with no code. The design is [02-production-design.md](02-production-design.md). It replaces the sketch in §2 where the two differ.
 
 ## 1. Conclusion
 
