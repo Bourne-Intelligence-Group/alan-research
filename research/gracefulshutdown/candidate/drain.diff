@@ -1,0 +1,141 @@
+diff --git a/host/host.go b/host/host.go
+index 67248c4..a54b0b1 100644
+--- a/host/host.go
++++ b/host/host.go
+@@ -76,6 +76,12 @@ type App struct {
+ 	// Each decides the one call waiting for a decision; with several, name
+ 	// the run's subject with --run.
+ 	Approvals bool
++	// Drain is how long Main lets calls in flight finish after the first
++	// SIGINT or SIGTERM. No new call starts in that time. Zero cancels them
++	// at once.
++	Drain time.Duration
++
++	stop <-chan struct{}
+ }
+ 
+ // ErrUsage reports a command line that App does not accept.
+@@ -105,13 +111,17 @@ func (a App) Usage() string {
+ // Main runs the command in os.Args and exits. It exits 2 for a usage error,
+ // 130 after an interrupt and 1 for any other error.
+ func (a App) Main() {
+-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
++	signaled, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
++	ctx, cancel := context.WithCancel(context.Background())
+ 	go func() {
+ 		// Restore default handling so that a second signal ends the process.
+-		<-ctx.Done()
++		<-signaled.Done()
+ 		stop()
++		time.AfterFunc(a.Drain, cancel)
+ 	}()
++	a.stop = signaled.Done()
+ 	err := a.Execute(ctx, os.Args[1:], os.Stdout)
++	interrupted := signaled.Err() != nil
+ 	stop()
+ 	switch {
+ 	case err == nil:
+@@ -119,7 +129,7 @@ func (a App) Main() {
+ 	case errors.Is(err, ErrUsage):
+ 		fmt.Fprintln(os.Stderr, a.Usage())
+ 		os.Exit(2)
+-	case ctx.Err() != nil && errors.Is(err, context.Canceled):
++	case interrupted && (errors.Is(err, context.Canceled) || errors.Is(err, runtime.ErrStopped)):
+ 		fmt.Fprintln(os.Stderr, "interrupted; retained state is intact, run again to continue")
+ 		os.Exit(130)
+ 	default:
+@@ -236,6 +246,7 @@ func (a App) run(ctx context.Context, store string, args []string, events string
+ 	}
+ 	options := a.Options
+ 	options.Adapters = adapters
++	options.Stop = a.stop
+ 	if events != "" {
+ 		w := a.Events
+ 		if w == nil {
+diff --git a/internal/executor/runner.go b/internal/executor/runner.go
+index b13de5c..ef7a7db 100644
+--- a/internal/executor/runner.go
++++ b/internal/executor/runner.go
+@@ -20,12 +20,21 @@ const runnerCleanupTimeout = 5 * time.Second
+ 
+ var ErrRunActive = errors.New("runner already active")
+ 
++// ErrStopped reports that RunOptions.Stop ended a run. Every call the run had
++// admitted has returned and been accounted for.
++var ErrStopped = errors.New("run stopped")
++
+ type RunOptions struct {
+ 	Adapters              map[string]effects.Adapter
+ 	MaxSteps, MaxDispatch int
+ 	MaxInFlight           int
+ 	ExternalTimeout       time.Duration
+ 	Observer              observe.Observer
++	// Stop, when closed, ends scheduling: the run commits no further step and
++	// admits no further call. Calls already admitted keep their context, and
++	// each result is retained as it arrives. Run then returns ErrStopped.
++	// Ending the context of Run cancels those calls as well.
++	Stop <-chan struct{}
+ }
+ 
+ // RunProgress describes one call to Store.RunProgress.
+@@ -204,6 +213,25 @@ func (s *Store) run(ctx context.Context, options RunOptions, fullReport bool) (r
+ 			progressed = true
+ 		default:
+ 		}
++		select {
++		case <-options.Stop:
++			if active == 0 {
++				return report, ErrStopped
++			}
++			select {
++			case <-ctx.Done():
++				return report, ctx.Err()
++			case result := <-completions:
++				active--
++				releaseSlot(result)
++				if err := s.accountReceived(ctx, result); err != nil {
++					return report, err
++				}
++				s.observeCall(ctx, obs, result, started)
++			}
++			continue
++		default:
++		}
+ 		pending, err := s.pendingDeliveries(ctx)
+ 		if err != nil {
+ 			return report, err
+@@ -371,6 +399,7 @@ func (s *Store) run(ctx context.Context, options RunOptions, fullReport bool) (r
+ 		select {
+ 		case <-due: // the next turn reads the clock again
+ 		case <-wake:
++		case <-options.Stop: // the next turn drains
+ 		case <-ctx.Done():
+ 			return report, ctx.Err()
+ 		case result := <-completions:
+diff --git a/runtime/runtime.go b/runtime/runtime.go
+index 431ca3c..6c192b0 100644
+--- a/runtime/runtime.go
++++ b/runtime/runtime.go
+@@ -244,6 +244,11 @@ type RunOptions struct {
+ 	// the observer's behaviour, including panics, so it cannot change what
+ 	// is recorded. Replay and recovery emit nothing.
+ 	Observer observe.Observer
++	// Stop, when closed, ends scheduling: the run commits no further step and
++	// admits no further call. Calls already admitted keep their context, and
++	// each result is retained as it arrives. Run then returns ErrStopped.
++	// Ending the context of Run cancels those calls as well.
++	Stop <-chan struct{}
+ }
+ 
+ // RunReport combines counts for this call with retained state at its final cut.
+@@ -427,6 +432,10 @@ var ErrOwnershipLost = executor.ErrOwnershipLost
+ // ErrRunActive means a runner is already active on this Store.
+ var ErrRunActive = executor.ErrRunActive
+ 
++// ErrStopped reports that RunOptions.Stop ended a run. Every call the run had
++// admitted has returned and been accounted for.
++var ErrStopped = executor.ErrStopped
++
+ // ErrDispatchMode means this store requires Run to dispatch an external effect.
+ var ErrDispatchMode = executor.ErrDispatchMode
+ 

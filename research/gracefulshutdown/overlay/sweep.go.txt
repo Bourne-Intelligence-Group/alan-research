@@ -1,0 +1,112 @@
+package main
+
+// A sweep of the stop time across the moment a call is admitted. Each trial
+// is one store and one booking. The run is stopped a little after Prepare
+// returned, either by ending its context (what host.App.Main does on SIGTERM)
+// or by closing the gate of drain.go. A second, undisturbed run follows.
+
+import (
+	"context"
+	"fmt"
+	"os"
+	"path/filepath"
+	"strconv"
+	"sync/atomic"
+	"time"
+
+	"github.com/Bourne-Intelligence-Group/alan/effects"
+	"github.com/Bourne-Intelligence-Group/alan/host"
+	"github.com/Bourne-Intelligence-Group/alan/runtime"
+	"github.com/Bourne-Intelligence-Group/alan/schema"
+)
+
+type armed struct {
+	effects.Adapter
+	after func()
+}
+
+func (a armed) Prepare(r effects.Request) (effects.Prepared, error) {
+	p, err := a.Adapter.Prepare(r)
+	a.after()
+	return p, err
+}
+
+func init() {
+	n, err := strconv.Atoi(os.Getenv("SWEEP"))
+	if err != nil {
+		return
+	}
+	step, _ := time.ParseDuration(os.Getenv("SWEEP_STEP"))
+	drain := os.Getenv("SWEEP_DRAIN") == "1"
+	dir, err := os.MkdirTemp("", "sweep-")
+	if err != nil {
+		panic(err)
+	}
+	counts := map[string]int{}
+	for i := range n {
+		counts[trial(filepath.Join(dir, fmt.Sprint(i)), time.Duration(i)*step, drain)]++
+	}
+	_ = os.RemoveAll(dir)
+	for k, v := range counts {
+		fmt.Printf("%d\t%s\n", v, k)
+	}
+	os.Exit(0)
+}
+
+func trial(store string, delay time.Duration, drain bool) string {
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	p, err := provision([]string{"GoConf", "Ada", "ada@example.com"})
+	if err != nil {
+		panic(err)
+	}
+	s, err := runtime.Create(ctx, store, p, runtime.DefaultLimits())
+	if err != nil {
+		panic(err)
+	}
+	if err = s.Close(); err != nil {
+		panic(err)
+	}
+	draining.Store(false)
+	var called atomic.Int64
+	book := effects.Func("sweep/v1", map[string]effects.ToolFunc{"book_seat": func(ctx context.Context, r effects.Request) (map[string]schema.Value, error) {
+		called.Add(1)
+		select {
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		case <-time.After(2 * time.Millisecond): // the provider's work
+		}
+		return map[string]schema.Value{"booking_id": schema.Text("b1"), "seat": schema.Text("A1")}, nil
+	}})
+	send := effects.Func("sweep/v1", map[string]effects.ToolFunc{"send_confirmation": func(ctx context.Context, r effects.Request) (map[string]schema.Value, error) {
+		return map[string]schema.Value{"message_id": schema.Text("m1")}, nil
+	}})
+	stop := func() {
+		if drain {
+			draining.Store(true)
+			time.AfterFunc(2*time.Second, cancel)
+			return
+		}
+		cancel()
+	}
+	first := armed{book, func() { time.AfterFunc(delay, stop) }}
+	_, _ = host.Run(ctx, store, runtime.DefaultLimits(), runtime.RunOptions{Adapters: map[string]effects.Adapter{"booking": gated{first}, "email": gated{send}}})
+	made := called.Load()
+	draining.Store(false)
+
+	if _, err = host.Run(context.Background(), store, runtime.DefaultLimits(), runtime.RunOptions{Adapters: map[string]effects.Adapter{"booking": book, "email": send}}); err != nil {
+		return "second run: " + err.Error()
+	}
+	snap, err := runtime.InspectExecution(context.Background(), store, runtime.DefaultLimits())
+	if err != nil {
+		panic(err)
+	}
+	r, _ := snap.Run(bookerRun)
+	disposition := "none retained"
+	for _, e := range snap.Effects {
+		if e.Name == "book_seat" && e.ResultDisposition != "" {
+			disposition = e.ResultDisposition
+		}
+	}
+	return fmt.Sprintf("calls while stopping=%d, calls in all=%d, booking result=%s, final status=%s", made, called.Load(), disposition, r.Projection.Status)
+}

@@ -1,0 +1,48 @@
+package main
+
+// The seat-booking program with a deadline on the booking call. Needs
+// author.AwaitWithin (alan PR 130).
+
+import (
+	"os"
+	"time"
+
+	"github.com/Bourne-Intelligence-Group/alan/author"
+	"github.com/Bourne-Intelligence-Group/alan/runtime"
+	"github.com/Bourne-Intelligence-Group/alan/schema"
+)
+
+func init() {
+	d, err := time.ParseDuration(os.Getenv("BOOKING_DEADLINE"))
+	if err != nil {
+		return
+	}
+	v := author.Var
+	email := []author.Step{
+		author.Request("email_req", "send_confirmation", map[string]author.Expr{"event": v("event"), "person": v("person"), "email": v("email"), "booking_id": v("booking_id"), "seat": v("seat")}, nil),
+		author.Await("send_confirmation", "email_req", map[string]string{"message_id": "message_id", schema.ResultValid: "emailed"}),
+		author.IfEqual(v("emailed"), author.Boolean(true), []author.Step{author.Success()}, []author.Step{author.Failure()}),
+	}
+	app.Provision = func(args []string) (runtime.Provision, error) {
+		a, err := author.Compile(author.Definition{
+			Name:    "seat-booking-timed",
+			Inputs:  schema.Record{"event": text(64), "person": text(64), "email": text(128)},
+			Outputs: schema.Record{"booking_id": text(64), "seat": text(16), "message_id": text(64)},
+			Effects: map[string]author.Effect{
+				"book_seat": {Capability: "booking", Input: schema.Record{"event": text(64), "person": text(64), "email": text(128)}, Output: schema.Record{"booking_id": text(64), "seat": text(16)}},
+				"send_confirmation": {Capability: "email", Input: schema.Record{"event": text(64), "person": text(64), "email": text(128), "booking_id": text(64), "seat": text(16)},
+					Output: schema.Record{"message_id": text(64)}},
+			},
+			Steps: []author.Step{
+				author.Request("book_req", "book_seat", map[string]author.Expr{"event": v("event"), "person": v("person"), "email": v("email")}, nil),
+				author.AwaitWithin("book_seat", "book_req", author.For(d), map[string]string{"booking_id": "booking_id", "seat": "seat", schema.ResultValid: "booked"},
+					[]author.Step{author.IfEqual(v("booked"), author.Boolean(true), email, []author.Step{author.Failure()})},
+					[]author.Step{author.Failure()}).Sent("sent"),
+			},
+		})
+		if err != nil {
+			return runtime.Provision{}, err
+		}
+		return author.Application{agentSubject: {Artifact: a, Inputs: map[string]schema.Value{"event": schema.Text(args[0]), "person": schema.Text(args[1]), "email": schema.Text(args[2])}}}.Provision()
+	}
+}
