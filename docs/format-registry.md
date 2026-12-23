@@ -45,6 +45,7 @@ Line references are to `main` at `5d7bc6b5` (research) and `origin/main` at `b42
 | 146–157 | alan | — | alan's release and peer settlement lines with the admission log, list segments and admission order (ALN-137, assigned 2026-12-22): 146–149 release (bodies 47–50), 150–153 peer settlement without release and 154–157 with it (bodies 51–54 plus `peer_routes`). In each group: unscoped, its receipt-conflict promotion, asset-scoped, its promotion | alan's registry | Not used by research. |
 | 158–161 | alan | — | alan's protocol stores for alan-protocol 0.1 (ALN-139, assigned 2026-12-22): 158 ordinary, 159 with release, 160 with peer settlement, 161 with both, on alan's lines with the admission log, list segments and admission order. No conflict promotions and no asset-scoped forms | alan's registry | Not used by research. See "Protocol stores (158–161)". |
 | 162–165 | alan | — | alan's timed waits on its ordinary line (ALN-146, assigned 2026-12-22): 162 is 136 plus retained deadlines, timeouts and clock readings, 163 its receipt-conflict promotion, 164/165 asset-scoped 162/163. Markers `alan/<line>/log-v1/segments-v1/admission-order-v1/timers-v1` | alan's registry | Not used by research. See "Timed waits (162–165)". |
+| 166–169 | alan | — | alan's agent upgrades on its ordinary line (ALN-151, assigned 2026-12-23): 166 is 136 plus retained upgrade records, 167 its receipt-conflict promotion, 168/169 asset-scoped 166/167. Markers `alan/<line>/log-v1/segments-v1/admission-order-v1/upgrades-v1` | alan's registry | Not used by research. See "Agent upgrades (166–169)". |
 
 ## Shared lineage (3–8)
 
@@ -248,6 +249,15 @@ Assigned by Claude (Opus 5.6) after Jake approved the [Phase 5B production desig
 - **Chosen by the program.** `Create` makes 162 or 164 exactly when a provisioned program has the semantics `alan/1m/v1`.
 - **No migration** into or out of them. alan v0.4 and earlier reject them.
 - **Research executor.** Unchanged. Only the independent model in `research/durabletimers` covers these rules here.
+
+## Agent upgrades (166–169), assigned 2026-12-23 (ALN-151)
+
+Assigned by Claude (Opus 5.6) after Jake approved building the [Phase 5A production design](foundational/phase5a/04-production-design.md) on 2026-12-23. alan's registry records the same block.
+
+- **What they add.** One table, `run_transitions`, and an `upgrade` record in the admission log. The record tag is `alan/admission-record/v4`. An upgrade moves one open run to another version of its program inside the store, under rules D1 to D3 and R1 to R3 of the design. Every other rule is that of 136, 139, 142 and 143.
+- **Chosen by the caller.** `Create` makes 166 or 168 exactly when the provision asks for upgrades. Timed programs, protocol stores, composition, reconciliation, release and peer settlement are not combined with them.
+- **No migration** into or out of them. alan v0.4 and earlier reject them.
+- **Research executor.** Unchanged. Only the independent model in `research/programevolution` covers these rules here.
 
 ## Program semantics strings
 
