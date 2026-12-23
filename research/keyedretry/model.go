@@ -45,6 +45,13 @@ type Policy struct {
 	Waits          bool
 	SendTimedOut   bool // drops K7 for a wait that has timed out
 	FenceOnRefusal bool // a refused resend lifts the fence on asking again
+
+	// The maintainer's conditions of 2026-12-23 (02-production-design.md).
+	Mark       bool // K10: an observed clock regression ends resending for good
+	MarkPauses bool // K10 variant: only while the reading is below the mark
+	Stop       bool // K11: a stored error or a key mismatch ends resending
+	SendAnyway bool // drops K11, but still records why sending should have ended
+	Contradict bool // reports an answer that contradicts the settlement
 }
 
 // World says which assumptions are dropped. The zero World keeps all of them.
@@ -57,6 +64,8 @@ type World struct {
 	Untruthful bool // drops A5: a stored answer may be wrong
 	Overlap    bool // drops A6: a concurrent request executes too
 	Repeats    bool // drops A7: the network or a library may deliver a send twice
+	// Observed: with BadClock, the store sees every step back when it happens.
+	Observed bool
 }
 
 // Bounds are the parameters of one exploration, in ticks of real time.
@@ -85,10 +94,12 @@ const (
 	// Refused says that this one request was not executed: a bad credential, a
 	// rate limit, a duplicate in progress, a mismatch, an expired deadline.
 	Refused
+	// Mismatch says that the key is held by a request with other content.
+	Mismatch
 )
 
 func (c Class) String() string {
-	return [...]string{"none", "applied", "failed", "stored-error", "refused"}[c]
+	return [...]string{"none", "applied", "failed", "stored-error", "refused", "mismatch"}[c]
 }
 
 // slot is where the provider looks the key up: keys are kept per scope.
@@ -149,6 +160,13 @@ type state struct {
 	resendRefused           bool
 	read                    Class // the result that the run has read
 	askedAgain              bool  // the same action went out as a new call
+
+	// Used only with Policy.Mark, MarkPauses and Stop.
+	mark         int8  // the highest reading retained
+	regressAfter uint8 // sends recorded before the first observed regression
+	stop         Class // the answer that ended resending
+	stopFrom     uint8
+	stopAfter    uint8
 }
 
 type waitState uint8
@@ -168,6 +186,8 @@ const (
 	VUnrecorded = "send_without_record"
 	VUnwaited   = "resent_after_timeout"
 	VUnaware    = "applied_again_unaware"
+	VStopped    = "resent_after_stop"
+	VContradict = "contradictory_answer"
 )
 
 type step struct {
@@ -190,6 +210,7 @@ func (m machine) initial() []state {
 	var out []state
 	for _, o := range offsets {
 		s := state{offset: o, epoch: 1, up: true, n: 1}
+		m.observe(&s)
 		s.sends[0] = send{reading: o, epoch: 1, recorded: true, phase: queued}
 		out = append(out, s)
 	}
@@ -205,6 +226,32 @@ func (s *state) recordedSends() (n uint8) {
 		}
 	}
 	return n
+}
+
+// observe retains a clock reading and reports a regression.
+func (m machine) observe(s *state) {
+	r := s.reading()
+	if !m.Mark && !m.MarkPauses {
+		return
+	}
+	if r < s.mark && s.n > 0 && s.regressAfter == 0 {
+		s.regressAfter = s.recordedSends()
+	}
+	if m.Mark {
+		s.mark = r
+	} else {
+		s.mark = max(s.mark, r)
+	}
+}
+
+func (m machine) clockAllows(s *state) bool {
+	switch {
+	case m.Mark:
+		return s.regressAfter == 0 && s.reading() >= s.mark
+	case m.MarkPauses:
+		return s.reading() >= s.mark
+	}
+	return true
 }
 
 // windowOpen is K4 and its variants.
@@ -236,7 +283,8 @@ func (m machine) mayResend(s *state) bool {
 	return !m.NoResend && s.up && s.n < maxSends &&
 		(s.result == NoAnswer || m.SendSettled) &&
 		(!s.released || m.SendAfterEnd) && m.windowOpen(s) &&
-		(s.wait != timedOut || m.SendTimedOut)
+		(s.wait != timedOut || m.SendTimedOut) && m.clockAllows(s) &&
+		(s.stop == NoAnswer || m.SendAnyway)
 }
 
 func (m machine) steps(s state) []step {
@@ -245,7 +293,7 @@ func (m machine) steps(s state) []step {
 		if bad == "" {
 			bad = outcomeViolation(&to)
 		}
-		to.forget()
+		m.forget(&to)
 		out = append(out, step{fmt.Sprintf(format, args...), to, bad})
 	}
 
@@ -264,7 +312,13 @@ func (m machine) steps(s state) []step {
 	if m.BadClock && !s.stepped {
 		for _, j := range []int8{m.Jump, -m.Jump} {
 			t := s
+			if m.Observed {
+				m.observe(&t)
+			}
 			t.stepped, t.offset = true, t.offset+j
+			if m.Observed {
+				m.observe(&t)
+			}
 			add(t, "", "clock %+d", j)
 		}
 	}
@@ -285,6 +339,7 @@ func (m machine) steps(s state) []step {
 		t := s
 		t.up = true
 		t.epoch++
+		m.observe(&t)
 		add(t, "", "open")
 	}
 	if m.mayResend(&s) {
@@ -305,6 +360,10 @@ func (m machine) steps(s state) []step {
 		if s.wait == timedOut {
 			bad = VUnwaited
 		}
+		if s.stop != NoAnswer {
+			bad = VStopped
+		}
+		m.observe(&t)
 		add(t, bad, "resend %d", t.n)
 	}
 	if m.Waits && s.up {
@@ -345,11 +404,19 @@ func (m machine) steps(s state) []step {
 		if x.answer != NoAnswer && s.up && x.epoch == s.epoch {
 			t := s
 			t.sends[i].answer = NoAnswer
+			m.observe(&t)
+			bad := ""
+			if (x.answer == Applied || x.answer == Failed) && s.result != NoAnswer && x.answer != s.result {
+				bad = VContradict
+			}
+			if m.Stop && (x.answer == StoredError || x.answer == Mismatch) && t.result == NoAnswer && t.stop == NoAnswer && !t.released {
+				t.stop, t.stopFrom, t.stopAfter = x.answer, i, t.recordedSends()
+			}
 			if m.FenceOnRefusal && x.answer == Refused && t.recordedSends() > 1 {
 				t.resendRefused = true
 			}
 			m.account(&t, i, x.answer)
-			add(t, "", "answer %d %s", i+1, x.answer)
+			add(t, bad, "answer %d %s", i+1, x.answer)
 		}
 	}
 	for k := range s.keys {
@@ -421,7 +488,11 @@ func (m machine) arrive(s state, i uint8, add func(state, string, string, ...any
 		}
 		if key.state == stored {
 			if key.bytes != x.bytes {
-				reply(Refused, "mismatch")
+				if m.Stop {
+					reply(Mismatch, "mismatch")
+				} else {
+					reply(Refused, "mismatch")
+				}
 			}
 			reply(key.answer, "stored "+key.answer.String())
 			if !purged && !m.EarlyPurge {
@@ -500,15 +571,18 @@ func (m machine) account(s *state, i uint8, c Class) {
 
 // forget clears what can no longer matter, so that equal futures are one state:
 // the time of a send that is gone, and answers that nobody will act on.
-func (s *state) forget() {
+func (m machine) forget(s *state) {
 	for i := range s.n {
 		x := &s.sends[i]
 		if x.phase == gone {
 			x.at = 0
 		}
-		if x.epoch != s.epoch || !s.up || s.released || s.result != NoAnswer {
+		if x.epoch != s.epoch || !s.up || s.released || s.result != NoAnswer && !m.Contradict {
 			x.answer = NoAnswer
 		}
+	}
+	if s.released || s.result != NoAnswer {
+		s.mark = 0
 	}
 }
 
