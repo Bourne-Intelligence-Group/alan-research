@@ -66,6 +66,9 @@ func (p probe) Execute(ctx context.Context, q effects.Prepared) effects.Candidat
 		defer cancel()
 	}
 	c := p.Adapter.Execute(ctx, q)
+	if os.Getenv("HANG") == "1" {
+		select {} // the adapter never returns
+	}
 	if os.Getenv("SIGTERM_AFTER_RESPONSE") == "1" {
 		// The response is in memory and nothing about it is stored yet.
 		_ = syscall.Kill(os.Getpid(), syscall.SIGTERM)
