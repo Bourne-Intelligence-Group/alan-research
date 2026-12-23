@@ -64,14 +64,18 @@ A capability can be declared `Keyed` only with an adapter that does three more t
 | `applied` | The effect happened under this key | `200`. Also a `200` whose body does not fit the output schema |
 | `failed` | It was executed under this key, did not happen and never will | `402 card_declined`, if the provider stores it under the key |
 | `stored_error` | The provider will repeat this answer and does not say what happened | Stripe's `500` |
-| `refused` | *This request* was not executed | `401`, `429`, a `409` for a request in progress, a connection that was never made |
+| `refused` | *This request* was not executed | `401`, `429`, a connection that was never made |
+| `in_progress` | The provider is still working on a request with this key | Stripe's `409` |
 | `key_mismatch` | The provider holds this key for a request with other content | Stripe's idempotency error, a `422` as the IETF draft suggests |
 | *(empty)* | No answer, or one that the adapter cannot place | A timeout, a `502` from a proxy |
 
 - **When in doubt, empty.** An empty class settles nothing, whatever the disposition says. An existing adapter that reports `http_rejected` without a class can therefore not settle a keyed call wrongly.
-- **Outside keyed capabilities the field is dropped** before anything is retained, so the records of existing formats keep their bytes.
+- **The class must fit the disposition.** `validated` goes only with `applied`. `applied` also allows a disposition for a body that could not be used, such as `schema_invalid`. `failed` and `refused` need a disposition that is neither `validated` nor `unknown`. Any other combination of a settling class is treated as empty, so a program can never read `valid=true` for a call that was settled as not applied.
+- **Outside keyed capabilities `Answer` and `EffectID` are dropped** before anything is retained. All new fields in retained structures are left out of the encoding when empty. So the records of existing formats keep their bytes, and an older reader accepts them.
 
-**It names the effect, if the provider does**, in `Candidate.EffectID`: the charge, the message, the order. Two "applied" answers with different IDs show that the effect happened twice (§5.3).
+**It sends nothing after its context has ended.** The store counts on that when it allows the next send (§4.2).
+
+**It names the effect, if the provider does**, in `Candidate.EffectID`: the charge, the message, the order. The ID is checked like the other response IDs: UTF-8, at most 512 bytes. Two "applied" answers with different IDs show that the effect happened twice (§5.3).
 
 **It must not repeat a request below ALAN's sight (A7).** Go's client does so for a request that carries an `Idempotency-Key` header, on a kept-alive connection (paper §3). The design adds a public helper that makes one HTTP request on a fresh transport without a rewindable body. `adapters/internal/httpguard` already does this for the built-in adapters and is not public.
 
@@ -101,7 +105,7 @@ Each point carries one of three kinds of evidence:
 - **`Create` refuses** a contract with a missing point, a point without its evidence, or `accepted` where it is not allowed. It also refuses a `Window` above the stated retention.
 - **The contract is retained** with the declaration and bound by the log. `status` shows the provider, the oldest date and every `accepted` point.
 - **ALAN checks that the evidence is there, not that it is true.** Pages change. The dates are there so that a person can see how old the evidence is.
-- **Tests need no provider.** `Contract{Fixture: true}` stands for a test server. The store then refuses to send unless the prepared endpoint is a loopback address, and `status` says so.
+- **Tests need no provider.** Only `alantest` can create a store with a fixture contract, through a context that applications cannot build, as it does for the test clock. Such a store also refuses to send to anything but a loopback address, and `status` says what it is. A public option would not be enough: a local proxy on `127.0.0.1` would turn it into a way around the evidence.
 - **ALAN ships no contract and no default for any provider.** The table in the paper's §2 is a survey, and not evidence for a deployment.
 
 ## 3. What the store retains
@@ -119,7 +123,9 @@ New tables, each covered by the admission log:
 
 - **Key, bytes and digest are not repeated in each send.** They are in the call's single `adapter_attempts` row, and every send uses that row. A send with other bytes cannot be expressed. The same holds for the scope, which the declaration fixes.
 - **`adapter_attempts` and `dispatch_gates` keep one row per call**, written with the first send as today.
-- **The settling result** stays in `adapter_results`, with more fields: the class, the send that it answers, the effect ID and the clock reading.
+- **The settling result** stays in `adapter_results`, with more fields: the class, the send that it answers, the effect ID and the clock reading. Today a result has no log record of its own, and the record of its observation does not cover these fields. So a keyed store adds a **`result` record over the whole row**, in the result's own commit. That gives it a place in the log that Replay can compare with the sends.
+- **The result and its observation are one commit**, as in the wait-deadline design (its §4.3), whose store line this one extends.
+- **One reading for each commit.** The gate of a first send under a wait deadline has a reading too. It is the same one as that of send 1.
 - **Nothing here is ever deleted or overwritten**, except that `clock_mark` moves. The volume is bounded: at most one answer for each send, at most 32 sends, and the response limit that the call already has.
 
 ## 4. Sending
@@ -134,30 +140,33 @@ Today `prepareAdapterWork` stops at a retained, allowed attempt. For a keyed cal
 
 | Condition | Rule |
 | --- | --- |
-| No result, release or terminal state: the run is open, its subject is current and not retired | K7 |
+| No result, release or terminal state: the run is open, and its subject is current, not retired and at the revision of the request (`dispatchSourceReason`) | K7 |
 | The run's wait for this call has not timed out, or the run waits for it again (§6) | K7 |
 | *reading + Lifetime < first reading + Window*, computed as in §4.4 | K4 |
 | The clock has not been seen to run backwards since the first send (§4.3) | K10 |
 | No answer to any send of the call was a stored error or a key mismatch | K11 |
+| No earlier `Execute` of this call is still running in this process, **an abandoned one included** | A3. An abandoned call can still send, for as long as it runs |
 | Fewer than `Sends` rows, and the pause since the latest one is over | Limits only |
-| No other send of this call is running in this process. An abandoned one does not count | Limits only |
+
+**If the transaction refuses, it still commits a clock regression** that its reading showed (§4.3). It must not roll back what it has seen.
 
 The adapter's scope is compared just before. `Prepare` is **not** called again: `Execute` receives the retained request (K3), so a newer adapter or binary cannot change it.
 
 **After the commit, before the call**, two checks apply to every keyed send:
 
 - **`admitDispatch`**, as for every call. A cancelled or retired run stops there.
-- **The clock again.** If `Lifetime` has passed since the reading, or the clock is now below it, the call is not made. A lower reading is also recorded as a regression. The send stays recorded, and it counts. This covers a host that slept between the commit and the call. Otherwise the call's timeout is the smaller of `ExternalTimeout` and what is left of `Lifetime`.
+- **The clock again, in a transaction of its own.** The call is not made if `Lifetime` has passed since the send's reading, if the new reading is below *the mark*, or if the store is no longer in the send's era. The check must not look only at the send's own reading: another call may have seen the clock go back in between, and after a long pause the clock can be past this send's reading again. The send stays recorded, and it counts. This covers a host that slept between the commit and the call. Otherwise the call's timeout is the smaller of `ExternalTimeout` and what is left of `Lifetime`.
 
-These help to keep A3 true, but cannot ensure it: bytes that have left the host may still be delayed.
+These help to keep A3 true, but cannot ensure it: bytes that have left the host may still be delayed. A resend also takes the owner's hold and the late-answer path that a first send has (`hold` and `late`), because the release rule depends on them.
 
 ### 4.3 The clock mark (K10)
 
 **K10.** *A resend is allowed only if no clock regression has been observed since the call's first send.*
 
 - **The mark.** The store retains the highest reading it has taken. It takes one at the start of every `Run`, in every commit of a send or an answer, in the check before a call, and wherever a wait deadline already reads the clock.
-- **A regression** is any reading below the mark. There is no tolerance, because the size of the visible step says nothing about the real one.
-- **What happens then.** The store records the regression, which starts a new *era* with the lower reading as its mark. Every call that was first sent in an earlier era is never sent again. It can still settle by a late answer, or be released.
+- **Readings are taken inside a transaction**, under the store's lock, so that their order is the order of the log.
+- **A regression** is any reading below the mark, one before 1970 included. There is no tolerance, because the size of the visible step says nothing about the real one.
+- **What happens then.** The store commits the regression, whatever else that transaction refuses, with its log record before any record that carries the lower reading. It starts a new *era* with the lower reading as its mark. Every call that was first sent in an earlier era is never sent again. It can still settle by a late answer, or be released.
 - **Waiting is not enough.** The obvious rule, to refuse until the clock has passed the mark again, still allows a duplicate: the clock passes the mark, but more time has gone by than it shows. The model finds this (§10).
 - **A first send is allowed in the new era.** It depends on no earlier reading, because its window starts with it. Without this, a clock that once jumped far ahead would block a store for ever.
 - **Timers are not affected.** Wait deadlines keep using raw readings, as Phase 5B requires (R10). They only feed the mark.
@@ -178,7 +187,7 @@ A margin in `Window` helps against the second and third as long as the error is 
 
 All values are whole milliseconds in 64-bit signed integers. The functions are written out in [`arithmetic.go`](../../../research/keyedretry/arithmetic.go) and compared with exact integers at the limits and at 200,000 random points.
 
-- **Limits first.** Declared durations are from 1 ms to 3,650 days. A reading outside the years 1970 to 9999 is refused: nothing is sent, and `Run` reports an error for it. Within these limits no sum below can overflow.
+- **Limits first.** Declared durations are from 1 ms to 3,650 days. A reading outside the years 1970 to 9999 is refused: nothing is sent, and `Run` reports an error for it. One before 1970 is also a regression, with 0 as the new mark. One after 9999 does not move the mark. Within these limits no sum below can overflow.
 - **The window is tested by subtraction:** *now ≥ first* and *now − first < Window − Lifetime*. `Create` has ensured that the right side is positive.
 - **The pause before send n + 1** is `Pause` doubled n − 1 times. It is doubled in a loop that stops at `Window`, and never by a shift or a power.
 - **A due time outside the window** is not a due time. The call is then reported as closed and `NextDeadline` leaves it out.
@@ -204,8 +213,11 @@ All values are whole milliseconds in 64-bit signed integers. The functions are w
 | `refused` | Settles as not applied. The program sees the disposition, as today | Kept in `call_answers` | K5 |
 | `stored_error` | Kept. No further send | Kept. No further send | K6, K11 |
 | `key_mismatch` | Kept. No further send | Kept. No further send | K11 |
+| `in_progress` | Kept. It cannot answer an only send if A7 holds, so it never settles | Kept | K5, A7 |
 | empty, with a disposition | Kept | Kept | K6 |
 | empty, `unknown` | Nothing is recorded, as today | Same | |
+
+**A classified answer is never lost on the way.** Today `accountAdapter`, `recordAbandonedResult` and `recordAdapterResult` drop a candidate with the disposition `unknown`, and `checkCandidateMetadata` and `checkAdapterResult` reject one with bad text, an ID that is too long or a response that is too big. For a keyed call the class is read first. A `key_mismatch` or `stored_error` is always retained, and parts that cannot be kept are dropped or cut, with a mark that says so. Otherwise a lost mismatch would be followed by another send.
 
 - **A first refusal settles, and the program decides.** A `429` on the only send means that nothing happened. The program gets it as a known result and may ask again, which is a new call with a new key. ALAN does not retry it by itself.
 - **Counting sends in the same transaction matters.** The answer to send 1 may be recorded just after send 2 was. It must then not settle. SQLite's single writer orders the two.
@@ -218,7 +230,7 @@ After a settlement or a release, when the window closes, when `Sends` is used up
 **K11.** *No send is committed after an answer `stored_error` or `key_mismatch` to any send of the call has been retained.*
 
 - **A stored error** would only be repeated by the provider.
-- **A key mismatch** means that something the design relies on is already false: the bytes changed, the key was used elsewhere, or the store was rolled back. It is therefore its own class with its own retained answer, and not a kind of refusal. It settles nothing, even as the answer to the only send. `Run` reports it as an error once, `status` shows it for as long as the store exists, and a person has to look.
+- **A key mismatch** means that something the design relies on is already false: the bytes changed, the key was used elsewhere, or the store was rolled back. It is therefore its own class with its own retained answer, and not a kind of refusal. It settles nothing, even as the answer to the only send. The `Run` that retains it returns an error, `status` shows it for as long as the store exists, and a person has to look.
 - **A send that was already committed** when the answer arrived may still leave. The log shows the order.
 
 In all these cases except the first two, the call stays unknown until a late answer settles it or a person releases it.
@@ -238,7 +250,7 @@ With one send, a second, different answer is a conflict (`commitReceiptConflict`
 Under K1 to K11 and A1 to A7 this cannot happen, and in the model it does not. **A contradiction is proof that an assumption of the declaration was false.** The opposite does not hold: most broken assumptions leave no contradiction.
 
 - **Retained** in `answer_contradictions` in the same commit as the answer, with a log record. It is never deleted and never resolved by a later answer.
-- **Reported** once by `Run`, as an error of its own type that names the call. It comes after the answer has been accounted for, and other runs go on.
+- **Reported** as an error of its own type by the `Run` that retains it. If the process dies before `Run` returns, nothing reports it a second time. The record, `status` and the snapshot are what a person can rely on. The error names the call and comes after the answer has been accounted for, and other runs go on.
 - **Inspected** in the snapshot, which lists each contradiction with both answers, and in `status`, which prints it on every call: `payments charge: CONTRADICTION: settled as applied by send 1 (ch_1), send 3 answered applied (ch_2)`. `Replay` returns the list too, because a valid log can contain one.
 - **The program is not told.** Its history has already used the first result, and changing it would break replay. Correcting the world is a person's task.
 - **An answer after a release** is not a contradiction, because a release claims no outcome. It is kept and shown as evidence.
@@ -267,7 +279,8 @@ Under K1 to K11 and A1 to A7 this cannot happen, and in the model it does not. *
 | After the bytes leave, before an answer is recorded | The call is unknown and resent when it is due |
 | After an answer that does not settle | The answer is evidence. Resending goes on, except after a stored error or a mismatch |
 | At any point, and the clock is set back meanwhile | The next reading records a regression if it is below the mark. Otherwise nobody notices |
-| After the settling result, before its settlement | Settled at the next run, never resent |
+| Before the commit of the settling result and its observation | The answer is lost. The call is resent when it is due |
+| After that commit | Settled, never resent |
 | After a release | Never resent |
 
 **A restored backup** is not covered. A store that is rolled back may send under a key that it has already used. The provider then either deduplicates it or reports a mismatch, as long as it still has the key.
@@ -281,7 +294,8 @@ Replay reads no clock and sends nothing.
 | Every allowed attempt of a keyed capability has sends 1 to n without a gap, in log order, and send 1 is in the commit of its gate. No other call has any | K1 |
 | Key, bytes and scope come from the attempt and the declaration, whose digests are checked as today | K2, K3, K9 |
 | Each later reading satisfies the window, against the declaration in this store. There are at most `Sends` | K4 |
-| A settling result names a retained send and a class that settles. `refused` only if one send precedes it in the log | K5, K6 |
+| Every result of a keyed call has its `result` record, over the whole row, next to that of its observation | §3 |
+| A settling result names a retained send and a class that settles and fits its disposition. `refused` only if one send precedes it in the log | K5, K6 |
 | No send follows the result or the release in the log | K7 |
 | No send follows a retained `stored_error` or `key_mismatch` answer of the same call in the log | K11 |
 | Within an era, readings never fall in log order. Each era ends with a regression record whose reading is below its mark. A resend is in the era of the call's first send | K10 |
@@ -311,10 +325,11 @@ The same exception goes into the README, the technical guide, the comment on `ef
 
 ## 10. How the rules were checked
 
-The Phase 5C model was extended twice: for wait deadlines ([`waits_test.go`](../../../research/keyedretry/waits_test.go)) and for the maintainer's conditions ([`conditions_test.go`](../../../research/keyedretry/conditions_test.go)). Objective, fixed before each run: find a violation or explore the four bounds of the paper, in at most 10 minutes.
+The Phase 5C model was extended for wait deadlines ([`waits_test.go`](../../../research/keyedretry/waits_test.go)), for the maintainer's conditions ([`conditions_test.go`](../../../research/keyedretry/conditions_test.go)), and in the same file for the pause that the independent review found missing. Objective, fixed before each run: find a violation or explore the four bounds of the paper, in at most 10 minutes.
 
 - **Waits.** The run's wait can time out once, at any moment, and be taken up again. The run can ask for the same thing again as a new call after it has read a result.
 - **Clock.** The store keeps the mark and takes a reading when it opens, sends and records an answer. In one variant it sees every step back when it happens. That is the best that any mark could do.
+- **Pauses.** A host can sleep between a send's commit and the call. The check before the call is then the only thing that keeps the send within its lifetime.
 - **Stops and contradictions.** A stored error ends resending. An answer that contradicts the settlement counts as a violation.
 
 | Rule set | World | States | Bounds with a violation |
@@ -327,9 +342,12 @@ The Phase 5C model was extended twice: for wait deadlines ([`waits_test.go`](../
 | **K10** | Clock steps, each step back seen | 6,289,531 | **0 of 4** |
 | K10, but waiting for the mark | Clock steps, each step back seen | 5,780,342 | 4: applied twice |
 | K10 | Clock steps, not always seen | 7,779,554 | 4: applied twice. This is §4.3's first hidden failure |
+| **K10, K11, contradictions** | Host pauses | 1,031,986 | **0 of 4** |
+| **K10, K11, contradictions** | Host pauses and clock steps, each step back seen | 11,017,465 | **0 of 4** |
+| The check before the call looks only at the send's own reading | same | 9,803,496 | 4: applied twice |
 | Contradictions counted | Key forgotten early (A2) | 595,432 | 4, contradictory answers among them |
 
-The log check accepted every log of the revised rules and rejected 711 logs in which a send was moved behind the entry that ended resending, and 228 that hide a second wait. The rows of the paper were run again with the extended model and are unchanged. To reproduce: `KEYEDRETRY_FULL=1 go test -v ./research/keyedretry` (about 160 s).
+The log check accepted every log of the revised rules and rejected 711 logs in which a send was moved behind the entry that ended resending, and 228 that hide a second wait. The rows of the paper were run again with the extended model and are unchanged. To reproduce: `KEYEDRETRY_FULL=1 go test -v ./research/keyedretry` (about 180 s). Wait deadlines and clock steps were not explored together, because the bounds become too large. The rows with clock steps have no waits.
 
 "Resend after a timeout" and K11 are rules about what the store said or learned. The model shows that they are kept, not that breaking them would apply anything twice.
 
@@ -339,7 +357,7 @@ The log check accepted every log of the revised rules and rejected 711 logs in w
 - **The reading is taken before the commit.** `Lifetime` has to include the commit itself. A3 is worded from the commit in the paper, so in this design it reads "arrives within L of its *reading*". The proof of Theorem 5C.1 uses only the reading's real time.
 - **Several calls** are independent because each has its own key. That needs the provider to keep keys apart, and says nothing about the order in which their effects happen. The clock mark is shared, and the model has one call.
 - **A key mismatch** cannot occur in the model while the bytes stay the same. The log check for it was tested on a constructed log.
-- **Effect IDs** are not in the model.
+- **Effect IDs**, the fit of class and disposition, and an adapter that sends after its context has ended are not in the model.
 - **The transactions of §4 and §5** were read against the code. They are not executable yet.
 
 ## 11. Limits
@@ -365,6 +383,11 @@ Each check of §8 needs a store edited to break it, with its digests recomputed,
 - Release by the owner that resent (refused), by the next one (accepted), and with a basis from before the last send (stale).
 - A keyed call that cannot be resent, *in front of* a healthy one, over two runs. Head-of-line blocking has been missed here before.
 - A clock set back during a run and between runs, visibly and hidden. The visible one ends resending for old calls and not for new ones. The hidden one is a test that documents the duplicate.
+- Another call records a regression between a send's commit and its call: nothing leaves.
+- A refused resend whose reading shows a regression: the regression is retained.
+- An abandoned call that is still running blocks a resend, and the next owner cannot open the store.
+- A `key_mismatch` with invalid text, an oversized body, or the disposition `unknown` is retained and stops resending.
+- Stores of every existing format read back byte for byte with the new fields in the code.
 - A send edited in behind a stored error, a mismatch or a regression: `Replay` rejects each.
 - Each kind of contradiction, across a crash and a reopen: retained, reported once, shown by `status` every time, and other runs go on.
 - Declarations and readings at both ends of their limits.

@@ -49,6 +49,7 @@ type Policy struct {
 	// The maintainer's conditions of 2026-12-23 (02-production-design.md).
 	Mark       bool // K10: an observed clock regression ends resending for good
 	MarkPauses bool // K10 variant: only while the reading is below the mark
+	OwnReading bool // K10 variant: the check before a call ignores the mark
 	Stop       bool // K11: a stored error or a key mismatch ends resending
 	SendAnyway bool // drops K11, but still records why sending should have ended
 	Contradict bool // reports an answer that contradicts the settlement
@@ -66,6 +67,10 @@ type World struct {
 	Repeats    bool // drops A7: the network or a library may deliver a send twice
 	// Observed: with BadClock, the store sees every step back when it happens.
 	Observed bool
+	// HostPause: a host may sleep between a send's commit and the call. What
+	// bounds the send's arrival is then the check before the call, by the
+	// host's clock, and what it left of the lifetime.
+	HostPause bool
 }
 
 // Bounds are the parameters of one exploration, in ticks of real time.
@@ -302,7 +307,7 @@ func (m machine) steps(s state) []step {
 		t.now++
 		if !m.Unbounded {
 			for i := range t.n {
-				if x := &t.sends[i]; x.phase != gone && t.now > x.at+m.L {
+				if x := &t.sends[i]; x.phase != gone && t.now > x.at+m.L && !(m.HostPause && x.phase == queued) {
 					x.phase = gone
 				}
 			}
@@ -389,6 +394,16 @@ func (m machine) steps(s state) []step {
 		if x.phase == queued && s.up {
 			t := s
 			t.sends[i].phase = wire
+			if m.HostPause {
+				m.observe(&t)
+				age := s.reading() - x.reading
+				if age < 0 || age > m.L || t.regressAfter != 0 && !m.OwnReading {
+					t.sends[i].phase = gone
+					add(t, "", "not called %d", i+1)
+					continue
+				}
+				t.sends[i].at = s.now - age
+			}
 			bad := ""
 			if !x.recorded {
 				bad = VUnrecorded

@@ -42,6 +42,19 @@ func TestClockMark(t *testing.T) {
 	expect(t, Policy{Name: "K10", Mark: true}, hidden, VTwice)
 }
 
+// TestHostPause: a host can sleep between a send's commit and the call. The
+// check before the call has to look at the mark, not only at the send's own
+// reading (independent review, F1).
+func TestHostPause(t *testing.T) {
+	t.Parallel()
+	pause := World{Name: "host pauses", HostPause: true}
+	seen := World{Name: "host pauses, steps observed", HostPause: true, BadClock: true, Observed: true}
+	all := Policy{Name: "K1 to K11, contradictions", Mark: true, Stop: true, Contradict: true}
+	expect(t, all, pause, "")
+	expect(t, all, seen, "")
+	expect(t, Policy{Name: "K10, call checks its own reading", Mark: true, OwnReading: true}, seen, VTwice)
+}
+
 // TestContradiction: under the rules and assumptions no answer contradicts the
 // settlement (TestRevised). One that does shows that an assumption is false.
 func TestContradiction(t *testing.T) {
