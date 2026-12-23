@@ -1,0 +1,146 @@
+package main
+
+// Added next to the unmodified seatbooker sources by the shutdown experiment.
+// It uses only alan's public API. With SHUTDOWN_EXPERIMENT unset it does
+// nothing, and the program is the original seatbooker.
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"os"
+	"os/signal"
+	"strconv"
+	"sync/atomic"
+	"syscall"
+	"time"
+
+	"github.com/Bourne-Intelligence-Group/alan/author"
+	"github.com/Bourne-Intelligence-Group/alan/effects"
+	"github.com/Bourne-Intelligence-Group/alan/host"
+	"github.com/Bourne-Intelligence-Group/alan/runtime"
+	"github.com/Bourne-Intelligence-Group/alan/schema"
+)
+
+var draining atomic.Bool
+
+var errDraining = errors.New("shutting down: no new call is admitted")
+
+// gated refuses to prepare a call once a drain has begun. Prepare runs before
+// the runtime reserves an attempt, so a refused request stays unspent and a
+// later run sends it.
+type gated struct{ effects.Adapter }
+
+func (g gated) Prepare(r effects.Request) (effects.Prepared, error) {
+	p, err := g.Adapter.Prepare(r)
+	if err == nil && draining.Load() {
+		return effects.Prepared{}, errDraining
+	}
+	return p, err
+}
+
+var prepares atomic.Int64
+
+// probe is test instrumentation around an adapter.
+type probe struct{ effects.Adapter }
+
+func (p probe) Prepare(r effects.Request) (effects.Prepared, error) {
+	at, _ := strconv.Atoi(os.Getenv("PAUSE_AT")) // which Prepare call; default the first
+	if path := os.Getenv("PAUSE_PREPARE"); path != "" && prepares.Add(1) == int64(max(at, 1)) {
+		_ = os.WriteFile(path, nil, 0o600)
+		for {
+			if _, err := os.Stat(path + ".go"); err == nil {
+				break
+			}
+			time.Sleep(2 * time.Millisecond)
+		}
+	}
+	return p.Adapter.Prepare(r)
+}
+
+func (p probe) Execute(ctx context.Context, q effects.Prepared) effects.Candidate {
+	if d, err := time.ParseDuration(os.Getenv("DETACH")); err == nil {
+		// The adapter ignores the runtime's cancellation for up to d.
+		var cancel context.CancelFunc
+		ctx, cancel = context.WithTimeout(context.WithoutCancel(ctx), d)
+		defer cancel()
+	}
+	c := p.Adapter.Execute(ctx, q)
+	if os.Getenv("HANG") == "1" {
+		select {} // the adapter never returns
+	}
+	if os.Getenv("SIGTERM_AFTER_RESPONSE") == "1" {
+		// The response is in memory and nothing about it is stored yet.
+		_ = syscall.Kill(os.Getpid(), syscall.SIGTERM)
+		time.Sleep(100 * time.Millisecond)
+	}
+	return c
+}
+
+func init() {
+	if os.Getenv("SHUTDOWN_EXPERIMENT") != "1" {
+		return
+	}
+	grace, drain := time.Duration(0), false
+	if v := os.Getenv("DRAIN"); v != "" {
+		var err error
+		if grace, err = time.ParseDuration(v); err != nil {
+			panic(err)
+		}
+		drain = true
+	}
+	inner := app.Adapters
+	app.Adapters = func(store string, args []string) (map[string]effects.Adapter, error) {
+		m, err := inner(store, args)
+		for k, a := range m {
+			m[k] = gated{probe{a}}
+		}
+		return m, err
+	}
+	if os.Getenv("BOOKERS") == "3" {
+		app.Options.MaxInFlight = 3
+		app.Provision = func(args []string) (runtime.Provision, error) {
+			a, err := program()
+			if err != nil {
+				return runtime.Provision{}, err
+			}
+			three := author.Application{}
+			for _, name := range []string{"a", "b", "c"} {
+				three[name] = author.Instance{Artifact: a, Inputs: map[string]schema.Value{"event": schema.Text("GoConf"), "person": schema.Text(name), "email": schema.Text(name + "@example.com")}}
+			}
+			return three.Provision()
+		}
+	}
+	if drain {
+		drainMain(grace)
+	}
+}
+
+// drainMain is host.App.Main with a drain period: the first signal stops new
+// calls, and the run's context ends only when the grace has passed.
+func drainMain(grace time.Duration) {
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	signals := make(chan os.Signal, 1)
+	signal.Notify(signals, os.Interrupt, syscall.SIGTERM)
+	go func() {
+		<-signals
+		draining.Store(true)
+		signal.Stop(signals) // a second signal ends the process at once
+		fmt.Fprintln(os.Stderr, "draining")
+		time.AfterFunc(grace, cancel)
+	}()
+	err := app.Execute(ctx, os.Args[1:], os.Stdout)
+	switch {
+	case err == nil:
+		os.Exit(0)
+	case errors.Is(err, host.ErrUsage):
+		fmt.Fprintln(os.Stderr, app.Usage())
+		os.Exit(2)
+	case draining.Load():
+		fmt.Fprintln(os.Stderr, "stopped by a signal; run again to continue")
+		os.Exit(130)
+	}
+	fmt.Fprintln(os.Stderr, err)
+	os.Exit(1)
+}
