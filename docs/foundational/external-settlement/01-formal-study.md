@@ -8,7 +8,7 @@ Labels: **proved** means a prose proof that no person or tool has checked. **Bou
 
 ## 1. Results
 
-1. **A settlement is justified when it is true in every external history that agrees with the retained evidence and the declared trust.** Computing exactly that, instead of assuming rules, gives one short rule that fits every provider class: *executed* settles as applied; *declined for good* and *key closed* settle as not applied; nothing else settles.
+1. **A settlement is justified when it is true in every external history that agrees with the retained evidence and the declared trust.** Computing exactly that, instead of assuming rules, gives one short rule that fits every provider class: *executed* settles as applied; *declined for good* and *key closed* settle as not applied; nothing else settles. "Key closed" counts only from a provider that kept every record of the key until it closed it, and that keeps the closing while a copy can still arrive.
 2. **The rule leaves open three kinds of case that could be justified**, each only under a further assumption: every copy of the request is known to have been refused; a bound on lateness has passed on a true clock and a complete read finds nothing; or the only copy is known to have arrived and a complete read then finds nothing. A *complete* read cannot lag, and its provider has forgotten nothing. In all three the rule errs on the safe side. (bounded; argued beyond the bounds)
 3. **No number of reads can show that a call did not happen** if a request may still arrive. Only an exclusion can: the provider must refuse the call from then on. This holds for a person who looks at a screen as much as for a program. (proved)
 4. **Provider classes differ mainly in what they can say about nothing.** All that say anything final can confirm an execution. Only a provider that closes keys can settle a call that never arrived without sending it again. A provider with idempotency keys can too, but by doing it: a resend is an action and not evidence.
@@ -69,7 +69,7 @@ One vocabulary, taken from peer settlement and keyed retries where they already 
 | `applied` | Executed under this key, with this content | `applied` (5C), `admitted` (peer) | Applied |
 | `applied`, unusable result | The same, and the result does not fit | `applied` with `schema_invalid` (5C) | Applied, no payload |
 | `failed` | Declined for good under this key | `failed` (5C), `refused` (peer) | Not applied |
-| `fenced` | This key will be refused from now on | `fenced` (peer) | Not applied |
+| `fenced` | This key will be refused from now on | `fenced` (peer) | Not applied, if the provider's records of the key are complete (Proposition 5, way 1) |
 | `refused_once` | This one request was not executed | `refused` (5C) | Nothing by itself. Not applied if every copy is known to have been refused, which is 5C's rule K5 for an only send |
 | `in_progress` | Working on it | `in_progress` (5C) | Nothing |
 | `tentative` | Done or declined, may still change | new | Nothing |
@@ -98,12 +98,12 @@ So a contradiction must not flip a settlement, because the later answer is no be
 
 **Proposition 5 (non-execution needs an exclusion).** *`Never` is justified at `v` only if, in every agreeing history, each copy that can still arrive would not be executed on arrival.* If one would, extend that history by its arrival. ∎ There are four ways to get there:
 
-1. the provider closed the key,
+1. the provider closed the key, had kept every record of it until then, and keeps the closing while a copy can still arrive,
 2. it declined the call for good and keeps that record, or no other copy exists,
-3. every copy is known to have been refused,
+3. every copy is known to have been refused (or, mixed with way 4, each copy is known to have been refused or to have arrived),
 4. no copy can still arrive, and a complete read finds nothing. No copy can arrive if a bound on lateness has passed on a true clock, or if every copy is known to have arrived.
 
-**Way 4 is unsafe if the provider can forget.** With keys kept for a time, or after a restore, the read finds nothing about a call that was executed, and a new call does it twice (`TestNothingFoundNeedsCompleteRecords`). 00-paper.md had this condition in E4.
+**Ways 1 and 4 are unsafe if the provider can forget.** A provider that has forgotten an executed call will close its key without objection, and the program books twice (`TestFenceNeedsCompleteRecords`). The store cannot see this, so it belongs in the provider's declared contract. For way 4, with keys kept for a time, or after a restore, the read finds nothing about a call that was executed, and a new call does it twice (`TestNothingFoundNeedsCompleteRecords`). 00-paper.md had this condition in E4.
 
 **Corollary 5.1 (reads prove no absence).** *If lateness is unbounded, no sequence of "nothing found" answers justifies "not applied", whoever reads.* The history in which the request is still on its way gives the same answers. ∎
 
@@ -115,7 +115,7 @@ So a contradiction must not flip a settlement, because the later answer is no be
 
 **Proposition 8 (replay).** *No check that reads only the store can tell whether a settlement is true.* Two histories with the same view and different executions give the same store. ∎ Replay can check that the settlement was *justified under the declared trust*, and nothing more.
 
-**Proposition 9 (the rule is complete without a time bound).** *Let lateness be unbounded, let no person be trusted, let the key not have been used before, and let work that has begun always end in a final record that the provider keeps.*  * If a view has no `applied`, `failed` or `fenced`, and some copy is not known to have been refused, the call is open.*
+**Proposition 9 (the rule is complete without a time bound).** *Let lateness be unbounded, let no person be trusted, let the key not have been used before, and let work that has begun always end in a final record that the provider keeps. If a view has no `applied`, `failed` or `fenced`, and some copy is not known to have been refused, the call is open.*
 
 *Argument, by class.* `absent` and silence fit a copy that is still on its way, which may arrive and be executed, or be lost. `in_progress` and `tentative` fit a provider that is still working and may end either way. `refused_once` leaves the other copy. So each such view has an agreeing history with `Executed` false and one with `Never` false. The search confirms this for views of 2, 3 and 4 pieces of evidence (`TestRuleIsSoundAndWhatItLeavesOut`).
 
@@ -272,7 +272,7 @@ The comparison study ran 20 failure cases against two kinds of provider. Seen fr
 | Finality and delay | Finality is a property of the answer's class, declared per provider. Delay is dealt with by exclusion and not by waiting | Prop. 5 |
 | Conflicting and superseding evidence | First settlement stands, conflict retained. Nothing supersedes a settlement. A tentative status is not evidence in conflict with a later final one | Prop. 3, C6 |
 | Repeated submissions | The same piece again returns the recorded result and adds nothing | C5, C11 |
-| Expired keys | After the window an idempotent provider is class 1. A lookup or fence can still work | Prop. 7 |
+| Expired keys | After the window an idempotent provider is class 1. A lookup or a fence helps only if it uses records that are kept longer than the keys. A fence on a forgotten key is false evidence | Prop. 7 |
 | Provider rollback | `applied` survives, `fenced` does not. The store cannot detect it. A provider with an anchor outside its own backup could (Phase 4J) | Prop. 6 |
 | Persistence and crashes | One commit for evidence, settlement and observation. Before it, a crash loses only an answer. After it, nothing is asked again | C3, C4 |
 | Offline replay | Recomputes the class check, the binding, the order and the observation. Says nothing about truth | Prop. 8 |

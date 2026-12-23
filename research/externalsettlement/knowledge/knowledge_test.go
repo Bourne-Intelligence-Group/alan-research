@@ -144,6 +144,22 @@ func TestNothingFoundNeedsCompleteRecords(t *testing.T) {
 	t.Log(strings.Join(path, "; "))
 }
 
+// A closed key is evidence only if the provider still held every record of the
+// key when it closed it. With keys kept for a time, the rule itself is unsound.
+func TestFenceNeedsCompleteRecords(t *testing.T) {
+	for _, p := range []Provider{{Fence: true}, {Lookup: true, Closes: true}} {
+		if path := Explore(p, timed, items, nil).Unsound(Rule); path != nil {
+			t.Errorf("complete records: %v", path)
+		}
+		p.Keep = 3
+		path := Explore(p, timed, items, nil).Unsound(Rule)
+		if path == nil || !strings.HasSuffix(path[len(path)-1], "it was executed") {
+			t.Errorf("records kept for a time: %v", path)
+		}
+		t.Log(strings.Join(path, "; "))
+	}
+}
+
 // Every rejected policy has a counterexample.
 func TestRejectedPolicies(t *testing.T) {
 	for _, c := range Candidates {

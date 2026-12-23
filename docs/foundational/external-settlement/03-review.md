@@ -23,4 +23,12 @@ Not checked by the reviewer: class 9 and changeable tentative answers in its own
 
 ## Focused check of the corrections
 
-PENDING
+A second separate AI agent checked commit `ba74dc07` against the findings. Nine of ten were resolved and the corrected models were right. It found two things, both text:
+
+| Finding | Class | What was wrong | Correction |
+| --- | --- | --- | --- |
+| Rest of P1-1 | P1 | The held manuscript text still said that non-execution can be shown "only" in two ways | Reworded |
+| New, present since `807f2f3b` | P1 | **`fenced` had the gap of P1-2.** A provider that has forgotten an executed call can close its key, the proposed rule then settles as not applied, and the program books twice. The models knew a fence only together with records kept for ever | Condition stated in result 1, §4, Proposition 5 and §11, and made part of what a declaration promises (02 §3). New test `TestFenceNeedsCompleteRecords` |
+| New | P3 | A mix of a refused and an arrived copy fitted none of the three kinds | Added to way 3 |
+
+**These last corrections were checked by the author's tests and not by another reviewer.** The repository's budget allows one focused check, and it was used.

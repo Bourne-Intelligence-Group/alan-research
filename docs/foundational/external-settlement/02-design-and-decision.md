@@ -10,7 +10,7 @@ A call can be settled from outside if its capability was declared so when the st
 | --- | --- | --- |
 | Unknown | `applied`, result fits | Settles. The program reads the result, `valid=true` |
 | Unknown | `applied`, no usable result or content not confirmed | Settles as applied, without a payload. `valid=false`, disposition `external_applied` |
-| Unknown | `failed` or `fenced` | Settles as not applied. `valid=false`, disposition `external_not_applied` |
+| Unknown | `failed` or `fenced`, declared as final (§3) | Settles as not applied. `valid=false`, disposition `external_not_applied` |
 | Unknown | Anything else | Retains it. The call stays unknown and can be asked about again |
 | Settled from outside | The same outcome again | Returns the recorded settlement. A new delivery is retained as evidence |
 | Settled from outside | The other outcome, or another effect ID | Retains it, marks the call contested, returns a conflict. The settlement stands |
@@ -76,6 +76,7 @@ report, err := store.Reconcile(ctx, basis, options)
 ```
 
 - **`Classes` is where trust is declared.** A class that is not listed is retained and settles nothing. `tentative`, `absent`, `in_progress`, `refused_once`, `key_mismatch`, `stored_error` and `attested` cannot be listed.
+- **What declaring `fenced` promises.** The provider kept every record of the key until it closed it, and it will keep the closing for as long as a copy can arrive. A provider that forgets keys after a day and then closes them on request must not be declared with `fenced`. If it is, the program can book twice. The contract has to state the retention, and a class whose retention is unknown must be left out. `failed` needs the same if the call may have been sent more than once.
 - **No option for "nothing found after a while".** It can be justified (way 4 of Proposition 5), but only if a bound on lateness holds, the clock is true, the read does not lag, and the provider still keeps everything it recorded. The store can check none of these. With a provider that forgets keys, it books twice. This proposal does not recommend it to programs either.
 - **Pushed receipts** go through the same check: a host passes the raw receipt to the adapter, which verifies it and returns `Evidence`. The host cannot build `Evidence` by itself.
 - **A person's statement** can be retained with `Class: "attested"`, a name and a reason, beside a release. Whether a program should be able to branch on it is D3.
@@ -114,7 +115,7 @@ Evidence, settlement and the program's observation are one commit. Evidence rows
 
 Not inserted. No semantics changed, so §5 of `AGENTS.md` asks only that the implications are checked. Proposed for §6.3, after Proposition 6.1:
 
-> **Remark (lookup channels).** The hypothesis that the endpoint offers no receipt lookup can be weakened. Let the endpoint answer reads, and let a request be delayed without bound. An answer that nothing is held under the key is given both in a history where the request was lost and in one where it is still to arrive and be applied, so no number of such answers justifies recording that the operation was not applied. Non-execution can be established only by an exclusion: a terminal record or fence at the endpoint, or a bound on delay together with a complete read. A positive answer remains justified if the endpoint later loses its records; an exclusion does not. The argument is a prose proof, with bounded exploration of nine endpoint classes. The executor implements settlement of this kind only between two ALAN stores.
+> **Remark (lookup channels).** The hypothesis that the endpoint offers no receipt lookup can be weakened. Let the endpoint answer reads, and let a request be delayed without bound. An answer that nothing is held under the key is given both in a history where the request was lost and in one where it is still to arrive and be applied, so no number of such answers justifies recording that the operation was not applied. Non-execution is established only if no copy of the request can still be executed. Sufficient grounds are a terminal record or a fence at an endpoint that retains its records, or knowledge that no copy is still to arrive together with a read that does not lag, at such an endpoint. A positive answer remains justified if the endpoint later loses its records; a fence does not. The argument is a prose proof, with bounded exploration of nine endpoint classes. The executor implements settlement of this kind only between two ALAN stores.
 
 ## 7. Decision request
 
