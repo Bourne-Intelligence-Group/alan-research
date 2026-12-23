@@ -46,6 +46,7 @@ Line references are to `main` at `5d7bc6b5` (research) and `origin/main` at `b42
 | 158–161 | alan | — | alan's protocol stores for alan-protocol 0.1 (ALN-139, assigned 2026-12-22): 158 ordinary, 159 with release, 160 with peer settlement, 161 with both, on alan's lines with the admission log, list segments and admission order. No conflict promotions and no asset-scoped forms | alan's registry | Not used by research. See "Protocol stores (158–161)". |
 | 162–165 | alan | — | alan's timed waits on its ordinary line (ALN-146, assigned 2026-12-22): 162 is 136 plus retained deadlines, timeouts and clock readings, 163 its receipt-conflict promotion, 164/165 asset-scoped 162/163. Markers `alan/<line>/log-v1/segments-v1/admission-order-v1/timers-v1` | alan's registry | Not used by research. See "Timed waits (162–165)". |
 | 166–169 | alan | — | alan's agent upgrades on its ordinary line (ALN-151, assigned 2026-12-23): 166 is 136 plus retained upgrade records, 167 its receipt-conflict promotion, 168/169 asset-scoped 166/167. Markers `alan/<line>/log-v1/segments-v1/admission-order-v1/upgrades-v1` | alan's registry | Not used by research. See "Agent upgrades (166–169)". |
+| 170–173 | alan | — | alan's release line with timed waits, also on adapter calls (ALN-154, assigned 2026-12-23): 170 is 146 plus everything 162 adds to 136 and the records of deadlines on calls, 171 its receipt-conflict promotion, 172/173 asset-scoped 170/171. Markers are those of 146–149 plus `/call-timers-v1` | alan's registry | Not used by research. See "Deadlines on calls (170–173)". |
 
 ## Shared lineage (3–8)
 
@@ -259,6 +260,16 @@ Assigned by Claude (Opus 5.6) after Jake approved building the [Phase 5A product
 - **No migration** into or out of them. alan v0.4 and earlier reject them.
 - **Research executor.** Unchanged. Only the independent model in `research/programevolution` covers these rules here.
 
+## Deadlines on calls (170–173), assigned 2026-12-23 (ALN-154)
+
+Assigned by Claude (Opus 5.6) after Jake approved the [Phase 5B design for calls](foundational/phase5b/03-call-deadlines-design.md) on 2026-12-23. alan's registry records the same block.
+
+- **What they add.** Everything 162–165 add, the tables `call_waits`, `gate_readings` and `withdrawn_calls`, and a `withdraw` record in the admission log. The record tag is `alan/admission-record/v5`. A result is retained in one commit with its observation. Every other rule is that of 146–149.
+- **What a timeout says.** Whether the call had been sent. A call that had been sent keeps its unknown outcome and is never sent again, and one that had not is withdrawn.
+- **Chosen by the program.** `Create` makes 170 or 172 exactly when a provisioned program has the semantics `alan/1n/v1`, or has `alan/1m/v1` in a store that permits a release.
+- **No migration** into or out of them. alan v0.4 and earlier reject them.
+- **Research executor.** Unchanged. Only the independent model in `research/durabletimers` covers these rules here.
+
 ## Program semantics strings
 
 A retained program names its semantics in `Program.Semantics`. These strings are a registry like the format numbers: never reuse one or change what it accepts.
@@ -274,4 +285,5 @@ A retained program names its semantics in `Program.Semantics`. These strings are
 | `alan/1k/v1` | `alan/1i/v1` plus template admission: an admission request carrying a template bundle, an admission receive, and dynamic invocations whose target is a runtime value naming an admitted template (`alan/author/v6`). Valid only in format 122/123 | Assigned 2026-12-12 for this repository (ALN-62). alan's port (ALN-63) needs its own string if it adds these rules to `alan/1j/v1`. [Contract](foundational/phase4f/00-contract.md) |
 | `alan/1l/v1` | `alan/1j/v1` plus the `alan/1k/v1` template-admission rules; supervision declarations are optional (`alan/author/v7`). Valid only in alan's formats 57–60 | Assigned 2026-12-12 for alan (ALN-63). Not implemented in this repository. [Contract](foundational/phase4f/00-contract.md) |
 | `alan-protocol/program/0.1` | A program document of alan-protocol 0.1 in canonical `enc-1` bytes. Its meaning is defined by [alan-protocol](https://github.com/Bourne-Intelligence-Group/alan-protocol), not by either executor. Valid only in alan's formats 158–161 | Assigned 2026-12-22 for alan (ALN-139). Not implemented in this repository |
-| `alan/1m/v1` | `alan/1j/v1` plus timed waits: a receive with a duration and a timeout branch, a receive that requires payload field values, and an instruction that stores a token naming its step (`alan/author/v8`). Valid only in alan's formats 162–165 | Assigned 2026-12-22 for alan (ALN-146). Not implemented in this repository. [Design](foundational/phase5b/02-production-design.md) |
+| `alan/1m/v1` | `alan/1j/v1` plus timed waits: a receive with a duration and a timeout branch, a receive that requires payload field values, and an instruction that stores a token naming its step (`alan/author/v8`). Valid only in alan's formats 162–165 and 170–173 | Assigned 2026-12-22 for alan (ALN-146). Not implemented in this repository. [Design](foundational/phase5b/02-production-design.md) |
+| `alan/1n/v1` | `alan/1m/v1` plus a duration and a timeout branch on a receive of an adapter result, which can bind whether the call had been sent (`alan/author/v9`). Valid only in alan's formats 170–173 | Assigned 2026-12-23 for alan (ALN-154). Not implemented in this repository. [Design](foundational/phase5b/03-call-deadlines-design.md) |
