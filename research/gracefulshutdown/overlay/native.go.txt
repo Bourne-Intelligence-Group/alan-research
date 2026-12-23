@@ -1,0 +1,15 @@
+package main
+
+// Uses the candidate host.App.Drain (candidate/drain.diff) with the original
+// main function.
+
+import (
+	"os"
+	"time"
+)
+
+func init() {
+	if d, err := time.ParseDuration(os.Getenv("NATIVE_DRAIN")); err == nil {
+		app.Drain = d
+	}
+}
