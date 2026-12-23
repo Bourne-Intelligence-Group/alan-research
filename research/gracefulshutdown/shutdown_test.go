@@ -441,34 +441,73 @@ func TestSecondSignalWhileDraining(t *testing.T) {
 // answer arrived and before the slow one. An answer that arrived must be
 // stored by then.
 func TestKilledWhileDrainingSeveralCalls(t *testing.T) {
-	pause := filepath.Join(t.TempDir(), "pause")
-	x := newTrial(t, behavior{}, "BOOKERS=3", drainFor("20s"), "PAUSE_PREPARE="+pause, "PAUSE_AT=3")
-	x.p.works = []time.Duration{3 * time.Second, 500 * time.Millisecond, 500 * time.Millisecond}
+	// The public-API gate and an adapter that outlives the cancellation lose
+	// the fast answer too: Run joins every call before it stores any once it
+	// has left its loop.
+	drained := 2
+	if native {
+		drained = 1 // the slow call only
+	}
+	for env, want := range map[string]int{drainFor("20s"): drained, "DETACH=9s": 2} {
+		t.Run(env, func(t *testing.T) {
+			pause := filepath.Join(t.TempDir(), "pause")
+			x := newTrial(t, behavior{}, "BOOKERS=3", env, "PAUSE_PREPARE="+pause, "PAUSE_AT=3")
+			x.p.works = []time.Duration{3 * time.Second, 500 * time.Millisecond, 500 * time.Millisecond}
+			x.start()
+			x.wait(x.p.arrived)
+			x.wait(x.p.arrived)
+			x.signal(syscall.SIGTERM)
+			time.Sleep(100 * time.Millisecond)
+			if err := os.WriteFile(pause+".go", nil, 0o600); err != nil {
+				t.Fatal(err)
+			}
+			time.Sleep(1200 * time.Millisecond)
+			x.signal(syscall.SIGKILL)
+			x.exit()
+			time.Sleep(2 * time.Second)
+			x.must([]string{"BOOKERS=3"}, x.runArgs()...)
+			status := x.must(nil, "status", x.store)
+			unresolved := strings.Count(status, "sent with no result retained")
+			t.Logf("unresolved=%d\n%s", unresolved, status)
+			if unresolved != want {
+				t.Errorf("unresolved=%d, want %d", unresolved, want)
+			}
+		})
+	}
+}
+
+// The answer arrives as the grace ends. Either order is fine; a mixture is
+// not.
+func TestGraceMeetsAnswer(t *testing.T) {
+	for i := range 40 {
+		t.Run(fmt.Sprint(i), func(t *testing.T) {
+			// The call has been running for a few milliseconds when the
+			// signal arrives, so the grace ends near the middle of the range.
+			x := newTrial(t, behavior{work: 285*time.Millisecond + time.Duration(i)*time.Millisecond}, drainFor("300ms"))
+			x.start()
+			x.wait(x.p.arrived)
+			x.signal(syscall.SIGTERM)
+			code, took := x.exit()
+			got := x.next()
+			t.Logf("exit %d after %v; then %+v", code, took.Round(time.Millisecond), got)
+			if got != done && got != stuck {
+				t.Errorf("neither stored nor unresolved: %+v", got)
+			}
+		})
+	}
+}
+
+// An adapter that never returns does not keep the process alive.
+func TestAdapterNeverReturns(t *testing.T) {
+	x := newTrial(t, behavior{}, drainFor("300ms"), "HANG=1")
 	x.start()
-	x.wait(x.p.arrived)
-	x.wait(x.p.arrived)
+	x.wait(x.p.booked)
 	x.signal(syscall.SIGTERM)
-	time.Sleep(100 * time.Millisecond)
-	if err := os.WriteFile(pause+".go", nil, 0o600); err != nil {
-		t.Fatal(err)
+	code, took := x.exit()
+	if code != 130 || took < 5*time.Second || took > 6500*time.Millisecond {
+		t.Errorf("exit %d after %v", code, took)
 	}
-	time.Sleep(1200 * time.Millisecond)
-	x.signal(syscall.SIGKILL)
-	x.exit()
-	time.Sleep(2 * time.Second)
-	x.must([]string{"BOOKERS=3"}, x.runArgs()...)
-	status := x.must(nil, "status", x.store)
-	unresolved := strings.Count(status, "sent with no result retained")
-	t.Logf("unresolved=%d\n%s", unresolved, status)
-	want := 1 // the slow call only
-	if !native {
-		// The public-API gate loses the fast answer too: Run joins every call
-		// before it stores any once it has left its loop.
-		want = 2
-	}
-	if unresolved != want {
-		t.Errorf("unresolved=%d, want %d", unresolved, want)
-	}
+	x.expect(x.next(), stuck, code, took)
 }
 
 // Without a new main: the adapter itself outlives the cancellation. It works
