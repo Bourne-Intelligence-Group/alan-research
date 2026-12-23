@@ -1,6 +1,6 @@
 # Phase 5B production design: deadlines on model and tool calls (stage 2)
 
-Status: **approved by the maintainer on 2026-12-23, 13:35 UTC, to be built after the upgrade work has merged** (design I150). Decisions are in §12. Built for `alan` as formats 170 to 173 and `alan/1n/v1` (build I154). This document assigns no format number, semantics string or registry entry; names are the design's and may change. Base: `alan` `651b7b6`, `alan-research` `a40dc914`, the Phase 5B [paper](00-paper.md), and the [stage 1 design](02-production-design.md), which is built (formats 162 to 165).
+Status: **approved by the maintainer on 2026-12-23, 13:35 UTC, to be built after the upgrade work has merged** (design I150). Decisions are in §12. Nothing here is built yet. This document assigns no format number, semantics string or registry entry; names are the design's and may change. Base: `alan` `651b7b6`, `alan-research` `a40dc914`, the Phase 5B [paper](00-paper.md), and the [stage 1 design](02-production-design.md), which is built (formats 162 to 165).
 
 **What the maintainer decided (2026-12-23 13:10 UTC).** A design for timeouts on calls to models and tools. No runtime code until it has been reviewed. The review is recorded in §12.
 
