@@ -1,8 +1,8 @@
 # Phase 5B production design: deadlines on model and tool calls (stage 2)
 
-Status: **design for review, 2026-12-23** (I150). Nothing here is built or authorized to be built. This document assigns no format number, semantics string or registry entry; names are the design's and may change. Base: `alan` `651b7b6`, `alan-research` `a40dc914`, the Phase 5B [paper](00-paper.md), and the [stage 1 design](02-production-design.md), which is built (formats 162 to 165).
+Status: **approved by the maintainer on 2026-12-23, 13:35 UTC, to be built after the upgrade work has merged** (design I150). Decisions are in §12. Nothing here is built yet. This document assigns no format number, semantics string or registry entry; names are the design's and may change. Base: `alan` `651b7b6`, `alan-research` `a40dc914`, the Phase 5B [paper](00-paper.md), and the [stage 1 design](02-production-design.md), which is built (formats 162 to 165).
 
-**What the maintainer decided (2026-12-23 13:10 UTC).** A design for timeouts on calls to models and tools. No runtime code until it has been reviewed.
+**What the maintainer decided (2026-12-23 13:10 UTC).** A design for timeouts on calls to models and tools. No runtime code until it has been reviewed. The review is recorded in §12.
 
 **Scope.** `AwaitWithin` in the `alan` runtime: rules R7 to R9 of the paper, and what they change in dispatch, results, operator release, Replay and `ToolLoop`. How a waiting deadline behaves when a running agent is upgraded.
 
@@ -185,7 +185,7 @@ The limits of stage 1's Replay stand: it cannot show that a reading was right.
 ## 7. Formats and compatibility
 
 - **New numbers are needed.** Formats 162 to 165 cannot be reused: they have no dispatch gates in the log and no release tables, and an older reader would send a withdrawn call.
-- **Which line.** The timed forms of the release line, 146 to 149. Only the release and peer settlement lines retain when a call was sent, and the fence and release rules above are already there. That is four numbers, to be assigned only if the build is approved. The upgrade work is reserving numbers at the same time, so the next free one has to be read from both registries then.
+- **Which line.** The timed forms of the release line, 146 to 149. Only the release and peer settlement lines retain when a call was sent, and the fence and release rules above are already there. That is four numbers, to be assigned when the build starts. The upgrade work is reserving numbers at the same time, so the next free one has to be read from both registries then.
 - **Chosen by the program.** `Create` picks the new line when a provisioned program contains `AwaitWithin`. Stores with only stage 1 waits stay on 162 to 165. Such a store also accepts an operator's release, even if `Provision.UnknownRelease` was not set. A release is always a deliberate act, so nothing happens by itself.
 - **`UnknownRelease` with timers.** Stage 1 refuses that combination. The new line allows it for any timed program.
 - **Refused with `ErrVersion`:** composition, reconciliation, peer settlement and protocol stores, `WithoutAdmissionLog` and `WithoutListSegments`.
@@ -267,7 +267,9 @@ Each check of §6 needs a store edited to break it, with its digests recomputed.
 
 The full check list of the repository applies, including `-race`, because a firing can now happen while the call it concerns is in flight.
 
-## 12. Decisions for the maintainer
+## 12. Decisions
+
+**Taken by the maintainer on 2026-12-23 at 13:35 UTC: Q1(a), Q2(a), Q3(a) and Q4(a), as recommended.** That authorizes runtime code and new store formats for this design, starting once the upgrade work has merged. The options are kept as they were put.
 
 **Q1. When may the same request be sent again after a timeout?**
 - *(a) After the run has read the first call's result (recommended).* The program then knows what happened.
@@ -289,4 +291,4 @@ The full check list of the repository applies, including `-race`, because a firi
 
 ## 13. Disposition
 
-**COMPLETE** for the design requested on 2026-12-23. **AWAITING_AUTHORIZATION** for the build, format numbers, rule D4 in the upgrade design, a protocol extension and the manuscript paragraph.
+**COMPLETE** for the design requested on 2026-12-23. The build is approved and waits for the upgrade work to merge. **AWAITING_AUTHORIZATION** for rule D4 in the upgrade design, a protocol extension and the manuscript paragraph.

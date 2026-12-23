@@ -273,4 +273,4 @@ The check is bounded, with one run and one crash. The theorem itself is a prose 
 
 ## 13. Disposition
 
-**COMPLETE** for the design requested on 2026-12-22. The build is I146. The stage 2 design is [03-call-deadlines-design.md](03-call-deadlines-design.md). **AWAITING_AUTHORIZATION** for building stage 2, a protocol extension and the manuscript paragraph.
+**COMPLETE** for the design requested on 2026-12-22. The build is I146. The stage 2 design is [03-call-deadlines-design.md](03-call-deadlines-design.md). **AWAITING_AUTHORIZATION** for a protocol extension and the manuscript paragraph.
