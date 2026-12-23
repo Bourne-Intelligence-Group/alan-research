@@ -61,31 +61,87 @@ func TestWhatEachClassCanSettle(t *testing.T) {
 	}
 }
 
-// The rule never settles without justification. Without a time bound it also
-// settles whenever a settlement is justified, but for one case: every copy is
-// known to have been refused. With one, it leaves out a second case: a read
-// that cannot lag finds nothing after the lifetime.
-func TestRuleIsSoundAndLeavesOutOnlyTwoCases(t *testing.T) {
-	for _, c := range Classes {
-		for _, e := range Environments {
-			s := Explore(c.P, e.A, items, Send(c.P, e.A))
-			if path := s.Unsound(Rule); path != nil {
-				t.Errorf("%s, %s: %s", c.Name, e.Name, strings.Join(path, "; "))
-			}
-			missed := s.Missed(Rule)
-			for _, v := range missed {
-				allRefused := strings.Count(v, "R") > strings.Count(v, "S") && strings.Count(v, "S") > 0
-				i := strings.LastIndexByte(v, absent)
-				late := e.A.Clock && c.P.Lookup && !c.P.Lag && i >= 0 && strings.Count(v[:i], ".") > int(e.A.Life)
-				if !allRefused && !late {
-					t.Errorf("%s, %s: %q justifies %q and the rule leaves it open", c.Name, e.Name, v, s.Facts[v].Justified())
+// The rule never settles without justification. Views that justify a
+// settlement and that it leaves open are of three kinds:
+//
+//	refused   every copy is known to have been refused
+//	bound     a read that cannot lag, by a provider that forgets nothing,
+//	          finds nothing after the lifetime
+//	traceless the only copy is known to have arrived, and such a read then
+//	          finds nothing; only if work can end without a record
+func TestRuleIsSoundAndWhatItLeavesOut(t *testing.T) {
+	kind := func(s *Space, v string) string {
+		sends := 1 + strings.Count(v, "S")
+		if strings.Count(v, "R") >= sends {
+			return "refused"
+		}
+		i := strings.LastIndexByte(v, absent)
+		if !s.P.Lookup || s.P.Lag || s.P.Keep > 0 || i < 0 {
+			return ""
+		}
+		if s.A.Clock && strings.Count(v[:i], ".") > int(s.A.Life) {
+			return "bound"
+		}
+		if s.P.Drops && sends == 1 && strings.ContainsAny(v[:i], "pqd") {
+			return "traceless"
+		}
+		return ""
+	}
+	for _, drops := range []bool{false, true} {
+		seen := map[string]int{}
+		for _, c := range Classes {
+			c.P.Drops = drops
+			for _, e := range Environments {
+				for _, n := range []int{2, 3, 4} {
+					if n == 4 && e.A.Clock {
+						continue // large
+					}
+					s := Explore(c.P, e.A, n, Send(c.P, e.A))
+					if path := s.Unsound(Rule); path != nil {
+						t.Errorf("%s, %s: %s", c.Name, e.Name, strings.Join(path, "; "))
+					}
+					for _, v := range s.Missed(Rule) {
+						k := kind(s, v)
+						if k == "" {
+							t.Errorf("%s, %s, drops=%v: %q justifies %q and the rule leaves it open", c.Name, e.Name, drops, v, s.Facts[v].Justified())
+						}
+						seen[k]++
+					}
 				}
 			}
-			if len(missed) > 0 {
-				t.Logf("%s, %s: %d of %d views left open, first %q", c.Name, e.Name, len(missed), len(s.Facts), missed[0])
-			}
+		}
+		t.Logf("work may end without a trace: %v; views left open: %v", drops, seen)
+		if seen["refused"] == 0 || seen["bound"] == 0 || (seen["traceless"] > 0) != drops {
+			t.Errorf("drops=%v: %v", drops, seen)
 		}
 	}
+}
+
+// The second kind needs a provider that forgets nothing. If records are kept
+// for a time, or can be lost, "nothing found" after the bound is no proof.
+func TestNothingFoundNeedsCompleteRecords(t *testing.T) {
+	afterBound := first(func(before string, i byte) Conclusion {
+		if i == absent && strings.Count(before, ".") > int(timed.Life) {
+			return NotApplied
+		}
+		return Open
+	})
+	p := Provider{Lookup: true}
+	if path := Explore(p, timed, items, nil).Unsound(afterBound); path != nil {
+		t.Errorf("complete records: %v", path)
+	}
+	p.Keep = 2
+	path := Explore(p, timed, items, nil).Unsound(afterBound)
+	if path == nil || !strings.HasSuffix(path[len(path)-1], "it was executed") {
+		t.Errorf("records kept for a time: %v", path)
+	}
+	t.Log(strings.Join(path, "; "))
+	p.Keep = 0
+	path = Explore(p, with(timed, func(a *Assume) { a.Restore = true }), items, nil).Unsound(afterBound)
+	if path == nil {
+		t.Error("restored provider: no counterexample")
+	}
+	t.Log(strings.Join(path, "; "))
 }
 
 // Every rejected policy has a counterexample.

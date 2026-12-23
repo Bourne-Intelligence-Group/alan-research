@@ -18,7 +18,7 @@ type Rules struct {
 	Unbound       bool // C1: evidence settles the current call, whichever it is about
 	UnusableIsNo  bool // C2: "executed" with an unusable result settles as not applied
 	ActFirst      bool // C3: the program acts on a settlement before it is committed
-	SplitCommit   bool // C4: settlement and observation in two commits, the second never repeated
+	SplitCommit   bool // C4: settlement and observation in two commits, and nobody repeats the second
 	CheckThenAct  bool // C5: two transactions, one to check and one to write
 	LastWins      bool // C6: later evidence replaces the settlement
 	Forget        bool // C7: contradictions are not retained
@@ -83,8 +83,9 @@ type state struct {
 	Cur      int8
 	Mem      [2]paper // two reconcilers
 	Exec     int8
-	Extra    int8 // requests that left without a record
-	Vol      bool // ActFirst: the program acted and nothing is committed
+	Extra    int8        // requests that left without a record
+	Vol      bool        // ActFirst: the program acted and nothing is committed
+	Owed     [calls]bool // SplitCommit: the second commit is still to come, known only in memory
 	Crashes  int8
 	Lies     int8
 	Repeats  int8
@@ -191,8 +192,13 @@ func (s state) next(r Rules, w World) (out []edge) {
 	for h := range s.Mem {
 		s.admit(r, h, add)
 	}
+	for i, owed := range s.Owed {
+		if owed {
+			add("second commit: the program can read the settlement of call "+num(i), false, func(n *state) { n.Owed[i] = false; n.C[i].Told = n.C[i].Mark })
+		}
+	}
 	if w.Crashes > s.Crashes {
-		add("crash", true, func(n *state) { n.Crashes++; n.Mem = [2]paper{}; n.Vol = false })
+		add("crash", true, func(n *state) { n.Crashes++; n.Mem = [2]paper{}; n.Vol = false; n.Owed = [calls]bool{} })
 	}
 	cur := s.C[s.Cur]
 	if w.Person && cur.Mark == open && r.WordIsFact {
@@ -256,7 +262,9 @@ func (s state) admit(r Rules, h int, add func(string, bool, func(*state))) {
 		switch {
 		case t.Mark == open:
 			t.Mark = says
-			if !r.SplitCommit {
+			if r.SplitCommit {
+				n.Owed[target] = true
+			} else {
 				t.Told = says
 			}
 			if n.Vol && target == n.Cur { // the call it made is recorded only now
@@ -274,12 +282,6 @@ func (s state) admit(r Rules, h int, add func(string, bool, func(*state))) {
 			t.Contested = true
 		}
 	})
-	if r.SplitCommit && c.Mark == open {
-		add("commit, and the observation in a second commit", false, func(n *state) {
-			n.Mem[h] = paper{}
-			n.C[target].Mark, n.C[target].Told = says, says
-		})
-	}
 }
 
 func num(i int) string { return string(rune('1' + i)) }

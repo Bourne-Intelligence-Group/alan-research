@@ -21,6 +21,7 @@ type Provider struct {
 	Keys      bool // executes a key at most once while it keeps the key
 	Keep      int8 // ticks a record is kept at least; 0 = for ever
 	People    bool // a person can state the outcome
+	Drops     bool // work that has begun may end without an effect and without a record
 }
 
 // Assume is the trust the store places in the rest of the world. The zero value
@@ -158,6 +159,9 @@ func (w World) environment(p Provider, a Assume) (out []step) {
 		add("the effect is executed", 0, false, func(n *World) { n.Rec, n.Exec = done, n.Exec+1 })
 		add("the effect is executed, unusable result", 0, false, func(n *World) { n.Rec, n.Exec, n.Bad = done, n.Exec+1, true })
 		add("the effect is declined for good", 0, false, func(n *World) { n.Rec = failed })
+		if p.Drops {
+			add("the work ends without a trace", 0, false, func(n *World) { n.Rec, n.Age = none, 0 })
+		}
 	}
 	if p.Closes && w.Rec == none {
 		add("the provider closes the key", 0, false, func(n *World) { n.Rec = closed })

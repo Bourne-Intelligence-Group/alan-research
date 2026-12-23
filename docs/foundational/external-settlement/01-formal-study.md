@@ -9,7 +9,7 @@ Labels: **proved** means a prose proof that no person or tool has checked. **Bou
 ## 1. Results
 
 1. **A settlement is justified when it is true in every external history that agrees with the retained evidence and the declared trust.** Computing exactly that, instead of assuming rules, gives one short rule that fits every provider class: *executed* settles as applied; *declined for good* and *key closed* settle as not applied; nothing else settles.
-2. **The rule leaves almost nothing on the table.** Without a bound on how late a request can arrive, it settles every case that can be justified, but for one: every copy of the request is known to have been refused. With a known bound and a true clock there is one more: a read that cannot lag finds nothing after the bound. (bounded; argued beyond the bounds)
+2. **The rule leaves open three kinds of case that could be justified**, each only under a further assumption: every copy of the request is known to have been refused; a bound on lateness has passed on a true clock and a complete read finds nothing; or the only copy is known to have arrived and a complete read then finds nothing. A *complete* read cannot lag, and its provider has forgotten nothing. In all three the rule errs on the safe side. (bounded; argued beyond the bounds)
 3. **No number of reads can show that a call did not happen** if a request may still arrive. Only an exclusion can: the provider must refuse the call from then on. This holds for a person who looks at a screen as much as for a program. (proved)
 4. **Provider classes differ mainly in what they can say about nothing.** All that say anything final can confirm an execution. Only a provider that closes keys can settle a call that never arrived without sending it again. A provider with idempotency keys can too, but by doing it: a resend is an action and not evidence.
 5. **"It happened" survives a provider that is restored from a backup. "The key is closed" does not.** (proved, bounded)
@@ -34,7 +34,7 @@ The model shows the first steps apart (`TestNotionsAreSeparate`). After a dispat
 
 **Two consequences for ALAN's vocabulary.**
 
-- `valid=false` is not "not applied". A call that was executed and whose result does not fit the output schema is `valid=false`, and doing it again does it twice (E6 case 13). A settlement has to state the outcome beside `valid`.
+- `valid=false` is not "not applied". A call that was executed and whose result does not fit the output schema is `valid=false`, and doing it again does it twice (counterexample in §9, last row). A settlement has to state the outcome beside `valid`.
 - An operator's release is an authorization to go on. It is not evidence and must never be shown as "did not happen". Today's `released_unknown` gets this right.
 
 ## 3. The model
@@ -70,7 +70,7 @@ One vocabulary, taken from peer settlement and keyed retries where they already 
 | `applied`, unusable result | The same, and the result does not fit | `applied` with `schema_invalid` (5C) | Applied, no payload |
 | `failed` | Declined for good under this key | `failed` (5C), `refused` (peer) | Not applied |
 | `fenced` | This key will be refused from now on | `fenced` (peer) | Not applied |
-| `refused_once` | This one request was not executed | `refused` (5C) | Nothing |
+| `refused_once` | This one request was not executed | `refused` (5C) | Nothing by itself. Not applied if every copy is known to have been refused, which is 5C's rule K5 for an only send |
 | `in_progress` | Working on it | `in_progress` (5C) | Nothing |
 | `tentative` | Done or declined, may still change | new | Nothing |
 | `absent` | Nothing under this key | new. Peers never say it | Nothing |
@@ -78,7 +78,7 @@ One vocabulary, taken from peer settlement and keyed retries where they already 
 | `stored_error` | An error that will be repeated | `stored_error` (5C) | Nothing |
 | `attested` | A person states an outcome | new | Nothing by itself |
 
-**Caution.** Peer settlement's `refused` settles and 5C's `refused` does not. They are different facts under one word. This table calls the second `refused_once`.
+**Caution.** Peer settlement's `refused` always settles. 5C's `refused` settles only an only send, and nothing once the call was sent again. They are different facts under one word. This table calls the second `refused_once`.
 
 ## 5. General results
 
@@ -101,7 +101,9 @@ So a contradiction must not flip a settlement, because the later answer is no be
 1. the provider closed the key,
 2. it declined the call for good and keeps that record, or no other copy exists,
 3. every copy is known to have been refused,
-4. no copy can still arrive (a bound on lateness has passed on a true clock), and a read that cannot lag finds nothing.
+4. no copy can still arrive, and a complete read finds nothing. No copy can arrive if a bound on lateness has passed on a true clock, or if every copy is known to have arrived.
+
+**Way 4 is unsafe if the provider can forget.** With keys kept for a time, or after a restore, the read finds nothing about a call that was executed, and a new call does it twice (`TestNothingFoundNeedsCompleteRecords`). 00-paper.md had this condition in E4.
 
 **Corollary 5.1 (reads prove no absence).** *If lateness is unbounded, no sequence of "nothing found" answers justifies "not applied", whoever reads.* The history in which the request is still on its way gives the same answers. ∎
 
@@ -113,9 +115,11 @@ So a contradiction must not flip a settlement, because the later answer is no be
 
 **Proposition 8 (replay).** *No check that reads only the store can tell whether a settlement is true.* Two histories with the same view and different executions give the same store. ∎ Replay can check that the settlement was *justified under the declared trust*, and nothing more.
 
-**Proposition 9 (the rule is complete without a time bound).** *Let lateness be unbounded, let no person be trusted, and let the key not have been used before. If a view has no `applied`, `failed` or `fenced`, and some copy is not known to have been refused, the call is open.*
+**Proposition 9 (the rule is complete without a time bound).** *Let lateness be unbounded, let no person be trusted, let the key not have been used before, and let work that has begun always end in a final record that the provider keeps.*  * If a view has no `applied`, `failed` or `fenced`, and some copy is not known to have been refused, the call is open.*
 
-*Argument, by class.* `absent` and silence fit a copy that is still on its way, which may arrive and be executed, or be lost. `in_progress` and `tentative` fit a provider that is still working and may end either way. `refused_once` leaves the other copy. So each such view has an agreeing history with `Executed` false and one with `Never` false. The search confirms this for views of 2, 3 and 4 pieces of evidence.
+*Argument, by class.* `absent` and silence fit a copy that is still on its way, which may arrive and be executed, or be lost. `in_progress` and `tentative` fit a provider that is still working and may end either way. `refused_once` leaves the other copy. So each such view has an agreeing history with `Executed` false and one with `Never` false. The search confirms this for views of 2, 3 and 4 pieces of evidence (`TestRuleIsSoundAndWhatItLeavesOut`).
+
+**The last hypothesis is needed.** Suppose work can end without an effect and without a trace, as when a transaction is rolled back. Then "processing" followed by a complete read that finds nothing justifies "not applied" if only one copy exists: that copy is spent. The rule leaves this open. It stays sound with or without the hypothesis.
 
 ## 6. What each provider class allows
 
@@ -135,12 +139,12 @@ So a contradiction must not flip a settlement, because the later answer is no be
 | **8** Keys kept for a time | by resending, in time (b) | in time (b) | in time (b) | Everything after the window | Resend only while *now + lifetime < first send + retention* |
 | **9** A person | no | no | no | The outcome, unless the person is trusted | A program may act on a statement at its own declared risk |
 
-(a) With a known bound on lateness, a true clock and reads that do not lag: yes. This is way 4 of Proposition 5, and it belongs to the assumptions about time and not to the class.
+(a) With a known bound on lateness, a true clock, reads that do not lag and a provider that keeps everything it recorded: yes. This is way 4 of Proposition 5, and it belongs to the assumptions about time and not to the class.
 (b) Only with that bound and clock. Without them, class 8 is class 1.
 
 **Three readings.**
 
-- **The dividing line is between 4 and 5.** Up to 4, a call that never arrived stays unknown for ever. From 5 on, everything can be settled.
+- **The dividing line is between 4 and 5.** Up to 4, a call that never arrived stays unknown for ever. In 5, 6 and 7 every fate can be settled, and in 8 until its window ends. Class 9 is like 1 unless the person is trusted.
 - **Classes 7 and 8 settle by acting.** If the run was cancelled in the meantime, resending would do what nobody wants any more. A lookup or a fence would not. So a provider's keys do not make a lookup or a fence redundant.
 - **The window for class 8 came out of the histories.** The search was not told Phase 5C's rule K4 and arrived at the same boundary for five pairs of retention and lifetime (`TestResendWindow`).
 
@@ -149,11 +153,11 @@ So a contradiction must not flip a settlement, because the later answer is no be
 | | Class 3 | Class 4 | Class 5 | Class 6 | Class 7 |
 | --- | --- | --- | --- | --- | --- |
 | Everything holds | `applied`; `failed` | `applied` | `applied`; `fenced` | `applied`; `fenced` | `applied`; `failed` |
-| Provider may be restored once | unchanged | unchanged | `applied`; `failed` | `applied`; `failed` | `applied` |
-| One answer may be false | two that agree | two that agree | two that agree | two that agree | two that agree |
+| Provider may be restored once | unchanged | unchanged | `applied`; `failed` | `applied`; `failed` | `applied` (c) |
+| One answer may be false | two that agree | two that agree | two that agree | two that agree | two that agree (c) |
 | Evidence is not tied to the call | nothing | nothing | nothing | nothing | nothing (c) |
 
-(c) Except when every copy is known to have been refused.
+(c) Also "not applied" when every copy is known to have been refused.
 
 ## 7. Safety and liveness
 
@@ -168,7 +172,7 @@ So a contradiction must not flip a settlement, because the later answer is no be
 
 S1 and S2 are statements about the store's conduct. That the *world* agrees needs the declared assumptions.
 
-**Liveness.** Suppose faults stop, the provider answers, and the store keeps asking. Then a call is settled if §6 says "yes" for its class and its real fate. There is no promise for the other cells, and no store rule can add one: by Proposition 9 the call is open in every view it can reach.
+**Liveness.** Suppose faults stop, the provider answers, and the store keeps asking. Then a call is settled if §6 says "yes" for its class and its real fate. There is no promise for the other cells, and no store rule can add one: by Proposition 9 the call is open in every view it can reach, under that proposition's hypotheses.
 
 Safety and liveness are not exchanged for one another anywhere in this study.
 
@@ -181,7 +185,7 @@ Correct evidence can still be used wrongly. [`commit`](../../../research/externa
 | **C1** Evidence settles only the call it names | A repeated "closed" for call 1 settles call 2, and the effect happens twice |
 | **C2** Unusable result ≠ not applied | False settlement |
 | **C3** Commit first, then act | A crash forgets that the program has acted, and it acts again |
-| **C4** Settlement and observation in one commit | A crash in between leaves the program waiting for ever |
+| **C4** Settlement and observation in one commit | A crash in between leaves the program waiting for ever, if nobody repeats the second commit |
 | **C5** Check and write in one transaction | Of two reconcilers, the second overwrites the first |
 | **C6** The first settlement stands | It changes under a program that has used it |
 | **C7** Contradictions are retained | The only sign of a broken assumption is lost |
@@ -190,7 +194,7 @@ Correct evidence can still be used wrongly. [`commit`](../../../research/externa
 | **C10** A person's word does not settle | The effect happens twice |
 | **C11** A repeated delivery is not a second source | One false answer counts as two that agree |
 
-C5, C6 and C7 matter only once an assumption has failed: with true evidence, two reconcilers cannot disagree. C3 matters only with a crash. C11 matters only if the store asks for two sources.
+C5, C6 and C7 matter only once an assumption has failed: with true evidence, two reconcilers cannot disagree. C3 and C4 matter only with a crash. C11 matters only if the store asks for two sources.
 
 ## 9. The required counterexamples
 
@@ -207,7 +211,7 @@ Each is the shortest history that the search found, and stays in the test suite.
 | Provider rollback | A closed key stays closed | Fence; restore; the request arrives | K, C, M |
 | Replayed or repeated evidence | A second delivery is a second source | One false answer, delivered twice | C |
 | Crash before the settlement is saved | Act first, save later | Act; crash; ask again; act again | C |
-| Crash after it is saved | Tell the program in a second commit | Settlement saved; crash; the program waits for ever | C |
+| Crash after it is saved | Tell the program in a second commit | Settlement saved; crash before the second commit; the program waits for ever | C |
 | Two settlements at once | Check, then write | Both check; both write | C |
 | Settlement, then unsafe resend | A settled call may be sent again | Declined; settled; sent again; executed | C, K |
 | Executed, result unusable | Not valid means not applied | Executed with an unusable result, settled as not applied | C |
@@ -281,14 +285,15 @@ The comparison study ran 20 failure cases against two kinds of provider. Seen fr
 
 ## 12. Relation to earlier work
 
-- **00-paper.md, E1 to E6** were written down as rules and tested. Here the same conclusions come out of the possible histories, without being put in. One correction: E4's "sound relaxation" is confirmed as one of only two views that the rule leaves out.
+- **00-paper.md, E1 to E6** were written down as rules and tested. Here the same conclusions come out of the possible histories, without being put in. E4's "sound relaxation" is one of the three kinds that the rule leaves open, with E4's own condition that the provider still keeps the key.
 - **Manuscript, Proposition 6.1** assumes an endpoint "that provides no out-of-band read-only receipt-lookup channel". The proposition is true. The hypothesis suggests that a lookup channel would lift the impossibility, and by Corollary 5.1 a lookup alone does not if the request may still arrive. A sentence that says so is proposed in [02](02-design-and-decision.md) §6 and held.
 - **Manuscript, §5.3.** The lattice puts `U` below `K_v` and has no element for "known not to have happened after dispatch", which `failed` and `fenced` establish. That is no error, since its receipts are receipts of application. It would need an element if external settlement were built.
-- **Knowledge as truth in all possible worlds** is the standard definition of Halpern and Moses (1990). Corollary 5.1 is the usual indistinguishability argument. Neither is new. What is specific is the evidence classes, the table in §6 and the bounded completeness of the rule. The citation is from memory and was not checked again.
+- **Knowledge as truth in all possible worlds** is the standard definition of Halpern and Moses (1990). Corollary 5.1 is the usual indistinguishability argument. Neither is new. What is specific is the evidence classes, the table in §6 and the bounded account of what the rule leaves open. The citation is from memory and was not checked again.
 
 ## 13. Limits
 
-- One call at a time in `knowledge`: three copies, three pieces of evidence (two and four without a clock as a check), five ticks. In `commit`: three calls, two reconcilers, one false answer, two crashes at most.
+- One call at a time in `knowledge`: three copies, three pieces of evidence (two, and four without a clock, as a check), five ticks. In `commit`: three calls, two reconcilers, one false answer, two crashes at most. The search in `commit` stops at the first violation, so C5 to C7 are shown for a true answer followed by a false one and not for a false one that a true one contradicts later.
+- With a clock, `knowledge` lets no time pass between the dispatch record and the sending. A host that pauses there makes the bound on lateness longer than the network's. Phase 5C models that pause.
 - In `knowledge` an answer is retained at once or lost. Answers that are held in memory are in `commit`.
 - The provider executes a request and records its key in one step (5C's A1). A provider without that property was not studied.
 - A person is modeled as saying anything at any time. How often people are wrong is not a question for this model.
@@ -308,7 +313,7 @@ What a reviewer should attack first:
 
 1. Are the histories in `world.go` too few? A missing step makes a view look more certain than it is.
 2. Does `Never` really look at every future, or does a bound cut one off?
-3. Proposition 9 and the claim "almost nothing on the table".
+3. Proposition 9 and the three kinds of case that the rule leaves open.
 4. Do the class definitions in §6 describe providers fairly, 5 in particular?
 5. Does the matrix count a wrong result as right anywhere?
 

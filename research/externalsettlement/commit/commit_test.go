@@ -34,7 +34,7 @@ func TestEachRuleIsNeeded(t *testing.T) {
 		{"C1 evidence settles whatever call is current", Rules{Unbound: true}, World{}, "executed twice"},
 		{"C2 an unusable result means not applied", Rules{UnusableIsNo: true}, World{}, "false settlement"},
 		{"C3 the program acts before the commit", Rules{ActFirst: true}, World{Crashes: 1}, "executed twice"},
-		{"C4 settlement and observation in two commits", Rules{SplitCommit: true}, World{}, "stuck"},
+		{"C4 settlement and observation in two commits", Rules{SplitCommit: true}, World{Crashes: 1}, "stuck"},
 		{"C5 check and write in two transactions", Rules{CheckThenAct: true}, World{Lies: 1}, "settlement changed"},
 		{"C6 the last evidence wins", Rules{LastWins: true}, World{Lies: 1}, "settlement changed"},
 		{"C7 contradictions are dropped", Rules{Forget: true}, World{Lies: 1}, "contradiction hidden"},
@@ -75,7 +75,9 @@ func TestWhatTrueEvidenceForgives(t *testing.T) {
 			t.Errorf("%s: %v", name, res.Broken)
 		}
 	}
-	if res := Explore(Rules{ActFirst: true}, World{}); len(res.Broken) != 0 {
-		t.Errorf("C3 without a crash: %v", res.Broken)
+	for name, r := range map[string]Rules{"C3": {ActFirst: true}, "C4": {SplitCommit: true}} {
+		if res := Explore(r, World{}); len(res.Broken) != 0 || res.Stuck != nil {
+			t.Errorf("%s without a crash: %v, stuck %v", name, res.Broken, res.Stuck)
+		}
 	}
 }

@@ -76,7 +76,7 @@ report, err := store.Reconcile(ctx, basis, options)
 ```
 
 - **`Classes` is where trust is declared.** A class that is not listed is retained and settles nothing. `tentative`, `absent`, `in_progress`, `refused_once`, `key_mismatch`, `stored_error` and `attested` cannot be listed.
-- **No option for "nothing found after a while".** It can be justified (way 4 of Proposition 5), but only with three assumptions that the store cannot check. A program that wants it can do it in its own logic, in the open.
+- **No option for "nothing found after a while".** It can be justified (way 4 of Proposition 5), but only if a bound on lateness holds, the clock is true, the read does not lag, and the provider still keeps everything it recorded. The store can check none of these. With a provider that forgets keys, it books twice. This proposal does not recommend it to programs either.
 - **Pushed receipts** go through the same check: a host passes the raw receipt to the adapter, which verifies it and returns `Evidence`. The host cannot build `Evidence` by itself.
 - **A person's statement** can be retained with `Class: "attested"`, a name and a reason, beside a release. Whether a program should be able to branch on it is D3.
 - **Two sources.** Asking for two pieces that agree protects against one false answer. It should wait until somebody needs it. `Delivery` is retained from the start so that it stays possible.
@@ -120,7 +120,7 @@ Not inserted. No semantics changed, so §5 of `AGENTS.md` asks only that the imp
 
 | | Question | Options | Recommendation |
 | --- | --- | --- | --- |
-| **D1** | Accept the settlement rule and the classes of evidence as the basis for anything built later? | Accept, change, reject | **Accept.** It is the smallest rule that the possible histories allow, and it is nearly complete |
+| **D1** | Accept the settlement rule and the classes of evidence as the basis for anything built later? | Accept, change, reject | **Accept.** It is sound in every history searched, and what it leaves open needs further assumptions that a store cannot check (study §1, result 2) |
 | **D2** | Build external settlement in `alan`? | (a) After keyed retries (I156), on the same store line. (b) Not now. (c) Never | **(b) until keyed retries are built, then (a).** Both need the same classes, contract and tables. Building this first would fix them twice. It is not needed for the announcement |
 | **D3** | What may a program do with a person's statement? | (a) Nothing: retained beside a release. (b) Read it as an attested outcome with its own disposition, never `valid=true`. (c) Treat it as a result | **(a) now.** (b) is sound if the program says so openly, and can be added later. (c) causes a second booking in 4 of the 11 fates when the program believes the person |
 | **D4** | Start a protocol extension? | Now, after a runtime has it, never | **After.** The specification should describe something that has been tried |
@@ -135,5 +135,5 @@ Not inserted. No semantics changed, so §5 of `AGENTS.md` asks only that the imp
 | Finding | Class (§12.3) | Reconsider when |
 | --- | --- | --- |
 | Peer settlement leaves a call unknown if the peer admitted it with a payload that does not fit the sender's output schema. That is safe, and the program is not told that the thing was done | P3 | External settlement is built, since the two would share the rule |
-| The word `refused` means a final answer in peer settlement and a passing one in keyed retries | P3 | The keyed retry build chooses its public names |
+| The word `refused` always settles in peer settlement, and in keyed retries only if the call was sent once | P3 | The keyed retry build chooses its public names |
 | The effect lattice of the manuscript has no element for a dispatched call that is known not to have happened | P3 | D2(a) |
