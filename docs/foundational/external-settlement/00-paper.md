@@ -72,7 +72,7 @@ Pushed receipts have the same limits. Stripe [retries for up to three days](http
 | A2 | Same, with a receipt typed by hand and no booking | **Accepted.** A confirmation is sent for nothing, and `Replay` finds no fault |
 | A3 | Wrong key, wrong basis, contradiction after adoption | Refused, refused, retained as contested |
 | A4 | 16 reconcilers at once, two different answers; a second process | One answer wins, all others are told of the conflict. The second process gets `ErrLocked` |
-| A5 | The reconciler killed at 60 random moments | 19 before the commit and 41 after in the recorded run. Always 0 or 1 settlement, `Replay` valid, and the next owner finishes: 1 booking, 1 request, 1 email |
+| A5 | The reconciler killed at 60 random moments | 38 before the commit and 22 after in the last recorded run. Always 0 or 1 settlement, `Replay` valid, and the next owner finishes: 1 booking, 1 request, 1 email |
 
 In every test that replays, `Replay` made no contact with the provider.
 

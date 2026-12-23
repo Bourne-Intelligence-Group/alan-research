@@ -18,8 +18,8 @@ var receipt = schema.Record{"operation": text(1024), "status": text(32), "bookin
 func pushed() author.Definition {
 	return definition("pushed", []author.Step{
 		author.Request("op", "book_seat", vars("event", "person"), nil),
-		author.AwaitWithin("book_seat", "op", author.For(30*time.Millisecond), awaitBooking, confirm("booked"), []author.Step{
-			author.ReceiveWithin("receipts", author.For(10*time.Second), map[string]string{"status": "status", "booking_id": "booking_id", "seat": "seat"}, []author.Step{
+		author.AwaitWithin("book_seat", "op", author.For(short), awaitBooking, confirm("booked"), []author.Step{
+			author.ReceiveWithin("receipts", author.For(30*time.Second), map[string]string{"status": "status", "booking_id": "booking_id", "seat": "seat"}, []author.Step{
 				author.IfEqual(author.Var("status"), author.String("applied"), confirm("reconciled"), fail("confirmed not booked")),
 			}, fail("still unknown")).Matching(map[string]author.Expr{"operation": author.Var("op")}),
 		}),
@@ -40,7 +40,7 @@ func TestPushedReceipt(t *testing.T) {
 	path := create(t, pushed(), nil)
 	s := open(t, path)
 	step(t, s, p)
-	time.Sleep(50 * time.Millisecond)
+	time.Sleep(short + 50*time.Millisecond)
 	step(t, s, p) // the wait for the answer times out
 	snap, err := runtime.InspectExecution(ctx, path, runtime.DefaultLimits())
 	if err != nil {

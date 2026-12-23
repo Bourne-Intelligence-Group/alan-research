@@ -20,6 +20,11 @@ import (
 )
 
 var ctx = context.Background()
+
+// short is a deadline that a test waits out. It has to leave time to send the
+// call first, also under the race detector.
+const short = time.Second
+
 var run1 = runtime.RunID{Subject: "booker", Generation: 1}
 
 func text(n int) schema.Field { return schema.Field{Kind: "string", MaxBytes: n} }

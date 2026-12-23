@@ -184,15 +184,25 @@ func TestHelperReconcile(t *testing.T) {
 
 // A5. SIGKILL at random moments of a reconciliation. Budget: 60 kills.
 func TestKilledReconciler(t *testing.T) {
+	helper := func(path string) *exec.Cmd {
+		cmd := exec.Command(os.Args[0], "-test.run=^TestHelperReconcile$")
+		cmd.Env = append(os.Environ(), "RECONCILE_STORE="+path)
+		return cmd
+	}
+	_, path := lost(t)
+	start := time.Now()
+	if err := helper(path).Run(); err != nil {
+		t.Fatal(err)
+	}
+	whole := time.Since(start) // how long an undisturbed reconciler takes
 	before, after := 0, 0
 	for i := range 60 {
 		p, path := lost(t)
-		cmd := exec.Command(os.Args[0], "-test.run=^TestHelperReconcile$")
-		cmd.Env = append(os.Environ(), "RECONCILE_STORE="+path)
+		cmd := helper(path)
 		if err := cmd.Start(); err != nil {
 			t.Fatal(err)
 		}
-		time.Sleep(time.Duration(rand.IntN(60_000)) * time.Microsecond)
+		time.Sleep(rand.N(whole * 5 / 4))
 		_ = cmd.Process.Kill()
 		_ = cmd.Wait()
 		replayInert(t, path, p)

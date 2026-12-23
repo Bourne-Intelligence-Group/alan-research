@@ -62,7 +62,7 @@ func TestLookupAfterDeadline(t *testing.T) {
 	p := newProvider(t)
 	p.loseReply = true
 	p.readDown, p.blind = 1, 1
-	path := create(t, afterDeadline("lookup", 4, 50*time.Millisecond), nil)
+	path := create(t, afterDeadline("lookup", 4, short), nil)
 	s := open(t, path)
 	finish(t, s, p)
 	s.Close()
@@ -75,7 +75,7 @@ func TestLookupAfterDeadlineReopened(t *testing.T) {
 	p := newProvider(t)
 	p.loseReply = true
 	p.readDown, p.blind = 1, 1
-	path := create(t, afterDeadline("lookup", 4, 50*time.Millisecond), nil)
+	path := create(t, afterDeadline("lookup", 4, short), nil)
 	for range 40 {
 		s := open(t, path)
 		r, err := s.Run(ctx, runtime.RunOptions{Adapters: adapters(p), MaxSteps: 1, MaxDispatch: 1, ExternalTimeout: time.Second})
@@ -92,7 +92,7 @@ func TestLookupAfterDeadlineReopened(t *testing.T) {
 // rebook is the mistake: it takes "absent" as proof and books again. try makes
 // the second request differ, because ALAN refuses an identical one.
 func rebook(effect string) author.Definition {
-	d := afterDeadline(effect, 1, 50*time.Millisecond)
+	d := afterDeadline(effect, 1, short)
 	in := schema.Record{"event": text(64), "person": text(64), "try": {Kind: "int"}}
 	d.Effects["book_seat"] = author.Effect{Capability: "booking", Input: in, Output: seatOut}
 	args := func(n int64) map[string]author.Expr {
@@ -100,7 +100,7 @@ func rebook(effect string) author.Definition {
 	}
 	d.Steps = []author.Step{
 		author.Request("op", "book_seat", args(1), nil),
-		author.AwaitWithin("book_seat", "op", author.For(50*time.Millisecond), awaitBooking, []author.Step{author.Goto("end")}, nil),
+		author.AwaitWithin("book_seat", "op", author.For(short), awaitBooking, []author.Step{author.Goto("end")}, nil),
 		author.Request("q", effect, map[string]author.Expr{"operation": author.Var("op"), "event": author.Var("event"), "person": author.Var("person")}, nil),
 		author.Await(effect, "q", map[string]string{"status": "status"}),
 		author.IfEqual(author.Var("status"), author.String("applied"), []author.Step{author.Goto("end")}, nil),
@@ -137,7 +137,7 @@ func TestAbsentIsNotNonexecution(t *testing.T) {
 func TestVoidConfirmsNonexecution(t *testing.T) {
 	p := newProvider(t)
 	p.loseFirst = true
-	path := create(t, afterDeadline("void", 3, 50*time.Millisecond), nil)
+	path := create(t, afterDeadline("void", 3, short), nil)
 	s := open(t, path)
 	finish(t, s, p)
 	s.Close()
@@ -150,7 +150,7 @@ func TestVoidConfirmsNonexecution(t *testing.T) {
 func TestUncertaintyIsKept(t *testing.T) {
 	p := newProvider(t)
 	p.loseFirst = true
-	path := create(t, afterDeadline("lookup", 3, 20*time.Millisecond), nil)
+	path := create(t, afterDeadline("lookup", 3, short), nil)
 	s := open(t, path)
 	finish(t, s, p)
 	s.Close()
@@ -162,7 +162,7 @@ func TestUncertaintyIsKept(t *testing.T) {
 func TestLookupBindsThePayload(t *testing.T) {
 	p := newProvider(t)
 	p.loseReply = true
-	path := create(t, afterDeadline("lookup", 2, 30*time.Millisecond), nil)
+	path := create(t, afterDeadline("lookup", 2, short), nil)
 	s := open(t, path)
 	step(t, s, p)
 	p.mu.Lock()
@@ -177,12 +177,12 @@ func TestLookupBindsThePayload(t *testing.T) {
 // timed out. The first call's result is retained and the program can read it.
 func TestLateOriginalAnswer(t *testing.T) {
 	p := newProvider(t)
-	p.replyWait = 300 * time.Millisecond
-	d := afterDeadline("lookup", 1, 50*time.Millisecond)
+	p.replyWait = 3 * short
+	d := afterDeadline("lookup", 1, short)
 	d.Steps = []author.Step{
 		author.Request("op", "book_seat", vars("event", "person"), nil),
-		author.AwaitWithin("book_seat", "op", author.For(50*time.Millisecond), awaitBooking, fail("in time"), []author.Step{
-			author.AwaitWithin("book_seat", "op", author.For(5*time.Second), awaitBooking, confirm("late answer"), fail("still unknown")),
+		author.AwaitWithin("book_seat", "op", author.For(short), awaitBooking, fail("in time"), []author.Step{
+			author.AwaitWithin("book_seat", "op", author.For(30*time.Second), awaitBooking, confirm("late answer"), fail("still unknown")),
 		}),
 	}
 	path := create(t, d, nil)
