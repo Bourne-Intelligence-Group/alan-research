@@ -139,9 +139,18 @@ A deadline makes a release unnecessary in most cases, but not all: a plain `Awai
 
 ### 4.7 Safe retries, a separate question
 
-This design never sends a call twice. If a provider honors an idempotency key, sending the *same* call again with the *same* key could be safe. Whether and when is the subject of a separate study, "Research safe retries for unknown outcomes".
+This design never sends a call twice. Sending the *same* call again with the *same* provider key can be sound under conditions, which Phase 5C studies ([PR 136](https://github.com/Bourne-Intelligence-Group/alan-research/pull/136), under review). Phase 5C did not model wait deadlines, so the two have not been checked together.
 
-It would fit in at one point: a sent call with no result. A deadline neither needs it nor gets in its way, provided that such a resend is a further attempt of the same call and not a new request. It would have to meet three conditions from this design: no resend after the wait has timed out unless the run is waiting for the call again, a deadline check at every resend, and a retained reading for each. A run told `Sent` true would still have been told the truth.
+If they are combined, a resend is a further attempt of the same call and not a new request. It has to meet these conditions:
+
+- **From this design:** no resend after the wait has timed out unless the run is waiting for the call again, and a deadline check at every resend.
+- **From Phase 5C:**
+  - A resend has its own window, counted from the first send. The wait's deadline does not replace it (K4).
+  - A refusal of a resend says nothing about the earlier sends. It neither settles the call nor lifts the fence (K5).
+  - A release is judged by the owner of the latest send, and not of the first gate (K8).
+  - Every send has its own retained record, not only a reading (K1).
+
+A run told `Sent` true would still have been told the truth.
 
 ## 5. `ToolLoop`
 
@@ -263,7 +272,7 @@ The full check list of the repository applies, including `-race`, because a firi
 **Q1. When may the same request be sent again after a timeout?**
 - *(a) After the run has read the first call's result (recommended).* The program then knows what happened.
 - *(b) Never in that run.* As after a release. Simpler, but it blocks legitimate repeats.
-- *(c) Also when the author marks an effect as harmless to repeat.* Convenient for model calls. It weakens the rule on one word from the author, and the retry study should answer first.
+- *(c) Also when the author marks an effect as harmless to repeat.* Convenient for model calls. It weakens the rule on one word from the author, and Phase 5C does not support it: that study covers only calls with a provider key. Without one, a late first copy can overwrite a later write, and a repeated model call is paid for twice.
 
 **Q2. What does `ToolLoop` get?**
 - *(a) All three options of §5 (recommended).* Most agents use `ToolLoop`, and without them they gain nothing.
