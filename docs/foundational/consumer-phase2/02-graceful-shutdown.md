@@ -104,6 +104,8 @@ The last row is why this belongs in the runtime. Once `Run` has left its loop, i
 | Drain, answer in time, next run after the deadline | Succeeds |
 | Drain, answer after the deadline | Timeout branch. The late answer is kept |
 
+**Correction, 2026-12-24 (RI-20261224-1).** As first committed, the experiment never applied the deadline when it also drained through the public API, so the recorded command failed on the last row and the two other drain rows passed without testing a deadline. Only the candidate had shown those rows. The setup now applies the deadline first, and the test checks that the store has a call-deadline format. All four rows hold at `87999429`, with the public-API drain and with the candidate, and at PR 130's later head `c7abb11a` with the public-API drain.
+
 The two complement each other. A deadline stops a run from waiting for ever, and a drain gives it the real answer more often. PR 130 does not change the shutdown behavior.
 
 ## Who owns what

@@ -7,6 +7,7 @@ package gracefulshutdown
 import (
 	"bytes"
 	"crypto/sha256"
+	"encoding/binary"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -528,6 +529,17 @@ func TestAdapterOutlivesCancel(t *testing.T) {
 	}
 }
 
+// format is the store's format number, SQLite's user_version. Formats 170 to 173
+// hold call deadlines (docs/format-registry.md).
+func (x *trial) format() uint32 {
+	x.t.Helper()
+	raw, err := os.ReadFile(x.store)
+	if err != nil || len(raw) < 64 {
+		x.t.Fatalf("read %d bytes of the store: %v", len(raw), err)
+	}
+	return binary.BigEndian.Uint32(raw[60:64])
+}
+
 // A deadline on the wait (alan PR 130, ALAN_TIMED=1).
 func TestWithCallDeadline(t *testing.T) {
 	if os.Getenv("ALAN_TIMED") != "1" {
@@ -547,6 +559,9 @@ func TestWithCallDeadline(t *testing.T) {
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			x := newTrial(t, during, c.drain, "BOOKING_DEADLINE="+c.deadline)
+			if v := x.format(); v < 170 || v > 173 {
+				t.Fatalf("store format %d has no call deadlines, so the program has none", v)
+			}
 			x.start()
 			x.wait(x.p.arrived)
 			x.signal(syscall.SIGTERM)

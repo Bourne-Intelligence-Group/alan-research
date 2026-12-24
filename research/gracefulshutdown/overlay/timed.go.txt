@@ -12,10 +12,15 @@ import (
 	"github.com/Bourne-Intelligence-Group/alan/schema"
 )
 
-func init() {
+// Go initializes package variables before it calls any init function. The init
+// in drain.go may run the whole program and exit, so an init here, in a file
+// that sorts later, would never install the deadline.
+var _ = setDeadline()
+
+func setDeadline() bool {
 	d, err := time.ParseDuration(os.Getenv("BOOKING_DEADLINE"))
 	if err != nil {
-		return
+		return false
 	}
 	v := author.Var
 	email := []author.Step{
@@ -45,4 +50,5 @@ func init() {
 		}
 		return author.Application{agentSubject: {Artifact: a, Inputs: map[string]schema.Value{"event": schema.Text(args[0]), "person": schema.Text(args[1]), "email": schema.Text(args[2])}}}.Provision()
 	}
+	return true
 }
